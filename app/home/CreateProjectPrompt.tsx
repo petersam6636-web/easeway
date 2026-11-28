@@ -2,6 +2,7 @@
 
 import {
   ArrowRight,
+  ArrowLeft,
   Check,
   FileSpreadsheet,
   PenLine,
@@ -52,7 +53,10 @@ export default function CreateProjectPrompt({
               onClick={() => setSelectedEntryMethod(null)}
               className="mb-4 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20"
             >
-              ← Back to subject selection
+              <span className="inline-flex items-center gap-1">
+                <ArrowLeft size={14} />
+                Back to subject selection
+              </span>
             </button>
             <div className="pr-7">
               <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
