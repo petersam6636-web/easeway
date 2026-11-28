@@ -9,8 +9,15 @@ export default function NotProject() {
   const { setPage, setProjectDetails } = useApp();
   const [showEntryMethodPrompt, setShowEntryMethodPrompt] = useState(false);
 
-  const handleEntryMethodSelect = (entryMethod: "manual" | "automatic") => {
-    setProjectDetails((previous) => ({ ...previous, entryMethod }));
+  const handleProjectSetupSelect = (
+    entryMethod: "manual" | "automatic",
+    classText: boolean
+  ) => {
+    setProjectDetails((previous) => ({
+      ...previous,
+      entryMethod,
+      class_text: classText,
+    }));
     setPage("select");
     setShowEntryMethodPrompt(false);
     router.push("/home/project");
@@ -40,7 +47,7 @@ export default function NotProject() {
       </div>
       {showEntryMethodPrompt && (
         <CreateProjectPrompt
-          onSelect={handleEntryMethodSelect}
+          onSelect={handleProjectSetupSelect}
           onClose={() => setShowEntryMethodPrompt(false)}
         />
       )}

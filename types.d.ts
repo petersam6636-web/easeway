@@ -76,6 +76,7 @@ type SubjectType = {
   user_id: string;
   method: string;
   entryMethod: string;
+  class_text: boolean;
   passMark: number;
   index: number;
   deleted: string;
@@ -102,6 +103,7 @@ type ProjectWithStudents = SubjectType & {
   description: string;
   method: string;
   entryMethod: string;
+  class_text: boolean;
   passMark: number;
   index: number;
   user_id: string;

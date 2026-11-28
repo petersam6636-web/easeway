@@ -29,6 +29,7 @@ const [studentsSubjectLoading, setStudentsSubjectLoading] =
     description: "",
     method: "",
     entryMethod: "",
+    class_text: false,
     passMark: 0,
     index: 0,
     user_id: "",
