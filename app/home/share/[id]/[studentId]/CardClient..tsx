@@ -579,7 +579,6 @@ export default function CardClient({
         return {
             project,
             method,
-            includeClassText,
             student,
             studentInfo,
             results,
@@ -644,6 +643,7 @@ export default function CardClient({
     const {
         project,
         method,
+        includeClassText,
         student,
         studentInfo,
         results,
