@@ -19,8 +19,6 @@ import {
   ArrowRight,
   ArrowLeft,
   X,
-  Copy,
-  ClipboardCheck,
 } from "lucide-react";
 
 type ProjectPageClientProps = {
@@ -230,14 +228,13 @@ export default function ProjectPageClient({
   // UI states
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [showStudents, setShowStudents] = useState(false);
-  const [copyNotice, setCopyNotice] = useState<Feedback | null>(null);
   const [showArithmeticHint, setShowArithmeticHint] = useState(false);
   const [isSwitchingToExamination, setIsSwitchingToExamination] =
     useState(false);
 
-  const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const arithmeticHintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const marksInputRef = useRef<HTMLInputElement>(null);
 
   // Always use the ID passed from the dynamic project route.
   const activeProjectId = projectId;
@@ -453,7 +450,7 @@ export default function ProjectPageClient({
           transitionTimeoutRef.current = setTimeout(() => {
             transitionTimeoutRef.current = null;
             resolve();
-          }, 3000);
+          }, 2500);
         });
         setIsSwitchingToExamination(false);
       }
@@ -647,9 +644,6 @@ export default function ProjectPageClient({
     restoreProject();
 
     return () => {
-      if (copyTimeoutRef.current) {
-        clearTimeout(copyTimeoutRef.current);
-      }
       if (arithmeticHintTimeoutRef.current) {
         clearTimeout(arithmeticHintTimeoutRef.current);
       }
@@ -731,34 +725,12 @@ export default function ProjectPageClient({
     setMarks("");
   };
 
-  // Copy student name.
-  const handleCopyStudentName = async (fullName: string) => {
-    try {
-      await navigator.clipboard.writeText(fullName);
-
-      setShowStudents(false);
-
-      setCopyNotice({
-        type: "success",
-        message: `${fullName} copied successfully!`,
-      });
-    } catch (error) {
-      console.error("COPY ERROR:", error);
-
-      setCopyNotice({
-        type: "error",
-        message: "Could not copy the student's name.",
-      });
-    }
-
-    if (copyTimeoutRef.current) {
-      clearTimeout(copyTimeoutRef.current);
-    }
-
-    copyTimeoutRef.current = setTimeout(() => {
-      setCopyNotice(null);
-      copyTimeoutRef.current = null;
-    }, 1500);
+  const handleSelectStudent = (fullName: string) => {
+    setStudentName(fullName);
+    setMarks("");
+    setFeedback(null);
+    setShowStudents(false);
+    requestAnimationFrame(() => marksInputRef.current?.focus());
   };
 
   // Save student marks.
@@ -1103,46 +1075,6 @@ export default function ProjectPageClient({
         </div>
       )}
 
-      {/* Copy notification */}
-      {copyNotice && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-[70] w-[calc(100%-2rem)] max-w-sm">
-          <div
-            className={`flex items-center gap-3 p-4 rounded-2xl shadow-xl border ${
-              copyNotice.type === "success"
-                ? "bg-white border-green-100 text-green-700"
-                : "bg-white border-red-100 text-red-600"
-            }`}
-          >
-            {copyNotice.type === "success" ? (
-              <ClipboardCheck size={20} />
-            ) : (
-              <AlertCircle size={20} />
-            )}
-
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold">
-                {copyNotice.type === "success"
-                  ? "Name Copied!"
-                  : "Copy Failed"}
-              </p>
-
-              <p className="text-xs mt-0.5 break-words">
-                {copyNotice.message}
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setCopyNotice(null)}
-              className="text-slate-400 hover:text-slate-600 cursor-pointer"
-              aria-label="Close notification"
-            >
-              <X size={18} />
-            </button>
-          </div>
-        </div>
-      )}
-
       <div className="min-h-[60vh] flex items-center justify-center px-2 py-2">
         <div className="w-full max-w-lg">
           {/* Heading */}
@@ -1292,6 +1224,7 @@ export default function ProjectPageClient({
 
                   <input
                     type="text"
+                    ref={marksInputRef}
                     value={marks}
                     onChange={(e) => {
                       setMarks(e.target.value.replace(/÷/g, "/").replace(/×/g, "*"));
@@ -1429,7 +1362,7 @@ export default function ProjectPageClient({
               </div>
 
               <p className="text-xs text-slate-400 mt-3">
-                Click a student's name to copy it.
+                Select a student to fill their name and enter marks.
               </p>
             </div>
 
@@ -1440,7 +1373,7 @@ export default function ProjectPageClient({
                     key={student.id}
                     type="button"
                     onClick={() =>
-                      handleCopyStudentName(student.full_name)
+                      handleSelectStudent(student.full_name)
                     }
                     className="w-full text-left flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50 transition cursor-pointer group"
                   >
@@ -1459,7 +1392,7 @@ export default function ProjectPageClient({
                     </div>
 
                     <div className="shrink-0 text-slate-400 group-hover:text-blue-700">
-                      <Copy size={17} />
+                      <ArrowRight size={17} />
                     </div>
                   </button>
                 ))
