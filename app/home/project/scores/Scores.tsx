@@ -1329,29 +1329,26 @@ export default function SubjectScores() {
     // Loading screen while restoring saved progress.
     if (isRestoringProgress) {
         return (
-            <>
-                <div className="min-h-[70vh] flex items-center justify-center px-4">
-                    <div className="text-center">
-                        <Loader2
-                            size={32}
-                            className="mx-auto text-blue-700 animate-spin mb-3"
-                        />
+            <div className="min-h-[70vh] flex items-center justify-center px-4">
+                <div className="text-center">
+                    <Loader2
+                        size={32}
+                        className="mx-auto text-blue-700 animate-spin mb-3"
+                    />
 
-                        <p className="text-sm font-medium text-slate-600">
-                            Restoring your project progress...
-                        </p>
-                    </div>
+                    <p className="text-sm font-medium text-slate-600">
+                        Restoring your project progress...
+                    </p>
                 </div>
                 {transitionOverlay}
-            </>
+            </div>
         )
     }
 
     if (isManualEntry && !manualSubject) {
         return (
-            <>
-                <div className="min-h-[65vh] flex items-center justify-center px-4 py-8">
-                    <div className="w-full max-w-4xl">
+            <div className="min-h-[65vh] flex items-center justify-center px-4 py-8">
+                <div className="w-full max-w-4xl">
                     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
@@ -1446,10 +1443,9 @@ export default function SubjectScores() {
                             </p>
                         </div>
                     )}
-                    </div>
                 </div>
                 {transitionOverlay}
-            </>
+            </div>
         )
     }
 
@@ -1459,25 +1455,23 @@ export default function SubjectScores() {
         isMetadataSubject(currentSubject)
     ) {
         return (
-            <>
-                <div className="min-h-[70vh] flex items-center justify-center px-4">
-                    <div className="text-center">
-                        <AlertCircle
-                            size={35}
-                            className="mx-auto text-red-500 mb-3"
-                        />
+            <div className="min-h-[70vh] flex items-center justify-center px-4">
+                <div className="text-center">
+                    <AlertCircle
+                        size={35}
+                        className="mx-auto text-red-500 mb-3"
+                    />
 
-                        <h2 className="text-lg font-bold text-slate-800">
-                            No Subject Available
-                        </h2>
+                    <h2 className="text-lg font-bold text-slate-800">
+                        No Subject Available
+                    </h2>
 
-                        <p className="text-sm text-slate-500 mt-2">
-                            Please check your project subject configuration.
-                        </p>
-                    </div>
+                    <p className="text-sm text-slate-500 mt-2">
+                        Please check your project subject configuration.
+                    </p>
                 </div>
                 {transitionOverlay}
-            </>
+            </div>
         )
     }
 
