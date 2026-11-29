@@ -232,9 +232,12 @@ export default function ProjectPageClient({
   const [showStudents, setShowStudents] = useState(false);
   const [copyNotice, setCopyNotice] = useState<Feedback | null>(null);
   const [showArithmeticHint, setShowArithmeticHint] = useState(false);
+  const [isSwitchingToExamination, setIsSwitchingToExamination] =
+    useState(false);
 
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const arithmeticHintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Always use the ID passed from the dynamic project route.
   const activeProjectId = projectId;
@@ -289,6 +292,7 @@ export default function ProjectPageClient({
   // Restore the exact project and its saved progress.
   const restoreProject = useCallback(async () => {
     setIsRestoringProgress(true);
+    setIsSwitchingToExamination(false);
     setProject(null);
     setProjectSubjects([]);
     setSubjectRecords([]);
@@ -424,19 +428,35 @@ export default function ProjectPageClient({
         );
       }
 
-      const activeStage: ScoreStage =
+      const classTextComplete =
         classTextEnabled &&
-        !areAllStudentsComplete(
+        areAllStudentsComplete(
           projectStudents,
           classTextRecords,
           subjects
-        )
+        );
+      const activeStage: ScoreStage =
+        classTextEnabled && !classTextComplete
           ? "class_text"
           : "examination";
+      const hasExamMarks = subjectRecords.some((record) =>
+        subjects.some((subject) => record[subject.toLowerCase()] != null)
+      );
       const activeSubjectRecords =
         activeStage === "class_text"
           ? classTextRecords
           : subjectRecords;
+
+      if (classTextComplete && !hasExamMarks) {
+        setIsSwitchingToExamination(true);
+        await new Promise<void>((resolve) => {
+          transitionTimeoutRef.current = setTimeout(() => {
+            transitionTimeoutRef.current = null;
+            resolve();
+          }, 3000);
+        });
+        setIsSwitchingToExamination(false);
+      }
 
       setScoreStage(activeStage);
       setProjectSubjects(subjects);
@@ -632,6 +652,10 @@ export default function ProjectPageClient({
       }
       if (arithmeticHintTimeoutRef.current) {
         clearTimeout(arithmeticHintTimeoutRef.current);
+      }
+      if (transitionTimeoutRef.current) {
+        clearTimeout(transitionTimeoutRef.current);
+        transitionTimeoutRef.current = null;
       }
     };
   }, [restoreProject]);
@@ -870,9 +894,35 @@ export default function ProjectPageClient({
     }
   };
 
+  const transitionOverlay = isSwitchingToExamination ? (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/30 px-4 backdrop-blur-sm"
+    >
+      <div className="w-full max-w-sm animate-in fade-in zoom-in-95 rounded-2xl border border-white/70 bg-white p-6 text-center shadow-2xl duration-300">
+        <Loader2
+          size={30}
+          className="mx-auto animate-spin text-blue-700"
+        />
+        <p className="mt-4 text-base font-bold text-slate-900">
+          Switching to exams
+        </p>
+        <p className="mt-1 text-sm text-slate-500">
+          Class text is complete. Preparing your examination entry...
+        </p>
+      </div>
+    </div>
+  ) : null;
+
   // Initial loading screen.
   if (isRestoringProgress) {
-    return <ProjectLoading />;
+    return (
+      <>
+        <ProjectLoading />
+        {transitionOverlay}
+      </>
+    );
   }
 
   // Project loading error.
