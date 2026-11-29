@@ -34,17 +34,17 @@ export default function AuthPage() {
         .from(".auth-card", {
           opacity: 0,
           y: 16,
-          duration: 0.5,
+          duration: 0.2,
         })
         .from(
           ".auth-panel",
-          { opacity: 0, x: -12, duration: 0.35 },
-          "-=0.2"
+          { opacity: 0, x: -12, duration: 0.2 },
+          "-=0.1"
         )
         .from(
           ".auth-illustration",
-          { opacity: 0, x: 12, duration: 0.35 },
-          "-=0.25"
+          { opacity: 0, x: 12, duration: 0.2 },
+          "-=0.1"
         );
     },
     { scope: container }
@@ -67,7 +67,7 @@ export default function AuthPage() {
     gsap.to(currentPanel, {
       opacity: 0,
       x: -10,
-      duration: 0.16,
+      duration: 0.2,
       ease: "power1.in",
       onComplete: () => {
         setMode(nextMode);
@@ -78,7 +78,7 @@ export default function AuthPage() {
           {
             opacity: 1,
             x: 0,
-            duration: 0.3,
+            duration: 0.2,
             ease: "power2.out",
           }
         );

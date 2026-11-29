@@ -574,7 +574,7 @@ export default function Paging() {
               </p>
             </div>
 
-            <div className="w-full sm:w-[280px] flex items-center gap-2 px-3.5 bg-white border border-gray-200 rounded-xl focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10 transition-all">
+            <div className="w-full sm:w-[280px] flex items-center gap-2 px-3.5 bg-white border border-gray-200 rounded-xl focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10 transition-all duration-200 ease-out">
               <Search size={17} className="text-gray-400 shrink-0" />
 
               <input
