@@ -209,7 +209,7 @@ export default function AuthPage() {
   return (
     <main
       ref={container}
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#64a5ed] px-3 py-4 sm:px-5"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#64a5ed] px-1 py-4 sm:px-1.5 md:px-5"
     >
       {/* Background decoration */}
       <div className="pointer-events-none absolute -left-14 -top-14 h-36 w-36 rounded-full bg-[#438bd5]/40" />

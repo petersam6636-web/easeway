@@ -613,7 +613,7 @@ export default function CardClient({
 
     if (error || !report) {
         return (
-            <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-10">
+            <main className="flex min-h-screen items-center justify-center bg-slate-50 px-1 py-10 sm:px-1.5 md:px-5">
                 <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
                     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-600">
                         <AlertCircle size={30} />
@@ -747,7 +747,7 @@ export default function CardClient({
     );
 
     return (
-        <main className="min-h-screen bg-slate-50 p-1.5 sm:p-2 lg:p-5">
+        <main className="min-h-screen bg-slate-50 px-1 py-1.5 sm:px-1.5 sm:py-2 md:px-2 lg:px-5 lg:py-5">
             <style jsx global>{`
                 #report-print-card {
                     display: none !important;

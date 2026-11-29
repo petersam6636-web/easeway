@@ -1285,7 +1285,7 @@ export default function SubjectScores() {
     // Loading screen while restoring saved progress.
     if (isRestoringProgress) {
         return (
-            <div className="min-h-[70vh] flex items-center justify-center px-4">
+            <div className="min-h-[70vh] flex items-center justify-center px-1 sm:px-1.5 md:px-4">
                 <div className="text-center">
                     <Loader2
                         size={32}
@@ -1303,7 +1303,7 @@ export default function SubjectScores() {
 
     if (isManualEntry && !manualSubject) {
         return (
-            <div className="min-h-[65vh] flex items-center justify-center px-4 py-8">
+            <div className="min-h-[65vh] flex items-center justify-center px-1 py-8 sm:px-1.5 md:px-4">
                 <div className="w-full max-w-4xl">
                     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
@@ -1411,7 +1411,7 @@ export default function SubjectScores() {
         isMetadataSubject(currentSubject)
     ) {
         return (
-            <div className="min-h-[70vh] flex items-center justify-center px-4">
+            <div className="min-h-[70vh] flex items-center justify-center px-1 sm:px-1.5 md:px-4">
                 <div className="text-center">
                     <AlertCircle
                         size={35}
@@ -1462,7 +1462,7 @@ export default function SubjectScores() {
                 </div>
             )}
 
-            <div className="min-h-[60vh] flex items-center justify-center px-2 py-2">
+            <div className="min-h-[60vh] flex items-center justify-center px-1 py-2 sm:px-1.5 md:px-2">
                 <div className="w-full max-w-lg">
 
                     {/* Heading */}

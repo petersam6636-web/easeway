@@ -24,7 +24,7 @@ export default function NotProject() {
   };
 
   return (
-    <div className="flex min-h-[65vh] w-full items-center justify-center px-4">
+    <div className="flex min-h-[65vh] w-full items-center justify-center px-1 sm:px-1.5 md:px-4">
       <div className="mx-auto max-w-md text-center">
         <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
           No projects yet

@@ -242,7 +242,7 @@ export default function SettingsPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-2 sm:px-4 lg:px-6 lg:py-3">
+    <main className="min-h-screen bg-slate-50 px-1 py-2 sm:px-1.5 md:px-4 lg:px-6 lg:py-3">
       <div className="mx-auto w-full max-w-5xl">
 
         {/* PAGE HEADER */}

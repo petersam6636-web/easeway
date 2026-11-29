@@ -474,7 +474,7 @@ export default function SchoolData() {
   }
 
   return (
-    <main className="min-h-screen w-full bg-slate-50 px-3 py-2 sm:px-5">
+    <main className="min-h-screen w-full bg-slate-50 px-1 py-2 sm:px-1.5 md:px-5">
       <div className="mx-auto w-full max-w-3xl">
 
         {/* Top navigation */}

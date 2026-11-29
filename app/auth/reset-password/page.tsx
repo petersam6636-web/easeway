@@ -163,7 +163,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-4 py-10">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-1 py-10 sm:px-1.5 md:px-4">
       <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-blue-100/70 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 -right-16 h-72 w-72 rounded-full bg-sky-100/80 blur-3xl" />
 

@@ -317,7 +317,7 @@ const {searching, setSearching} = useApp()
 
     if (loadError || !project) {
         return (
-            <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-10">
+            <main className="flex min-h-screen items-center justify-center bg-slate-50 px-1 py-10 sm:px-1.5 md:px-5">
                 <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
                     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-600">
                         <AlertCircle size={30} />
@@ -351,7 +351,7 @@ const {searching, setSearching} = useApp()
     const logo = school.logo_image ?? "";
 
     return (
-        <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-1.5 md:px-3 py-2">
+        <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-1 py-2 sm:px-1.5 md:px-3">
             <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 " />
             <div className="pointer-events-none absolute -bottom-40 -right-20 h-96 w-96 rounded-full " />
 
