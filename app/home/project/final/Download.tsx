@@ -1403,14 +1403,13 @@ function ClassResultSheet({
                             </thead>
 
                             <tbody>
-                                {reports.map((report, index) => (
+                                {reports.map((report) => (
                                     <tr key={report.id}>
                                         <td className="border border-slate-300 px-0.5 py-1.5 text-center font-bold">
-                                            {ordinal(
-                                                (pageNumber - 1) * 14 +
-                                                    index +
-                                                    1
-                                            )}
+                                            {report.overallPosition !== null &&
+                                            report.overallPosition !== undefined
+                                                ? ordinal(report.overallPosition)
+                                                : "—"}
                                         </td>
 
                                         <td className="break-words border border-slate-300 px-1 py-1.5 font-semibold uppercase">
