@@ -365,6 +365,7 @@ function SliderFallback() {
 function SliderContent() {
     const pathname = usePathname();
     const router = useRouter();
+    const mobileDashboardRef = useRef<HTMLAnchorElement>(null);
 
     const { setanotherOne, setAuthInitialized } = useApp();
 
@@ -542,6 +543,7 @@ function SliderContent() {
         if (item.href === "/home") {
             return (
                 pathname === "/home" ||
+                pathname === "/home/project" ||
                 pathname.startsWith("/home/project/")
             );
         }
@@ -553,6 +555,16 @@ function SliderContent() {
     });
 
     const activeRouteName = currentRoute?.name ?? "";
+
+    useEffect(() => {
+        if (pathname !== "/home/project") return;
+
+        const dashboardLink = mobileDashboardRef.current;
+
+        if (dashboardLink?.getClientRects().length) {
+            dashboardLink.focus({ preventScroll: true });
+        }
+    }, [pathname]);
 
     const isActive = (name: string) =>
         activeRouteName === name;
@@ -685,6 +697,11 @@ function SliderContent() {
                             <Link
                                 key={href}
                                 href={href}
+                                ref={
+                                    href === "/home"
+                                        ? mobileDashboardRef
+                                        : undefined
+                                }
                                 title={name}
                                 aria-label={name}
                                 aria-current={
