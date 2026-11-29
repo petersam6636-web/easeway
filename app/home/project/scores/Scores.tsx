@@ -492,7 +492,7 @@ export default function SubjectScores() {
                 setIncludeClassText(hasClassText)
 
                 let activeStage: ScoreStage = "examination"
-                let activeTable = table
+                let activeTable: string = table
 
                 if (hasClassText) {
                     const classTextTable = getClassTextTable()

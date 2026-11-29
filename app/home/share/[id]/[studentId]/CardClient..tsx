@@ -202,7 +202,8 @@ function getScore(record: DataRecord): number | null {
 function getSubjectMark(
     student: DataRecord,
     method: "JHS" | "PRIMARY",
-    subject: string
+    subject: string,
+    includeClassText = false
 ): number | null {
     const relationKey =
         method === "PRIMARY"
@@ -219,67 +220,81 @@ function getSubjectMark(
 
     const normalizedAliases = aliases.map(normalize);
 
-    const sources = [
-        student?.[relationKey],
-        student?.[dataKey],
-    ];
+    const findMark = (sources: unknown[]) => {
+        for (const source of sources) {
+            if (!source) continue;
 
-    for (const source of sources) {
-        if (!source) continue;
+            const records = Array.isArray(source)
+                ? source
+                : [source];
 
-        const records = Array.isArray(source)
-            ? source
-            : [source];
-
-        for (const record of records) {
-            if (!record || typeof record !== "object") {
-                continue;
-            }
-
-            const recordSubject = normalize(
-                getSubjectName(record)
-            );
-
-            if (
-                recordSubject &&
-                normalizedAliases.includes(recordSubject)
-            ) {
-                const score = getScore(record);
-
-                if (score !== null) return score;
-            }
-
-            for (const [key, value] of Object.entries(record)) {
-                if (
-                    !normalizedAliases.includes(normalize(key))
-                ) {
+            for (const record of records) {
+                if (!record || typeof record !== "object") {
                     continue;
                 }
 
+                const recordSubject = normalize(
+                    getSubjectName(record as DataRecord)
+                );
+
                 if (
-                    value !== null &&
-                    value !== undefined &&
-                    value !== "" &&
-                    typeof value !== "object" &&
-                    Number.isFinite(Number(value))
+                    recordSubject &&
+                    normalizedAliases.includes(recordSubject)
                 ) {
-                    return Number(value);
+                    const score = getScore(record as DataRecord);
+
+                    if (score !== null) return score;
                 }
 
-                if (value && typeof value === "object") {
-                    const nestedScore = getScore(
-                        value as DataRecord
-                    );
+                for (const [key, value] of Object.entries(record)) {
+                    if (
+                        !normalizedAliases.includes(normalize(key))
+                    ) {
+                        continue;
+                    }
 
-                    if (nestedScore !== null) {
-                        return nestedScore;
+                    if (
+                        value !== null &&
+                        value !== undefined &&
+                        value !== "" &&
+                        typeof value !== "object" &&
+                        Number.isFinite(Number(value))
+                    ) {
+                        return Number(value);
+                    }
+
+                    if (value && typeof value === "object") {
+                        const nestedScore = getScore(
+                            value as DataRecord
+                        );
+
+                        if (nestedScore !== null) {
+                            return nestedScore;
+                        }
                     }
                 }
             }
         }
-    }
 
-    return null;
+        return null;
+    };
+
+    const examMark = findMark([
+        student?.[relationKey],
+        student?.[dataKey],
+    ]);
+
+    if (!includeClassText) return examMark;
+
+    const classTextRelation =
+        method === "PRIMARY"
+            ? student?.primary_classText
+            : student?.jhs_classText;
+    const classTextMark = findMark([classTextRelation]);
+
+    return examMark === null && classTextMark === null
+        ? null
+        : (examMark ?? 0) + (classTextMark ?? 0);
 }
 
 function getStudentInfo(
@@ -313,18 +328,20 @@ function getSubjectPosition(
     student: DataRecord,
     students: DataRecord[],
     method: "JHS" | "PRIMARY",
-    subject: string
+    subject: string,
+    includeClassText = false
 ): number | null {
     const studentMark = getSubjectMark(
         student,
         method,
-        subject
+        subject,
+        includeClassText
     );
 
     if (studentMark === null) return null;
 
     const subjectMarks = students.map((item) =>
-        getSubjectMark(item, method, subject)
+        getSubjectMark(item, method, subject, includeClassText)
     );
 
     return getCompetitionRank(studentMark, subjectMarks);
@@ -333,12 +350,18 @@ function getSubjectPosition(
 function getStudentTotal(
     student: DataRecord,
     method: "JHS" | "PRIMARY",
-    subjects: string[]
+    subjects: string[],
+    includeClassText = false
 ) {
     return subjects.reduce((total, subject) => {
         return (
             total +
-            (getSubjectMark(student, method, subject) ?? 0)
+            (getSubjectMark(
+                student,
+                method,
+                subject,
+                includeClassText
+            ) ?? 0)
         );
     }, 0);
 }
@@ -470,6 +493,7 @@ export default function CardClient({
         const project = storedData.project;
 
         const method = getMethod(project);
+        const includeClassText = project.class_text === true;
 
         const subjects = SUBJECTS[method];
 
@@ -490,7 +514,8 @@ export default function CardClient({
                 const mark = getSubjectMark(
                     student,
                     method,
-                    subject
+                    subject,
+                    includeClassText
                 );
 
                 return {
@@ -500,7 +525,8 @@ export default function CardClient({
                         student,
                         students,
                         method,
-                        subject
+                        subject,
+                        includeClassText
                     ),
                     grade: getGrade(mark),
                     remark: getRemark(mark),
@@ -517,7 +543,8 @@ export default function CardClient({
             (item) => item.mark !== null
         ).length;
 
-        const maximum = markedSubjects * 100;
+        const maximum =
+            markedSubjects * (includeClassText ? 200 : 100);
 
         const average =
             markedSubjects > 0
@@ -525,7 +552,12 @@ export default function CardClient({
                 : 0;
 
         const allTotals = students.map((item) =>
-            getStudentTotal(item, method, subjects)
+            getStudentTotal(
+                item,
+                method,
+                subjects,
+                includeClassText
+            )
         );
 
         const overallPosition = getCompetitionRank(
@@ -547,6 +579,7 @@ export default function CardClient({
         return {
             project,
             method,
+            includeClassText,
             student,
             studentInfo,
             results,
@@ -555,6 +588,7 @@ export default function CardClient({
             average,
             overallPosition,
             projectStudentCount: students.length,
+            includeClassText,
             passMark,
             qualified: markedSubjects > 0 && total >= passMark,
             overallRemark: getRemark(
@@ -1107,7 +1141,8 @@ export default function CardClient({
                             </p>
 
                             <p className="mt-1 text-lg font-extrabold">
-                                {average.toFixed(1)}%
+                                {average.toFixed(1)}
+                                {includeClassText ? "" : "%"}
                             </p>
                         </div>
 

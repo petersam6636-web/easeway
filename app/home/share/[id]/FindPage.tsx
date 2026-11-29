@@ -110,6 +110,10 @@ const {searching, setSearching} = useApp()
                     method === "PRIMARY"
                         ? "primary_subjects"
                         : "jhs_subjects";
+                const classTextTable =
+                    method === "PRIMARY"
+                        ? "primary_classText"
+                        : "jhs_classText";
 
                 // Fetch project students.
                 const {
@@ -152,6 +156,22 @@ const {searching, setSearching} = useApp()
                     if (infoError) throw infoError;
                     if (subjectsError) throw subjectsError;
 
+                    let classTextData: DataRecord[] = [];
+
+                    if (projectData.class_text === true) {
+                        const {
+                            data,
+                            error: classTextError,
+                        } = await db
+                            .from(classTextTable)
+                            .select("*")
+                            .in("student_id", studentIds);
+
+                        if (classTextError) throw classTextError;
+
+                        classTextData = data ?? [];
+                    }
+
                     enrichedStudents = students.map((student) => {
                         const studentInfo =
                             (infoData ?? []).find(
@@ -166,17 +186,24 @@ const {searching, setSearching} = useApp()
                                     String(item.student_id) ===
                                     String(student.id)
                             );
+                        const studentClassText = classTextData.filter(
+                            (item: DataRecord) =>
+                                String(item.student_id) ===
+                                String(student.id)
+                        );
 
                         return method === "PRIMARY"
                             ? {
                                 ...student,
                                 primary_student_data: studentInfo,
                                 primary_subjects: studentSubjects,
+                                primary_classText: studentClassText,
                             }
                             : {
                                 ...student,
                                 jhs_student_data: studentInfo,
                                 jhs_subjects: studentSubjects,
+                                jhs_classText: studentClassText,
                             };
                     });
                 }
