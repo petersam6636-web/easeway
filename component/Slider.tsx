@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import useApp from "@/lib/useApp";
@@ -110,10 +110,14 @@ function NavigationLinks({
 }: {
     pathname: string;
 }) {
+    const desktopDashboardRef = useRef<HTMLAnchorElement>(null);
+    const mobileDashboardRef = useRef<HTMLAnchorElement>(null);
+
     const currentRoute = navItems.find((item) => {
         if (item.href === "/home") {
             return (
                 pathname === "/home" ||
+                pathname === "/home/project" ||
                 pathname.startsWith("/home/project/")
             );
         }
@@ -125,6 +129,22 @@ function NavigationLinks({
     });
 
     const activeRouteName = currentRoute?.name ?? "";
+
+    useEffect(() => {
+        if (pathname !== "/home/project") return;
+
+        const dashboardLink = [
+            desktopDashboardRef.current,
+            mobileDashboardRef.current,
+        ].find(
+            (link) =>
+                link !== null &&
+                link !== undefined &&
+                link.getClientRects().length > 0
+        );
+
+        dashboardLink?.focus({ preventScroll: true });
+    }, [pathname]);
 
     return (
         <>
@@ -145,6 +165,11 @@ function NavigationLinks({
                             <Link
                                 key={href}
                                 href={href}
+                                ref={
+                                    href === "/home"
+                                        ? desktopDashboardRef
+                                        : undefined
+                                }
                                 aria-label={name}
                                 aria-current={
                                     active ? "page" : undefined
@@ -185,6 +210,11 @@ function NavigationLinks({
                             <Link
                                 key={href}
                                 href={href}
+                                ref={
+                                    href === "/home"
+                                        ? mobileDashboardRef
+                                        : undefined
+                                }
                                 title={name}
                                 aria-label={name}
                                 aria-current={
