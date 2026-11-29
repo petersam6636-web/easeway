@@ -121,6 +121,7 @@ export default function SubjectScores() {
     const [entryMethod, setEntryMethod] = useState("automatic")
     const [includeClassText, setIncludeClassText] = useState(false)
     const [scoreStage, setScoreStage] = useState<ScoreStage>("examination")
+    const [isSwitchingToExamination, setIsSwitchingToExamination] = useState(false)
     const [manualSubject, setManualSubject] = useState<string | null>(null)
     const [completedManualSubjects, setCompletedManualSubjects] = useState<string[]>([])
     const [savedSubjectRecords, setSavedSubjectRecords] = useState<SubjectStudentRecord[]>([])
@@ -161,6 +162,7 @@ export default function SubjectScores() {
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const arithmeticHintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const arithmeticHintShownRef = useRef(false)
 
     // Prevent duplicate transitions and repeated final-page navigation.
@@ -259,6 +261,15 @@ export default function SubjectScores() {
             .eq("id", projectId)
 
         if (resetError) throw resetError
+
+        setIsSwitchingToExamination(true)
+        await new Promise<void>((resolve) => {
+            transitionTimeoutRef.current = setTimeout(() => {
+                transitionTimeoutRef.current = null
+                resolve()
+            }, 3000)
+        })
+        setIsSwitchingToExamination(false)
 
         const completedSubjects = validSubjectSteps.filter((subject) => {
             const subjectColumn = String(subject).trim().toLowerCase()
@@ -907,8 +918,33 @@ export default function SubjectScores() {
             if (arithmeticHintTimeoutRef.current) {
                 clearTimeout(arithmeticHintTimeoutRef.current)
             }
+
+            if (transitionTimeoutRef.current) {
+                clearTimeout(transitionTimeoutRef.current)
+            }
         }
     }, [])
+
+    const transitionOverlay = isSwitchingToExamination ? (
+        <div
+            role="status"
+            aria-live="polite"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/30 px-4 backdrop-blur-sm"
+        >
+            <div className="w-full max-w-sm animate-in fade-in zoom-in-95 rounded-2xl border border-white/70 bg-white p-6 text-center shadow-2xl duration-300">
+                <Loader2
+                    size={30}
+                    className="mx-auto animate-spin text-blue-700"
+                />
+                <p className="mt-4 text-base font-bold text-slate-900">
+                    Switching to exams
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                    Class text is complete. Preparing your examination entry...
+                </p>
+            </div>
+        </div>
+    ) : null
 
     useEffect(() => {
         if (
@@ -1293,25 +1329,29 @@ export default function SubjectScores() {
     // Loading screen while restoring saved progress.
     if (isRestoringProgress) {
         return (
-            <div className="min-h-[70vh] flex items-center justify-center px-4">
-                <div className="text-center">
-                    <Loader2
-                        size={32}
-                        className="mx-auto text-blue-700 animate-spin mb-3"
-                    />
+            <>
+                <div className="min-h-[70vh] flex items-center justify-center px-4">
+                    <div className="text-center">
+                        <Loader2
+                            size={32}
+                            className="mx-auto text-blue-700 animate-spin mb-3"
+                        />
 
-                    <p className="text-sm font-medium text-slate-600">
-                        Restoring your project progress...
-                    </p>
+                        <p className="text-sm font-medium text-slate-600">
+                            Restoring your project progress...
+                        </p>
+                    </div>
                 </div>
-            </div>
+                {transitionOverlay}
+            </>
         )
     }
 
     if (isManualEntry && !manualSubject) {
         return (
-            <div className="min-h-[65vh] flex items-center justify-center px-4 py-8">
-                <div className="w-full max-w-4xl">
+            <>
+                <div className="min-h-[65vh] flex items-center justify-center px-4 py-8">
+                    <div className="w-full max-w-4xl">
                     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
@@ -1406,8 +1446,10 @@ export default function SubjectScores() {
                             </p>
                         </div>
                     )}
+                    </div>
                 </div>
-            </div>
+                {transitionOverlay}
+            </>
         )
     }
 
@@ -1417,27 +1459,31 @@ export default function SubjectScores() {
         isMetadataSubject(currentSubject)
     ) {
         return (
-            <div className="min-h-[70vh] flex items-center justify-center px-4">
-                <div className="text-center">
-                    <AlertCircle
-                        size={35}
-                        className="mx-auto text-red-500 mb-3"
-                    />
+            <>
+                <div className="min-h-[70vh] flex items-center justify-center px-4">
+                    <div className="text-center">
+                        <AlertCircle
+                            size={35}
+                            className="mx-auto text-red-500 mb-3"
+                        />
 
-                    <h2 className="text-lg font-bold text-slate-800">
-                        No Subject Available
-                    </h2>
+                        <h2 className="text-lg font-bold text-slate-800">
+                            No Subject Available
+                        </h2>
 
-                    <p className="text-sm text-slate-500 mt-2">
-                        Please check your project subject configuration.
-                    </p>
+                        <p className="text-sm text-slate-500 mt-2">
+                            Please check your project subject configuration.
+                        </p>
+                    </div>
                 </div>
-            </div>
+                {transitionOverlay}
+            </>
         )
     }
 
     return (
         <>
+            {transitionOverlay}
             {showArithmeticHint && (
                 <div className="fixed top-5 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 animate-in fade-in slide-in-from-top-3 duration-200">
                     <div className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-white p-4 text-blue-900 shadow-xl">
