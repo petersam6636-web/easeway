@@ -60,6 +60,32 @@ function evaluateMarksExpression(value: string): number | null {
     }
 }
 
+function getErrorMessage(error: unknown) {
+    if (typeof error === "object" && error !== null && "message" in error) {
+        const databaseError = error as {
+            message?: string
+            details?: string
+            hint?: string
+            code?: string
+        }
+
+        return [
+            databaseError.message,
+            databaseError.details,
+            databaseError.hint ? `Hint: ${databaseError.hint}` : "",
+            databaseError.code ? `Code: ${databaseError.code}` : ""
+        ]
+            .filter(Boolean)
+            .join("\n")
+    }
+
+    return error instanceof Error
+        ? error.message
+        : typeof error === "string"
+            ? error
+            : "An unknown error occurred."
+}
+
 export default function SubjectScores() {
     const router = useRouter()
 
@@ -1055,18 +1081,26 @@ export default function SubjectScores() {
 
                     if (error) throw error
                 } else {
+                    const insertData = {
+                        ...(scoreStage === "class_text"
+                            ? { id: matchedStudent.id }
+                            : {}),
+                        student_id: matchedStudent.id,
+                        [subjectColumn]: numericMarks
+                    }
+
                     const { error } = await supabase
                         .from(table)
-                        .insert({
-                            student_id: matchedStudent.id,
-                            [subjectColumn]: numericMarks
-                        })
+                        .insert(insertData)
 
                     if (error) throw error
                 }
             } else if (positionCounter === 0) {
                 // First subject: create the student's subject record.
                 const insertData = {
+                    ...(scoreStage === "class_text"
+                        ? { id: matchedStudent.id }
+                        : {}),
                     student_id: matchedStudent.id,
                     [subjectColumn]: numericMarks
                 }
@@ -1246,15 +1280,9 @@ export default function SubjectScores() {
         } catch (error) {
             console.error("ERROR SAVING STUDENT MARKS:", error)
 
-            const actualError = error instanceof Error
-                ? error.message
-                : typeof error === "string"
-                    ? error
-                    : "An unknown error occurred."
-
             setFeedback({
                 type: "error",
-                message: actualError
+                message: getErrorMessage(error)
             })
 
         } finally {

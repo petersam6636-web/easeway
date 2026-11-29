@@ -176,6 +176,32 @@ type Feedback = {
   message: string;
 };
 
+function getErrorMessage(error: unknown) {
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const databaseError = error as {
+      message?: string;
+      details?: string;
+      hint?: string;
+      code?: string;
+    };
+
+    return [
+      databaseError.message,
+      databaseError.details,
+      databaseError.hint ? `Hint: ${databaseError.hint}` : "",
+      databaseError.code ? `Code: ${databaseError.code}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+
+  return error instanceof Error
+    ? error.message
+    : typeof error === "string"
+      ? error
+      : "Could not save student marks.";
+}
+
 export default function ProjectPageClient({
   projectId,
 }: ProjectPageClientProps) {
@@ -816,6 +842,9 @@ export default function ProjectPageClient({
         const { error: insertError } = await supabase
           .from(subjectTable)
           .insert({
+            ...(scoreStage === "class_text"
+              ? { id: matchedStudent.id }
+              : {}),
             student_id: matchedStudent.id,
             ...markData,
           });
@@ -829,10 +858,7 @@ export default function ProjectPageClient({
 
       setFeedback({
         type: "error",
-        message:
-          error instanceof Error
-            ? error.message
-            : "Could not save student marks.",
+        message: getErrorMessage(error),
       });
 
       // Do not reload if saving fails.
