@@ -1788,7 +1788,7 @@ export default function FetchStudentsSubject() {
 
     if (studentsSubjectLoading || !projectResolved) {
         return (
-<main className="flex min-h-[75vh] items-center justify-center px-1 sm:px-1.5 md:px-5">
+<main className="flex min-h-[75vh] items-center justify-center px-2 sm:px-3 md:px-5">
     <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-2xl border border-blue-100 bg-white p-8 text-center shadow-sm">
 
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-blue-50">
@@ -1838,7 +1838,7 @@ export default function FetchStudentsSubject() {
 
     if (!selectedProject) {
         return (
-            <main className="flex min-h-[75vh] flex-col items-center justify-center px-1 py-10 text-center sm:px-1.5 md:px-5">
+            <main className="flex min-h-[75vh] flex-col items-center justify-center px-2 py-10 text-center sm:px-3 md:px-5">
                 <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-blue-50 text-blue-600 ring-8 ring-blue-50/50">
                     <GraduationCap size={40} strokeWidth={1.8} />
                 </div>
@@ -1876,7 +1876,7 @@ export default function FetchStudentsSubject() {
 
     if (reports.length === 0) {
         return (
-            <main className="flex min-h-[75vh] flex-col items-center justify-center px-1 text-center sm:px-1.5 md:px-5">
+            <main className="flex min-h-[75vh] flex-col items-center justify-center px-2 text-center sm:px-3 md:px-5">
                 <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
                     <FileText size={38} />
                 </div>
@@ -1994,7 +1994,7 @@ export default function FetchStudentsSubject() {
                 }
             `}</style>
 
-            <main className="min-h-screen bg-slate-50 px-1 py-1.5 sm:px-1.5 sm:py-2.5 md:px-3 md:py-3 lg:px-5 lg:py-5">
+            <main className="min-h-screen bg-slate-50 px-2 py-1.5 sm:px-3 sm:py-2.5 md:px-3 md:py-3 lg:px-5 lg:py-5">
                 <div className="mx-auto max-w-7xl">
                     {/* PAGE HEADER */}
 

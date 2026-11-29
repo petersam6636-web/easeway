@@ -23,7 +23,7 @@ export default function ProjectLoading() {
   }, []);
 
   return (
-    <section className="flex min-h-[calc(100dvh-150px)] w-full items-center justify-center overflow-hidden px-1 py-3 sm:px-1.5 md:px-2">
+    <section className="flex min-h-[calc(100dvh-150px)] w-full items-center justify-center overflow-hidden px-2 py-3 sm:px-3 md:px-2">
 
       <div className="relative flex w-full flex-col items-center justify-center">
 

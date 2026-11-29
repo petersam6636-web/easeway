@@ -21,7 +21,7 @@ export default function HomeLayout({
       <main className="min-w-0 flex-1 pb-20 md:ml-[250px] md:pb-0">
         <Header />
 
-        <div className="min-w-0 px-1 py-4 sm:px-1.5 sm:py-6 md:px-6 lg:px-8 lg:py-8">
+        <div className="min-w-0 px-2 py-4 sm:px-3 sm:py-6 md:px-6 lg:px-8 lg:py-8">
           {children}
         </div>
       </main>
