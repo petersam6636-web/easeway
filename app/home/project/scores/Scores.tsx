@@ -37,6 +37,8 @@ type SubjectStudentRecord = {
     [key: string]: unknown
 }
 
+type ScoreStage = "class_text" | "examination"
+
 function evaluateMarksExpression(value: string): number | null {
     const expression = value.trim().replace(/÷/g, "/").replace(/×/g, "*")
 
@@ -91,6 +93,8 @@ export default function SubjectScores() {
 
     const [positionCounter, setPositionCounter] = useState(0)
     const [entryMethod, setEntryMethod] = useState("automatic")
+    const [includeClassText, setIncludeClassText] = useState(false)
+    const [scoreStage, setScoreStage] = useState<ScoreStage>("examination")
     const [manualSubject, setManualSubject] = useState<string | null>(null)
     const [completedManualSubjects, setCompletedManualSubjects] = useState<string[]>([])
     const [savedSubjectRecords, setSavedSubjectRecords] = useState<SubjectStudentRecord[]>([])
@@ -163,6 +167,116 @@ export default function SubjectScores() {
         return null
     }, [projectMethod])
 
+    const getClassTextTable = useCallback(() => {
+        const method = String(projectMethod).trim().toLowerCase()
+
+        if (method === "jhs") {
+            return "jhs_classText" as const
+        }
+
+        if (method === "primary") {
+            return "primary_classText" as const
+        }
+
+        return null
+    }, [projectMethod])
+
+    const areAllStudentsComplete = useCallback((records: SubjectStudentRecord[]) => {
+        return (
+            originalStudents.length > 0 &&
+            validSubjectSteps.every((subject) => {
+                const subjectColumn = String(subject).trim().toLowerCase()
+
+                return originalStudents.every((student) => {
+                    const record = records.find(
+                        (item) =>
+                            String(item.student_id) === String(student.id)
+                    )
+
+                    return record?.[subjectColumn] != null
+                })
+            })
+        )
+    }, [originalStudents, validSubjectSteps])
+
+    const transitionToExamination = useCallback(async () => {
+        const table = getSubjectTable()
+
+        if (!table || !projectId) {
+            throw new Error("The project subject table is unavailable.")
+        }
+
+        const { data, error } = await supabase
+            .from(table)
+            .select("*")
+
+        if (error) throw error
+
+        const records = (data ?? []) as unknown as SubjectStudentRecord[]
+
+        if (areAllStudentsComplete(records)) {
+            const { error: completeError } = await supabase
+                .from("projects")
+                .update({ index: validSubjectSteps.length })
+                .eq("id", projectId)
+
+            if (completeError) throw completeError
+
+            finishedRef.current = true
+            router.replace("/home/project/final")
+            return
+        }
+
+        const { error: resetError } = await supabase
+            .from("projects")
+            .update({ index: 0 })
+            .eq("id", projectId)
+
+        if (resetError) throw resetError
+
+        const completedSubjects = validSubjectSteps.filter((subject) => {
+            const subjectColumn = String(subject).trim().toLowerCase()
+
+            return (
+                originalStudents.length > 0 &&
+                originalStudents.every((student) => {
+                    const record = records.find(
+                        (item) =>
+                            String(item.student_id) === String(student.id)
+                    )
+
+                    return record?.[subjectColumn] != null
+                })
+            )
+        })
+
+        setScoreStage("examination")
+        setPositionCounter(0)
+        setManualSubject(null)
+        setSavedSubjectRecords(records)
+        setCompletedManualSubjects(
+            completedSubjects.map((subject) =>
+                String(subject).trim().toLowerCase()
+            )
+        )
+        setAllStudents(originalStudents)
+        setStudentName("")
+        setMarks("")
+        setShowStudents(false)
+        setFeedback({
+            type: "success",
+            message: "Class text is complete. Continue with examination marks."
+        })
+    }, [
+        areAllStudentsComplete,
+        getSubjectTable,
+        originalStudents,
+        projectId,
+        router,
+        setAllStudents,
+        validSubjectSteps
+    ])
+
     /*
      * Move to the next subject.
      *
@@ -184,7 +298,10 @@ export default function SubjectScores() {
                 throw new Error("Project ID is missing.")
             }
 
-            const table = getSubjectTable()
+            const table =
+                includeClassText && scoreStage === "class_text"
+                    ? getClassTextTable()
+                    : getSubjectTable()
 
             if (!table) {
                 throw new Error(
@@ -196,6 +313,11 @@ export default function SubjectScores() {
 
             // All real subjects have been completed.
             if (nextPosition >= validSubjectSteps.length) {
+                if (includeClassText && scoreStage === "class_text") {
+                    await transitionToExamination()
+                    return finishedRef.current
+                }
+
                 const { error } = await supabase
                     .from("projects")
                     .update({
@@ -301,11 +423,15 @@ export default function SubjectScores() {
     }, [
         projectId,
         projectMethod,
+        includeClassText,
+        scoreStage,
         validSubjectSteps,
         originalStudents,
         getSubjectTable,
+        getClassTextTable,
         isMetadataSubject,
         setAllStudents,
+        transitionToExamination,
         router
     ])
 
@@ -349,7 +475,7 @@ export default function SubjectScores() {
                 // Fetch the saved project index.
                 const { data: project, error: projectError } = await supabase
                     .from("projects")
-                    .select("index, entryMethod")
+                    .select("index, entryMethod, class_text")
                     .eq("id", projectId)
                     .maybeSingle()
 
@@ -362,20 +488,53 @@ export default function SubjectScores() {
                 ).trim().toLowerCase()
 
                 setEntryMethod(savedEntryMethod)
+                const hasClassText = project?.class_text === true
+                setIncludeClassText(hasClassText)
 
-                if (savedEntryMethod === "manual") {
-                    const { data, error } = await supabase
-                        .from(table)
-                        .select("*")
+                let activeStage: ScoreStage = "examination"
+                let activeTable = table
 
-                    if (error) {
-                        throw error
+                if (hasClassText) {
+                    const classTextTable = getClassTextTable()
+
+                    if (!classTextTable) {
+                        throw new Error(
+                            `Invalid project method: "${String(projectMethod)}". Expected JHS or Primary.`
+                        )
                     }
 
+                    const { data: classTextData, error: classTextError } =
+                        await supabase
+                            .from(classTextTable)
+                            .select("*")
+
+                    if (classTextError) throw classTextError
+
+                    const classTextRecords =
+                        (classTextData ?? []) as unknown as SubjectStudentRecord[]
+
+                    if (!areAllStudentsComplete(classTextRecords)) {
+                        activeStage = "class_text"
+                        activeTable = classTextTable
+                    }
+                }
+
+                setScoreStage(activeStage)
+
+                const { data: activeData, error: activeError } =
+                    await supabase
+                        .from(activeTable)
+                        .select("*")
+
+                if (activeError) throw activeError
+
+                const activeRecords =
+                    (activeData ?? []) as unknown as SubjectStudentRecord[]
+
+                if (savedEntryMethod === "manual") {
                     if (cancelled) return
 
-                    const records = (data ?? []) as unknown as SubjectStudentRecord[]
-                    setSavedSubjectRecords(records)
+                    setSavedSubjectRecords(activeRecords)
 
                     const completedSubjects = validSubjectSteps.filter(
                         (subject) => {
@@ -386,7 +545,7 @@ export default function SubjectScores() {
                                 .toLowerCase()
 
                             return originalStudents.every((student) => {
-                                const record = records.find(
+                                const record = activeRecords.find(
                                     (item) =>
                                         String(item.student_id) ===
                                         String(student.id)
@@ -424,6 +583,78 @@ export default function SubjectScores() {
                         router.replace("/home/project/final")
                     }
 
+                    return
+                }
+
+                if (hasClassText) {
+                    if (cancelled) return
+
+                    const nextPosition = validSubjectSteps.findIndex(
+                        (subject) => {
+                            const subjectColumn = String(subject)
+                                .trim()
+                                .toLowerCase()
+
+                            return originalStudents.some((student) => {
+                                const record = activeRecords.find(
+                                    (item) =>
+                                        String(item.student_id) ===
+                                        String(student.id)
+                                )
+
+                                return record?.[subjectColumn] == null
+                            })
+                        }
+                    )
+
+                    if (nextPosition < 0) {
+                        if (activeStage === "class_text") {
+                            await transitionToExamination()
+                            redirecting = finishedRef.current
+                            return
+                        }
+
+                        const { error: completeError } = await supabase
+                            .from("projects")
+                            .update({ index: validSubjectSteps.length })
+                            .eq("id", projectId)
+
+                        if (completeError) throw completeError
+
+                        finishedRef.current = true
+                        redirecting = true
+                        router.replace("/home/project/final")
+                        return
+                    }
+
+                    const nextSubjectColumn = String(
+                        validSubjectSteps[nextPosition]
+                    ).trim().toLowerCase()
+                    const remainingStudents = originalStudents.filter(
+                        (student) => {
+                            const record = activeRecords.find(
+                                (item) =>
+                                    String(item.student_id) ===
+                                    String(student.id)
+                            )
+
+                            return record?.[nextSubjectColumn] == null
+                        }
+                    )
+
+                    if (Number(project?.index ?? 0) !== nextPosition) {
+                        const { error: updateError } = await supabase
+                            .from("projects")
+                            .update({ index: nextPosition })
+                            .eq("id", projectId)
+
+                        if (updateError) throw updateError
+                    }
+
+                    setPositionCounter(nextPosition)
+                    setAllStudents(remainingStudents)
+                    setManualSubject(null)
+                    setFeedback(null)
                     return
                 }
 
@@ -503,17 +734,9 @@ export default function SubjectScores() {
                 }
 
                 // Fetch subject records from the selected table.
-                const { data, error } = await supabase
-                    .from(table)
-                    .select("*")
-
-                if (error) {
-                    throw error
-                }
-
                 if (cancelled) return
 
-                const records = (data ?? []) as unknown as SubjectStudentRecord[]
+                const records = activeRecords
 
                 // Find students who already have marks for this subject.
                 const completedStudentIds = new Set(
@@ -589,8 +812,11 @@ export default function SubjectScores() {
         setAllStudents,
         router,
         getSubjectTable,
+        getClassTextTable,
+        areAllStudentsComplete,
         isMetadataSubject,
-        moveToNextSubject
+        moveToNextSubject,
+        transitionToExamination
     ])
 
     const handleManualSubjectSelect = (subject: string) => {
@@ -791,7 +1017,10 @@ export default function SubjectScores() {
             return
         }
 
-        const table = getSubjectTable()
+        const table =
+            includeClassText && scoreStage === "class_text"
+                ? getClassTextTable()
+                : getSubjectTable()
 
         if (!table) {
             setFeedback({
@@ -969,6 +1198,14 @@ export default function SubjectScores() {
                     )
 
                     if (allSubjectsCompleted) {
+                        if (
+                            includeClassText &&
+                            scoreStage === "class_text"
+                        ) {
+                            await transitionToExamination()
+                            return
+                        }
+
                         const { error: completeError } = await supabase
                             .from("projects")
                             .update({ index: validSubjectSteps.length })
@@ -1050,13 +1287,21 @@ export default function SubjectScores() {
                     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                         <div>
                             <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
-                                Manual subject entry
+                                {includeClassText
+                                    ? scoreStage === "class_text"
+                                        ? "Class-text entry"
+                                        : "Examination entry"
+                                    : "Manual subject entry"}
                             </p>
                             <h2 className="mt-1 text-2xl font-bold text-slate-900">
                                 Choose a subject
                             </h2>
                             <p className="mt-2 text-sm text-slate-500">
-                                Select a subject to enter marks for every student.
+                                {includeClassText
+                                    ? scoreStage === "class_text"
+                                        ? "Enter each student's class assessment mark, including class tests, projects, and exercises, out of 100."
+                                        : "Select a subject to enter examination marks for every student."
+                                    : "Select a subject to enter marks for every student."}
                             </p>
                         </div>
                         <p className="text-sm font-medium text-slate-500">
@@ -1243,11 +1488,19 @@ export default function SubjectScores() {
                     {/* Heading */}
                     <div className="text-center mb-5">
                         <h2 className="text-2xl font-bold text-slate-800">
-                            Enter Student Marks
+                            {includeClassText
+                                ? scoreStage === "class_text"
+                                    ? "Enter Class Text Marks"
+                                    : "Enter Examination Marks"
+                                : "Enter Student Marks"}
                         </h2>
 
                         <p className="text-sm text-slate-500 mt-2">
-                            Record each student's marks for the selected subject.
+                            {includeClassText
+                                ? scoreStage === "class_text"
+                                    ? "Enter the class assessment total (class test, projects, exercises, and other class work) out of 100."
+                                    : "Record each student's examination marks out of 100."
+                                : "Record each student's marks for the selected subject."}
                         </p>
                     </div>
 

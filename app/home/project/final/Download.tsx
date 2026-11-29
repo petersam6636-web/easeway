@@ -294,6 +294,14 @@ function getStudentSubjectData(student: any, method: string) {
     return student.jhs_student_data ?? student.jhs_student_info ?? {};
 }
 
+function getStudentClassTextData(student: any, method: string) {
+    if (method === "PRIMARY") {
+        return student.primary_classText ?? {};
+    }
+
+    return student.jhs_classText ?? {};
+}
+
 function extractNumericMark(value: any, depth = 0): number | null {
     if (
         depth > 6 ||
@@ -407,19 +415,53 @@ function getSubjectMark(subjectData: any, subjectKey: string) {
     return findSubjectMark(subjectData, getSubjectAliases(subjectKey));
 }
 
-function getStudentSubjectMarks(student: any, method: string) {
-    const subjectData = getStudentSubjectData(student, method);
+function getStudentSubjectMark(
+    student: any,
+    method: string,
+    subjectKey: string,
+    includeClassText: boolean
+) {
+    const examMark = getSubjectMark(
+        getStudentSubjectData(student, method),
+        subjectKey
+    );
 
+    if (!includeClassText) return examMark;
+
+    const classMark = getSubjectMark(
+        getStudentClassTextData(student, method),
+        subjectKey
+    );
+
+    return examMark === null && classMark === null
+        ? null
+        : (examMark ?? 0) + (classMark ?? 0);
+}
+
+function getStudentSubjectMarks(
+    student: any,
+    method: string,
+    includeClassText = false
+) {
     return getProjectSubjects(method).map((subject) => ({
         key: subject.key,
         name: subject.name,
         shortName: subject.shortName,
-        mark: getSubjectMark(subjectData, subject.key),
+        mark: getStudentSubjectMark(
+            student,
+            method,
+            subject.key,
+            includeClassText
+        ),
     }));
 }
 
-function getStudentTotal(student: any, method: string) {
-    return getStudentSubjectMarks(student, method).reduce(
+function getStudentTotal(
+    student: any,
+    method: string,
+    includeClassText = false
+) {
+    return getStudentSubjectMarks(student, method, includeClassText).reduce(
         (total, subject) => total + (subject.mark ?? 0),
         0
     );
@@ -429,16 +471,22 @@ function getStudentTotal(student: any, method: string) {
 // SUBJECT RANKINGS
 // ======================================================
 
-function getSubjectRankings(students: any[], method: string) {
+function getSubjectRankings(
+    students: any[],
+    method: string,
+    includeClassText = false
+) {
     const rankings: Record<string, Map<any, number>> = {};
 
     getProjectSubjects(method).forEach((subject) => {
         const rankedStudents = students
             .map((student) => ({
                 student,
-                mark: getSubjectMark(
-                    getStudentSubjectData(student, method),
-                    subject.key
+                mark: getStudentSubjectMark(
+                    student,
+                    method,
+                    subject.key,
+                    includeClassText
                 ),
             }))
             .filter((item) => item.mark !== null)
@@ -476,20 +524,29 @@ function buildReports(projects: any[]) {
         const students = getUniqueStudents(rawStudents);
         const school = project.school_data ?? {};
         const passMark = getProjectPassMark(project);
+        const includeClassText = project.class_text === true;
 
         const rankedStudents = students
             .map((student) => ({
                 student,
-                total: getStudentTotal(student, method),
+                total: getStudentTotal(student, method, includeClassText),
             }))
             .sort((a, b) => b.total - a.total);
 
         const overallScores = rankedStudents.map(({ total }) => total);
-        const subjectRankings = getSubjectRankings(students, method);
+        const subjectRankings = getSubjectRankings(
+            students,
+            method,
+            includeClassText
+        );
 
         rankedStudents.forEach(({ student, total }, index) => {
             const studentInfo = getStudentInfo(student, method);
-            const marks = getStudentSubjectMarks(student, method);
+            const marks = getStudentSubjectMarks(
+                student,
+                method,
+                includeClassText
+            );
 
             const subjects = marks.map((subject) => ({
                 ...subject,
@@ -541,6 +598,7 @@ function buildReports(projects: any[]) {
                 projectStudentCount: students.length,
                 passMark,
                 qualified,
+                includeClassText,
             });
         });
     });

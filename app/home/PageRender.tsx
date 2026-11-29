@@ -141,6 +141,8 @@ async function fetchProjectData(userId: string): Promise<any[]> {
 
       let jhsSubjects: any[] = [];
       let primarySubjects: any[] = [];
+      let jhsClassText: any[] = [];
+      let primaryClassText: any[] = [];
 
       if (studentIds.length > 0) {
         const [
@@ -148,6 +150,8 @@ async function fetchProjectData(userId: string): Promise<any[]> {
           { data: primaryData, error: primaryDataError },
           { data: jhsSubjectData, error: jhsSubjectError },
           { data: primarySubjectData, error: primarySubjectError },
+          { data: jhsClassTextData, error: jhsClassTextError },
+          { data: primaryClassTextData, error: primaryClassTextError },
         ] = await Promise.all([
           supabase
             .from("jhs_student_data")
@@ -166,6 +170,16 @@ async function fetchProjectData(userId: string): Promise<any[]> {
 
           supabase
             .from("primary_subjects")
+            .select("*")
+            .in("student_id", studentIds),
+
+          supabase
+            .from("jhs_classText")
+            .select("*")
+            .in("student_id", studentIds),
+
+          supabase
+            .from("primary_classText")
             .select("*")
             .in("student_id", studentIds),
         ]);
@@ -190,11 +204,23 @@ async function fetchProjectData(userId: string): Promise<any[]> {
           throw primarySubjectError;
         }
 
+        if (jhsClassTextError) {
+          console.error("JHS class text error:", jhsClassTextError);
+          throw jhsClassTextError;
+        }
+
+        if (primaryClassTextError) {
+          console.error("Primary class text error:", primaryClassTextError);
+          throw primaryClassTextError;
+        }
+
         jhsStudentData = jhsData ?? [];
         primaryStudentData = primaryData ?? [];
 
         jhsSubjects = jhsSubjectData ?? [];
         primarySubjects = primarySubjectData ?? [];
+        jhsClassText = jhsClassTextData ?? [];
+        primaryClassText = primaryClassTextData ?? [];
       }
 
       // ==========================================
@@ -211,11 +237,15 @@ async function fetchProjectData(userId: string): Promise<any[]> {
           const matchingSubjects = jhsSubjects.filter(
             (subject) => subject.student_id === student.id
           );
+          const matchingClassText = jhsClassText.filter(
+            (record) => record.student_id === student.id
+          );
 
           return {
             ...student,
             jhs_student_data: matchingStudentData,
             jhs_subjects: matchingSubjects,
+            jhs_classText: matchingClassText,
           };
         }
       );
@@ -236,11 +266,15 @@ async function fetchProjectData(userId: string): Promise<any[]> {
           const matchingSubjects = primarySubjects.filter(
             (subject) => subject.student_id === student.id
           );
+          const matchingClassText = primaryClassText.filter(
+            (record) => record.student_id === student.id
+          );
 
           return {
             ...student,
             primary_student_data: matchingStudentData,
             primary_subjects: matchingSubjects,
+            primary_classText: matchingClassText,
           };
         }
       );

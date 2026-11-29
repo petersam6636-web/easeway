@@ -47,6 +47,7 @@ type JHSStudent = {
   user_id: string;
   created_at: string;
   jhs_subjects: JHSJuniorSubject[];
+  jhs_classText: JHSJuniorSubject[];
 };
 
 type PrimaryStudent = {
@@ -55,6 +56,7 @@ type PrimaryStudent = {
   user_id: string;
   created_at: string;
   primary_subjects: PrimarySubject[];
+  primary_classText: PrimarySubject[];
 };
 
 type SchoolsData = {

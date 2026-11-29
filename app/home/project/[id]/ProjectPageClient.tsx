@@ -38,6 +38,8 @@ type SubjectRecord = {
   [key: string]: unknown;
 };
 
+type ScoreStage = "class_text" | "examination";
+
 function evaluateMarksExpression(value: string): number | null {
   const expression = value.trim().replace(/÷/g, "/").replace(/×/g, "*");
 
@@ -99,20 +101,44 @@ function getStudentsWithoutSubjectMark(
   );
 }
 
+function areAllStudentsComplete(
+  students: Student[],
+  records: SubjectRecord[],
+  subjects: string[]
+) {
+  return (
+    students.length > 0 &&
+    subjects.every((subject) =>
+      students.every((student) => {
+        const record = records.find(
+          (item) => String(item.student_id) === String(student.id)
+        );
+
+        return record?.[subject.toLowerCase()] != null;
+      })
+    )
+  );
+}
+
 function formatSubjectName(subject: string) {
   return subject
     .replace(/[_-]+/g, " ")
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function getManualSubjectStorageKey(projectId: string) {
-  return `easeway-manual-subject-${projectId}`;
+function getManualSubjectStorageKey(
+  projectId: string,
+  stage: ScoreStage
+) {
+  return stage === "class_text"
+    ? `easeway-manual-subject-${projectId}-class-text`
+    : `easeway-manual-subject-${projectId}`;
 }
 
-function readManualSubject(projectId: string) {
+function readManualSubject(projectId: string, stage: ScoreStage) {
   try {
     return window.sessionStorage.getItem(
-      getManualSubjectStorageKey(projectId)
+      getManualSubjectStorageKey(projectId, stage)
     );
   } catch (error) {
     console.error("READ MANUAL SUBJECT RESTORE ERROR:", error);
@@ -120,10 +146,14 @@ function readManualSubject(projectId: string) {
   }
 }
 
-function saveManualSubject(projectId: string, subject: string) {
+function saveManualSubject(
+  projectId: string,
+  stage: ScoreStage,
+  subject: string
+) {
   try {
     window.sessionStorage.setItem(
-      getManualSubjectStorageKey(projectId),
+      getManualSubjectStorageKey(projectId, stage),
       subject
     );
   } catch (error) {
@@ -131,10 +161,10 @@ function saveManualSubject(projectId: string, subject: string) {
   }
 }
 
-function clearManualSubject(projectId: string) {
+function clearManualSubject(projectId: string, stage: ScoreStage) {
   try {
     window.sessionStorage.removeItem(
-      getManualSubjectStorageKey(projectId)
+      getManualSubjectStorageKey(projectId, stage)
     );
   } catch (error) {
     console.error("CLEAR MANUAL SUBJECT RESTORE ERROR:", error);
@@ -156,6 +186,7 @@ export default function ProjectPageClient({
   const [projectSubjects, setProjectSubjects] = useState<string[]>([]);
   const [subjectRecords, setSubjectRecords] = useState<SubjectRecord[]>([]);
   const [completedSubjects, setCompletedSubjects] = useState<string[]>([]);
+  const [scoreStage, setScoreStage] = useState<ScoreStage>("examination");
   const [manualSelectedSubject, setManualSelectedSubject] =
     useState<string | null>(null);
   const [positionCounter, setPositionCounter] = useState(0);
@@ -223,6 +254,12 @@ export default function ProjectPageClient({
     return null;
   };
 
+  const getClassTextTable = (method: string) => {
+    if (method === "jhs") return "jhs_classText";
+    if (method === "primary") return "primary_classText";
+    return null;
+  };
+
   // Restore the exact project and its saved progress.
   const restoreProject = useCallback(async () => {
     setIsRestoringProgress(true);
@@ -230,6 +267,7 @@ export default function ProjectPageClient({
     setProjectSubjects([]);
     setSubjectRecords([]);
     setCompletedSubjects([]);
+    setScoreStage("examination");
     setManualSelectedSubject(null);
     setPositionCounter(0);
     setOriginalStudents([]);
@@ -282,6 +320,15 @@ export default function ProjectPageClient({
 
       // 3. Fetch their saved subject records.
       let subjectRecords: SubjectRecord[] = [];
+      let classTextRecords: SubjectRecord[] = [];
+      const classTextEnabled = projectData.class_text === true;
+      const classTextTable = classTextEnabled
+        ? getClassTextTable(method)
+        : null;
+
+      if (classTextEnabled && !classTextTable) {
+        throw new Error(`Invalid project method for class text: ${method}.`);
+      }
 
       if (projectStudents.length > 0) {
         const studentIds = projectStudents.map(
@@ -296,6 +343,20 @@ export default function ProjectPageClient({
         if (error) throw error;
 
         subjectRecords = (data || []) as SubjectRecord[];
+
+        if (classTextTable) {
+          const {
+            data: classTextData,
+            error: classTextError,
+          } = await supabase
+            .from(classTextTable)
+            .select("*")
+            .in("student_id", studentIds);
+
+          if (classTextError) throw classTextError;
+
+          classTextRecords = (classTextData || []) as SubjectRecord[];
+        }
       }
 
       // 4. Discover the subject columns.
@@ -327,7 +388,7 @@ export default function ProjectPageClient({
           )
         : [];
 
-      if (subjects.length === 0 && manualEntry) {
+      if (subjects.length === 0 && (manualEntry || classTextEnabled)) {
         subjects = fallbackSubjectsByMethod[method] || [];
       }
 
@@ -337,15 +398,30 @@ export default function ProjectPageClient({
         );
       }
 
+      const activeStage: ScoreStage =
+        classTextEnabled &&
+        !areAllStudentsComplete(
+          projectStudents,
+          classTextRecords,
+          subjects
+        )
+          ? "class_text"
+          : "examination";
+      const activeSubjectRecords =
+        activeStage === "class_text"
+          ? classTextRecords
+          : subjectRecords;
+
+      setScoreStage(activeStage);
       setProjectSubjects(subjects);
-      setSubjectRecords(subjectRecords);
+      setSubjectRecords(activeSubjectRecords);
 
       if (manualEntry) {
         const completed = subjects.filter((subject) => {
           if (projectStudents.length === 0) return false;
 
           return projectStudents.every((student) => {
-            const record = subjectRecords.find(
+            const record = activeSubjectRecords.find(
               (item) => String(item.student_id) === String(student.id)
             );
 
@@ -371,7 +447,7 @@ export default function ProjectPageClient({
           projectStudents.length > 0 &&
           completed.length === subjects.length
         ) {
-          clearManualSubject(activeProjectId);
+          clearManualSubject(activeProjectId, activeStage);
 
           const { error: completeError } = await supabase
             .from("projects")
@@ -386,7 +462,10 @@ export default function ProjectPageClient({
 
         const indexedManualSubject =
           savedIndex > 0 ? subjects[savedIndex - 1] : null;
-        const storedSubjectName = readManualSubject(activeProjectId);
+        const storedSubjectName = readManualSubject(
+          activeProjectId,
+          activeStage
+        );
         const storedManualSubject = storedSubjectName
           ? subjects.find(
               (subject) =>
@@ -417,12 +496,12 @@ export default function ProjectPageClient({
           setAllStudents(
             getStudentsWithoutSubjectMark(
               projectStudents,
-              subjectRecords,
+              activeSubjectRecords,
               savedManualSubject
             )
           );
         } else {
-          clearManualSubject(activeProjectId);
+          clearManualSubject(activeProjectId, activeStage);
           setManualSelectedSubject(null);
           setPositionCounter(0);
           setAllStudents(projectStudents);
@@ -460,7 +539,7 @@ export default function ProjectPageClient({
         const subject = subjects[i];
 
         const completedIds = new Set(
-          subjectRecords
+          activeSubjectRecords
             .filter((record) => record[subject] != null)
             .map((record) => String(record.student_id))
         );
@@ -588,7 +667,7 @@ export default function ProjectPageClient({
     }
 
     setFeedback(null);
-    saveManualSubject(activeProjectId, subject);
+    saveManualSubject(activeProjectId, scoreStage, subject);
     setManualSelectedSubject(subject);
     setPositionCounter(subjectIndex);
     setAllStudents(
@@ -693,7 +772,10 @@ export default function ProjectPageClient({
       return;
     }
 
-    const subjectTable = getSubjectTable(projectMethod);
+    const subjectTable =
+      scoreStage === "class_text"
+        ? getClassTextTable(projectMethod)
+        : getSubjectTable(projectMethod);
 
     if (!subjectTable) {
       setFeedback({
@@ -804,13 +886,21 @@ export default function ProjectPageClient({
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
-                Manual subject entry
+                {project.class_text === true
+                  ? scoreStage === "class_text"
+                    ? "Class-text entry"
+                    : "Examination entry"
+                  : "Manual subject entry"}
               </p>
               <h2 className="mt-1 text-2xl font-bold text-slate-900">
                 Choose a subject
               </h2>
               <p className="mt-2 text-sm text-slate-500">
-                Select a subject to enter marks for every student.
+                {project.class_text === true
+                  ? scoreStage === "class_text"
+                    ? "Enter each student's class assessment mark, including class tests, projects, and exercises, out of 100."
+                    : "Select a subject to enter examination marks for every student."
+                  : "Select a subject to enter marks for every student."}
               </p>
             </div>
             <p className="text-sm font-medium text-slate-500">
@@ -982,11 +1072,19 @@ export default function ProjectPageClient({
           {/* Heading */}
           <div className="text-center mb-5">
             <h2 className="text-2xl font-bold text-slate-800">
-              Enter Student Marks
+              {project.class_text === true
+                ? scoreStage === "class_text"
+                  ? "Enter Class Text Marks"
+                  : "Enter Examination Marks"
+                : "Enter Student Marks"}
             </h2>
 
             <p className="text-sm text-slate-500 mt-2">
-              Record each student's marks for the selected subject.
+              {project.class_text === true
+                ? scoreStage === "class_text"
+                  ? "Enter the class assessment total (class test, projects, exercises, and other class work) out of 100."
+                  : "Record each student's examination marks out of 100."
+                : "Record each student's marks for the selected subject."}
             </p>
 
             <p className="text-xs font-semibold text-blue-700 mt-2">
