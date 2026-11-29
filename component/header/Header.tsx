@@ -506,7 +506,7 @@ function HeaderContent() {
             {/* ================================== */}
 
             <header className="sticky top-0 z-30 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-xl">
-                <div className="mx-auto flex h-[76px] w-full max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                <div className="mx-auto flex h-[76px] w-full  items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
 
                     {/* WORKSPACE TITLE */}
 
