@@ -38,6 +38,7 @@ type Student = {
 type Project = {
   id: string;
   method: "JHS" | "Primary";
+  class_text?: boolean;
 };
 
 const initialAssessments: AssessmentValues = {
@@ -1012,13 +1013,15 @@ export default function AddStudent() {
               id="continue-confirmation-title"
               className="text-xl font-bold text-slate-800 mt-5"
             >
-              Continue to Student Scores?
+              {currentProject?.class_text
+                ? "Continue to Class Text?"
+                : "Continue to Student Scores?"}
             </h3>
 
             <p className="text-sm text-slate-500 mt-2 leading-relaxed">
-              Are you sure you want to proceed? You will be taken to
-              the student scores section, where you can add scores
-              for each student in this project.
+              {currentProject?.class_text
+                ? "Class-text marks are entered first, including class tests, projects, and exercises, before you continue to examination marks."
+                : "Are you sure you want to proceed? You will be taken to the student scores section, where you can add scores for each student in this project."}
             </p>
 
             {/* CONTINUE MODAL ACTIONS */}

@@ -564,7 +564,8 @@ function buildReports(projects: any[]) {
                 (subject) => subject.mark !== null
             );
 
-            const maximum = availableSubjects.length * 100;
+            const maximum =
+                availableSubjects.length * (includeClassText ? 200 : 100);
 
             const average =
                 availableSubjects.length > 0
@@ -723,6 +724,7 @@ function TerminalReportCard({
         method,
         passMark,
         qualified,
+        includeClassText,
     } = report;
 
     const schoolName =
@@ -1028,7 +1030,8 @@ function TerminalReportCard({
                             AVERAGE
                         </p>
                         <p className="mt-1 text-lg font-extrabold">
-                            {average.toFixed(1)}%
+                            {average.toFixed(1)}
+                            {includeClassText ? "" : "%"}
                         </p>
                     </div>
 
