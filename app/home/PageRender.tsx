@@ -128,6 +128,12 @@ async function fetchProjectData(userId: string): Promise<any[]> {
       const studentIds = allStudents.map(
         (student) => student.id
       );
+      const jhsStudentIds = jhsStudentRows.map(
+        (student) => student.id
+      );
+      const primaryStudentIds = primaryStudentRows.map(
+        (student) => student.id
+      );
 
       console.log("All student IDs:", studentIds);
       console.log("Total students:", allStudents.length);
@@ -150,8 +156,6 @@ async function fetchProjectData(userId: string): Promise<any[]> {
           { data: primaryData, error: primaryDataError },
           { data: jhsSubjectData, error: jhsSubjectError },
           { data: primarySubjectData, error: primarySubjectError },
-          { data: jhsClassTextData, error: jhsClassTextError },
-          { data: primaryClassTextData, error: primaryClassTextError },
         ] = await Promise.all([
           supabase
             .from("jhs_student_data")
@@ -170,16 +174,6 @@ async function fetchProjectData(userId: string): Promise<any[]> {
 
           supabase
             .from("primary_subjects")
-            .select("*")
-            .in("student_id", studentIds),
-
-          supabase
-            .from("jhs_classText")
-            .select("*")
-            .in("student_id", studentIds),
-
-          supabase
-            .from("primary_classText")
             .select("*")
             .in("student_id", studentIds),
         ]);
@@ -204,23 +198,39 @@ async function fetchProjectData(userId: string): Promise<any[]> {
           throw primarySubjectError;
         }
 
-        if (jhsClassTextError) {
-          console.error("JHS class text error:", jhsClassTextError);
-          throw jhsClassTextError;
-        }
-
-        if (primaryClassTextError) {
-          console.error("Primary class text error:", primaryClassTextError);
-          throw primaryClassTextError;
-        }
-
         jhsStudentData = jhsData ?? [];
         primaryStudentData = primaryData ?? [];
 
         jhsSubjects = jhsSubjectData ?? [];
         primarySubjects = primarySubjectData ?? [];
-        jhsClassText = jhsClassTextData ?? [];
-        primaryClassText = primaryClassTextData ?? [];
+      }
+
+      if (jhsStudentIds.length > 0) {
+        const { data, error } = await supabase
+          .from("jhs_classText")
+          .select("*")
+          .in("student_id", jhsStudentIds);
+
+        if (error) {
+          console.error("JHS class text error:", error);
+          throw error;
+        }
+
+        jhsClassText = data ?? [];
+      }
+
+      if (primaryStudentIds.length > 0) {
+        const { data, error } = await supabase
+          .from("primary_classText")
+          .select("*")
+          .in("student_id", primaryStudentIds);
+
+        if (error) {
+          console.error("Primary class text error:", error);
+          throw error;
+        }
+
+        primaryClassText = data ?? [];
       }
 
       // ==========================================
