@@ -56,6 +56,10 @@ const FALLBACK_SUBJECTS_BY_METHOD: Record<string, string[]> = {
     ],
 }
 
+function getFinalReportUrl(projectId: string | number) {
+    return `/home/project/final?projectId=${encodeURIComponent(String(projectId))}`
+}
+
 function evaluateMarksExpression(value: string): number | null {
     const expression = value.trim().replace(/÷/g, "/").replace(/×/g, "*")
 
@@ -274,7 +278,7 @@ export default function SubjectScores() {
             if (completeError) throw completeError
 
             finishedRef.current = true
-            router.replace("/home/project/final")
+            router.replace(getFinalReportUrl(projectId))
             return
         }
 
@@ -390,7 +394,7 @@ export default function SubjectScores() {
                 }
 
                 finishedRef.current = true
-                router.replace("/home/project/final")
+                router.replace(getFinalReportUrl(projectId))
 
                 return true
             }
@@ -695,7 +699,7 @@ export default function SubjectScores() {
 
                         finishedRef.current = true
                         redirecting = true
-                        router.replace("/home/project/final")
+                        router.replace(getFinalReportUrl(projectId))
                     }
 
                     return
@@ -738,7 +742,7 @@ export default function SubjectScores() {
 
                         finishedRef.current = true
                         redirecting = true
-                        router.replace("/home/project/final")
+                        router.replace(getFinalReportUrl(projectId))
                         return
                     }
 
@@ -795,7 +799,7 @@ export default function SubjectScores() {
                 ) {
                     finishedRef.current = true
                     redirecting = true
-                    router.replace("/home/project/final")
+                    router.replace(getFinalReportUrl(projectId))
                     return
                 }
 
@@ -815,7 +819,7 @@ export default function SubjectScores() {
                 ) {
                     finishedRef.current = true
                     redirecting = true
-                    router.replace("/home/project/final")
+                    router.replace(getFinalReportUrl(projectId))
                     return
                 }
 
@@ -834,7 +838,7 @@ export default function SubjectScores() {
                 ) {
                     finishedRef.current = true
                     redirecting = true
-                    router.replace("/home/project/final")
+                    router.replace(getFinalReportUrl(projectId))
                     return
                 }
 
@@ -844,7 +848,7 @@ export default function SubjectScores() {
                 ) {
                     finishedRef.current = true
                     redirecting = true
-                    router.replace("/home/project/final")
+                    router.replace(getFinalReportUrl(projectId))
                     return
                 }
 
@@ -1332,7 +1336,7 @@ export default function SubjectScores() {
                         }
 
                         finishedRef.current = true
-                        router.replace("/home/project/final")
+                        router.replace(getFinalReportUrl(projectId))
                     } else {
                         setFeedback({
                             type: "success",

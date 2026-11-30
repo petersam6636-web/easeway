@@ -1904,15 +1904,15 @@ export default function FetchStudentsSubject() {
                 <p className="mt-3 max-w-md text-sm leading-7 text-slate-500 sm:text-base">
                     {projectLoadError ||
                         "The selected project could not be found."}{" "}
-                    Return to your projects and select it again.
+                    Return to the homepage and select your project again.
                 </p>
 
                 <Link
-                    href="/home/project"
+                    href="/home"
                     className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-blue-600/30"
                 >
                     <Home size={18} />
-                    Return to Projects
+                    Return to Homepage
                     <ArrowRight size={17} />
                 </Link>
 
