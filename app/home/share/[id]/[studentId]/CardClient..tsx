@@ -133,17 +133,15 @@ function getRemark(mark: number | null) {
     return "Fail";
 }
 
-function getNewRemark(mark: number | null, includeClassText: boolean) {
+function getNewRemark(mark: number | null) {
     if (mark === null || !Number.isFinite(mark)) {
         return "Not Graded";
     }
 
-    const percentage = includeClassText ? mark / 2 : mark;
-
-    if (percentage >= 80) return "Highly Proficient";
-    if (percentage >= 68) return "Proficient";
-    if (percentage >= 54) return "Approaching Proficient";
-    if (percentage >= 40) return "Developing";
+    if (mark >= 80) return "Highly Proficient";
+    if (mark >= 68) return "Proficient";
+    if (mark >= 54) return "Approaching Proficient";
+    if (mark >= 40) return "Developing";
 
     return "Emerging";
 }
@@ -514,7 +512,7 @@ export default function CardClient({
                         subject,
                         includeClassText
                     ),
-                    newRemark: getNewRemark(mark, includeClassText),
+                    newRemark: getNewRemark(mark),
                     remark: getRemark(mark),
                 };
             }
