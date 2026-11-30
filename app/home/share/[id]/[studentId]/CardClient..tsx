@@ -27,7 +27,7 @@ type SubjectResult = {
     name: string;
     mark: number | null;
     position: number | null;
-    grade: string;
+    newRemark: string;
     remark: string;
 };
 
@@ -119,35 +119,6 @@ function normalize(value: unknown) {
         .replace(/\s+/g, " ");
 }
 
-function getGrade(mark: number | null) {
-    if (mark === null || !Number.isFinite(mark)) return "—";
-
-    if (mark >= 80) return "A";
-    if (mark >= 70) return "B";
-    if (mark >= 60) return "C";
-    if (mark >= 45) return "D";
-    if (mark >= 35) return "E";
-
-    return "F";
-}
-
-function getGradeColor(grade: string) {
-    switch (grade) {
-        case "A":
-            return "text-blue-800";
-        case "B":
-            return "text-blue-700";
-        case "C":
-            return "text-slate-700";
-        case "D":
-            return "text-amber-700";
-        case "E":
-            return "text-orange-700";
-        default:
-            return "text-red-600";
-    }
-}
-
 function getRemark(mark: number | null) {
     if (mark === null || !Number.isFinite(mark)) {
         return "Not Graded";
@@ -160,6 +131,21 @@ function getRemark(mark: number | null) {
     if (mark >= 35) return "Pass";
 
     return "Fail";
+}
+
+function getNewRemark(mark: number | null, includeClassText: boolean) {
+    if (mark === null || !Number.isFinite(mark)) {
+        return "Not Graded";
+    }
+
+    const percentage = includeClassText ? mark / 2 : mark;
+
+    if (percentage >= 80) return "Highly Proficient";
+    if (percentage >= 68) return "Proficient";
+    if (percentage >= 54) return "Approaching Proficient";
+    if (percentage >= 40) return "Developing";
+
+    return "Emerging";
 }
 
 function getMethod(project: DataRecord): "JHS" | "PRIMARY" {
@@ -528,7 +514,7 @@ export default function CardClient({
                         subject,
                         includeClassText
                     ),
-                    grade: getGrade(mark),
+                    newRemark: getNewRemark(mark, includeClassText),
                     remark: getRemark(mark),
                 };
             }
@@ -1067,26 +1053,26 @@ export default function CardClient({
                             Academic Performance
                         </h3>
 
-                        <table className="w-full border-collapse text-[11px]">
+                        <table className="w-full table-fixed border-collapse text-[10px]">
                             <thead>
                                 <tr className="bg-blue-950 text-white">
-                                    <th className="border border-blue-950 px-3 py-2 text-left">
+                                    <th className="w-[30%] border border-blue-950 px-2 py-2 text-left">
                                         Subject
                                     </th>
 
-                                    <th className="border border-blue-800 px-2 py-2 text-center">
+                                    <th className="w-[9%] border border-blue-800 px-1 py-2 text-center">
                                         Marks
                                     </th>
 
-                                    <th className="border border-blue-800 px-2 py-2 text-center">
+                                    <th className="w-[9%] border border-blue-800 px-1 py-2 text-center">
                                         Position
                                     </th>
 
-                                    <th className="border border-blue-800 px-2 py-2 text-center">
-                                        Grade
+                                    <th className="w-[26%] border border-blue-800 px-1 py-2 text-center">
+                                        New Remark
                                     </th>
 
-                                    <th className="border border-blue-800 px-2 py-2 text-center">
+                                    <th className="w-[26%] border border-blue-800 px-1 py-2 text-center">
                                         Remarks
                                     </th>
                                 </tr>
@@ -1095,27 +1081,25 @@ export default function CardClient({
                             <tbody>
                                 {results.map((item) => (
                                     <tr key={item.name}>
-                                        <td className="border border-slate-300 px-3 py-[7px] font-semibold text-slate-800">
+                                        <td className="break-words border border-slate-300 px-2 py-[7px] font-semibold text-slate-800">
                                             {item.name}
                                         </td>
 
-                                        <td className="border border-slate-300 px-2 py-[7px] text-center font-bold text-slate-900">
+                                        <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
                                             {item.mark ?? "—"}
                                         </td>
 
-                                        <td className="border border-slate-300 px-2 py-[7px] text-center text-slate-700">
+                                        <td className="border border-slate-300 px-1 py-[7px] text-center text-slate-700">
                                             {item.position !== null
                                                 ? ordinal(item.position)
                                                 : "-"}
                                         </td>
 
-                                        <td
-                                            className={`border border-slate-300 px-2 py-[7px] text-center font-bold ${getGradeColor(item.grade)}`}
-                                        >
-                                            {item.grade}
+                                        <td className="break-words border border-slate-300 px-1 py-[7px] text-center font-bold text-blue-950">
+                                            {item.newRemark}
                                         </td>
 
-                                        <td className="border border-slate-300 px-2 py-[7px] text-center font-semibold text-slate-700">
+                                        <td className="break-words border border-slate-300 px-1 py-[7px] text-center font-semibold text-slate-700">
                                             {item.remark}
                                         </td>
                                     </tr>

@@ -141,21 +141,16 @@ function getRemark(mark: number | null) {
     return "Fail";
 }
 
-function getGradeColor(grade: string) {
-    switch (grade) {
-        case "A":
-            return "text-blue-800";
-        case "B":
-            return "text-blue-700";
-        case "C":
-            return "text-slate-700";
-        case "D":
-            return "text-amber-700";
-        case "E":
-            return "text-orange-700";
-        default:
-            return "text-red-600";
-    }
+function getNewRemark(mark: number | null, includeClassText: boolean) {
+    if (mark === null || !Number.isFinite(mark)) return "Not Graded";
+
+    const percentage = includeClassText ? mark / 2 : mark;
+
+    if (percentage >= 80) return "Highly Proficient";
+    if (percentage >= 68) return "Proficient";
+    if (percentage >= 54) return "Approaching Proficient";
+    if (percentage >= 40) return "Developing";
+    return "Emerging";
 }
 
 // ======================================================
@@ -962,22 +957,22 @@ function TerminalReportCard({
                         Academic Performance
                     </h3>
 
-                    <table className="w-full border-collapse text-[11px]">
+                    <table className="w-full table-fixed border-collapse text-[10px]">
                         <thead>
                             <tr className="bg-blue-950 text-white">
-                                <th className="border border-blue-950 px-3 py-2 text-left">
+                                <th className="w-[30%] border border-blue-950 px-2 py-2 text-left">
                                     Subject
                                 </th>
-                                <th className="border border-blue-800 px-2 py-2 text-center">
+                                <th className="w-[9%] border border-blue-800 px-1 py-2 text-center">
                                     Marks
                                 </th>
-                                <th className="border border-blue-800 px-2 py-2 text-center">
+                                <th className="w-[9%] border border-blue-800 px-1 py-2 text-center">
                                     Position
                                 </th>
-                                <th className="border border-blue-800 px-2 py-2 text-center">
-                                    Grade
+                                <th className="w-[26%] border border-blue-800 px-1 py-2 text-center">
+                                    New Remark
                                 </th>
-                                <th className="border border-blue-800 px-2 py-2 text-center">
+                                <th className="w-[26%] border border-blue-800 px-1 py-2 text-center">
                                     Remarks
                                 </th>
                             </tr>
@@ -986,27 +981,25 @@ function TerminalReportCard({
                         <tbody>
                             {subjects.map((item: any) => (
                                 <tr key={item.key}>
-                                    <td className="border border-slate-300 px-3 py-[7px] font-semibold text-slate-800">
+                                    <td className="break-words border border-slate-300 px-2 py-[7px] font-semibold text-slate-800">
                                         {item.name}
                                     </td>
 
-                                    <td className="border border-slate-300 px-2 py-[7px] text-center font-bold text-slate-900">
+                                    <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
                                         {item.mark ?? "-"}
                                     </td>
 
-                                    <td className="border border-slate-300 px-2 py-[7px] text-center text-slate-700">
+                                    <td className="border border-slate-300 px-1 py-[7px] text-center text-slate-700">
                                         {item.position !== null
                                             ? ordinal(item.position)
                                             : "-"}
                                     </td>
 
-                                    <td
-                                        className={`border border-slate-300 px-2 py-[7px] text-center font-bold ${getGradeColor(item.grade)}`}
-                                    >
-                                        {item.grade}
+                                    <td className="break-words border border-slate-300 px-1 py-[7px] text-center font-bold text-blue-950">
+                                        {getNewRemark(item.mark, includeClassText)}
                                     </td>
 
-                                    <td className="border border-slate-300 px-2 py-[7px] text-center font-semibold text-slate-700">
+                                    <td className="break-words border border-slate-300 px-1 py-[7px] text-center font-semibold text-slate-700">
                                         {getRemark(item.mark)}
                                     </td>
                                 </tr>
@@ -1217,14 +1210,10 @@ function TerminalReportCard({
 function ClassResultSheet({
     project,
     reports,
-    pageNumber,
-    totalPages,
     sheetRef,
 }: {
     project: any;
     reports: any[];
-    pageNumber: number;
-    totalPages: number;
     sheetRef: (element: HTMLDivElement | null) => void;
 }) {
     const method = getProjectMethod(project);
@@ -1266,14 +1255,14 @@ function ClassResultSheet({
     return (
         <div
             ref={sheetRef}
-            className="class-result-sheet relative box-border h-[210mm] min-h-[210mm] w-[297mm] overflow-hidden bg-white p-[6mm] text-slate-900"
+            className="class-result-sheet relative box-border min-h-[210mm] w-[297mm] overflow-visible bg-white p-[6mm] text-slate-900"
             style={{
                 fontFamily: "Arial, sans-serif",
                 printColorAdjust: "exact",
                 WebkitPrintColorAdjust: "exact",
             }}
         >
-            <div className="relative flex h-full flex-col border-2 border-blue-950 p-2.5">
+            <div className="relative flex min-h-[198mm] flex-col border-2 border-blue-950 p-2.5">
                 {/* PROJECT / SCHOOL LOGO WATERMARK */}
 
                 {schoolLogo && (
@@ -1289,7 +1278,7 @@ function ClassResultSheet({
 
                 {/* ALL REPORT CONTENT STAYS ABOVE THE WATERMARK */}
 
-                <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+                <div className="relative z-10 flex min-h-[185mm] flex-col">
                     <div className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-blue-950 pb-2">
                         <div className="flex min-w-0 items-center gap-2">
                             {schoolLogo ? (
@@ -1347,14 +1336,10 @@ function ClassResultSheet({
                     </div>
 
                     <div className="mt-1.5 flex shrink-0 items-center justify-between text-[6.5px] font-semibold text-slate-600">
-                        <span>STUDENTS: {reports.length} ON THIS PAGE</span>
-
-                        <span>
-                            PAGE {pageNumber} OF {totalPages}
-                        </span>
+                        <span>STUDENTS: {reports.length} TOTAL</span>
                     </div>
 
-                    <div className="mt-1 min-h-0 flex-1">
+                    <div className="mt-1">
                         <table className="w-full table-fixed border-collapse text-[6px] leading-tight">
                             <colgroup>
                                 <col style={{ width: "4%" }} />
@@ -1464,7 +1449,7 @@ function ClassResultSheet({
                         </table>
                     </div>
 
-                    {/* FOOTER APPEARS ON EVERY A4 RESULTS PAGE */}
+                    {/* This footer stays after the last row in the combined report. */}
 
                     <div className="mt-1.5 flex shrink-0 items-center justify-between border-t border-slate-300 pt-1.5 text-[6.5px]">
                         <div className="flex items-center gap-3">
@@ -1485,21 +1470,6 @@ function ClassResultSheet({
             </div>
         </div>
     );
-}
-
-// ======================================================
-// SPLIT RESULTS INTO PAGES
-// 14 STUDENTS PER A4 LANDSCAPE PAGE
-// ======================================================
-
-function splitIntoPages<T>(items: T[], pageSize: number): T[][] {
-    const pages: T[][] = [];
-
-    for (let index = 0; index < items.length; index += pageSize) {
-        pages.push(items.slice(index, index + pageSize));
-    }
-
-    return pages;
 }
 
 // ======================================================
@@ -1616,9 +1586,7 @@ export default function FetchStudentsSubject() {
                 reports: projectReports,
                 subjects: getProjectSubjects(method),
                 passMark: getProjectPassMark(project),
-
-                // Every 14 students get their own A4 landscape page.
-                resultPages: splitIntoPages(projectReports, 14),
+                resultSheets: [projectReports],
             };
         });
     }, [projects, reports]);
@@ -1697,10 +1665,10 @@ export default function FetchStudentsSubject() {
                         ? selectedStudentReports.map(
                               (report) => cardRefs.current[report.id]
                           )
-                        : group.resultPages.map(
-                              (_: any, pageIndex: number) =>
+                        : group.resultSheets.map(
+                              (_: any, sheetIndex: number) =>
                                   sheetRefs.current[
-                                      `${group.id}-${pageIndex}`
+                                      `${group.id}-${sheetIndex}`
                                   ]
                           );
 
@@ -1960,7 +1928,12 @@ export default function FetchStudentsSubject() {
 
                     #easeway-print-area .print-page-results {
                         width: 297mm !important;
-                        height: 210mm !important;
+                        height: auto !important;
+                        min-height: 210mm !important;
+                        max-height: none !important;
+                        overflow: visible !important;
+                        break-after: auto !important;
+                        page-break-after: auto !important;
                     }
 
                     #easeway-print-area .report-card {
@@ -1978,13 +1951,22 @@ export default function FetchStudentsSubject() {
 
                     #easeway-print-area .class-result-sheet {
                         width: 297mm !important;
-                        height: 210mm !important;
+                        height: auto !important;
                         min-height: 210mm !important;
-                        max-height: 210mm !important;
+                        max-height: none !important;
                         margin: 0 !important;
                         padding: 6mm !important;
-                        overflow: hidden !important;
+                        overflow: visible !important;
                         box-sizing: border-box !important;
+                    }
+
+                    #easeway-print-area .class-result-sheet thead {
+                        display: table-header-group !important;
+                    }
+
+                    #easeway-print-area .class-result-sheet tr {
+                        break-inside: avoid !important;
+                        page-break-inside: avoid !important;
                     }
 
                     * {
@@ -2432,25 +2414,21 @@ export default function FetchStudentsSubject() {
                                         ))}
 
                                 {printJob.type === "results" &&
-                                    group.resultPages.map(
+                                    group.resultSheets.map(
                                         (
                                             pageReports: any[],
-                                            pageIndex: number
+                                            sheetIndex: number
                                         ) => (
                                             <div
-                                                key={`${group.id}-page-${pageIndex}`}
+                                                key={`${group.id}-results`}
                                                 className="print-page print-page-results"
                                             >
                                                 <ClassResultSheet
                                                     project={group.project}
                                                     reports={pageReports}
-                                                    pageNumber={pageIndex + 1}
-                                                    totalPages={
-                                                        group.resultPages.length
-                                                    }
                                                     sheetRef={(element) => {
                                                         sheetRefs.current[
-                                                            `${group.id}-${pageIndex}`
+                                                            `${group.id}-${sheetIndex}`
                                                         ] = element;
                                                     }}
                                                 />
