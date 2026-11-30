@@ -537,7 +537,17 @@ export default function SubjectScores() {
                         .toLowerCase()
                     const methodKey = method.includes("primary")
                         ? "primary"
-                        : "jhs"
+                        : method.includes("jhs") ||
+                            method.includes("junior")
+                          ? "jhs"
+                          : null
+
+                    if (!methodKey) {
+                        throw new Error(
+                            `Invalid project method: "${method || "not set"}".`
+                        )
+                    }
+
                     const fallbackSubjects =
                         FALLBACK_SUBJECTS_BY_METHOD[methodKey]
 
