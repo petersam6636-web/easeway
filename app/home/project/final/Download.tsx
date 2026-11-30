@@ -1902,10 +1902,8 @@ export default function FetchStudentsSubject() {
                 </h1>
 
                 <p className="mt-3 max-w-md text-sm leading-7 text-slate-500 sm:text-base">
-                    {projectLoadError
-                        ? `We could not load the selected project: ${projectLoadError}`
-                        : "Your selected project could not be found yet."}{" "}
-                    Return to the homepage and select your project again.
+                    Go to the homepage and select the project you just
+                    created.
                 </p>
 
                 <Link
