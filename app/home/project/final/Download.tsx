@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import useApp from "@/lib/useApp";
+import { supabase } from "@/lib/supabase-client";
 import {
     FileText,
     Home,
@@ -45,6 +46,8 @@ const PRIMARY_SUBJECTS = [
     { key: "history", name: "HIstory", shortName: "HISTORY" },
     { key: "fante_twi", name: "Fante/twi", shortName: "FANTE/TWI" },
 ];
+
+type ReportDataRecord = Record<string, unknown>;
 
 function getProjectMethod(project: any): "PRIMARY" | "JHS" {
     const method = String(
@@ -205,6 +208,109 @@ function getProjectIdentity(project: any, index = 0) {
         project.header ??
         `project-${index}`
     );
+}
+
+async function fetchReportProject(projectId: string) {
+    const { data: project, error: projectError } = await supabase
+        .from("projects")
+        .select("*")
+        .eq("id", projectId)
+        .maybeSingle();
+
+    if (projectError) throw new Error(projectError.message);
+    if (!project) return null;
+
+    const method = getProjectMethod(project);
+    const prefix = method === "PRIMARY" ? "primary" : "jhs";
+    const studentTable = `${prefix}_students`;
+    const studentDataTable = `${prefix}_student_data`;
+    const subjectTable = `${prefix}_subjects`;
+    const classTextTable =
+        method === "PRIMARY" ? "primary_classText" : "jhs_classText";
+
+    const [
+        { data: schoolRows, error: schoolError },
+        { data: studentRows, error: studentError },
+    ] = await Promise.all([
+        supabase
+            .from("school_data")
+            .select("*")
+            .eq("project_id", projectId)
+            .limit(1),
+        supabase
+            .from(studentTable)
+            .select("*")
+            .eq("project_id", projectId),
+    ]);
+
+    if (schoolError) throw new Error(schoolError.message);
+    if (studentError) throw new Error(studentError.message);
+
+    const students = (studentRows ?? []) as ReportDataRecord[];
+    const studentIds = students.map((student) => student.id);
+    let studentData: ReportDataRecord[] = [];
+    let subjects: ReportDataRecord[] = [];
+    let classText: ReportDataRecord[] = [];
+
+    if (studentIds.length > 0) {
+        const [
+            { data: studentDataRows, error: studentDataError },
+            { data: subjectRows, error: subjectError },
+        ] = await Promise.all([
+            supabase
+                .from(studentDataTable)
+                .select("*")
+                .in("student_id", studentIds),
+            supabase
+                .from(subjectTable)
+                .select("*")
+                .in("student_id", studentIds),
+        ]);
+
+        if (studentDataError) throw new Error(studentDataError.message);
+        if (subjectError) throw new Error(subjectError.message);
+
+        studentData = (studentDataRows ?? []) as ReportDataRecord[];
+        subjects = (subjectRows ?? []) as ReportDataRecord[];
+
+        if (project.class_text === true) {
+            const { data, error } = await supabase
+                .from(classTextTable)
+                .select("*")
+                .in("student_id", studentIds);
+
+            if (error) throw new Error(error.message);
+            classText = (data ?? []) as ReportDataRecord[];
+        }
+    }
+
+    return {
+        ...project,
+        school_data: schoolRows?.[0] ?? null,
+        students: students.map((student) => ({
+            ...student,
+            [`${prefix}_student_data`]:
+                studentData.find(
+                    (record) => String(record.student_id) === String(student.id)
+                ) ?? null,
+            [`${prefix}_subjects`]: subjects.filter(
+                (record) => String(record.student_id) === String(student.id)
+            ),
+            ...(method === "PRIMARY"
+                ? {
+                      primary_classText: classText.filter(
+                          (record) =>
+                              String(record.student_id) === String(student.id)
+                      ),
+                  }
+                : {
+                      jhs_classText: classText.filter(
+                          (record) =>
+                              String(record.student_id) === String(student.id)
+                      ),
+                  }),
+        })),
+    };
 }
 
 function getUniqueStudents(students: any[]) {
@@ -1475,14 +1581,11 @@ function ClassResultSheet({
 // ======================================================
 
 export default function FetchStudentsSubject() {
-    const {
-        studentsSubject,
-        studentsSubjectLoading,
-        projectId,
-    } = useApp();
+    const { projectId } = useApp();
 
     const [selectedProject, setSelectedProject] = useState<any>(null);
     const [projectResolved, setProjectResolved] = useState(false);
+    const [projectLoadError, setProjectLoadError] = useState("");
     const [busyKey, setBusyKey] = useState("");
     const [printJob, setPrintJob] = useState<any>(null);
     const [popupError, setPopupError] = useState("");
@@ -1517,42 +1620,46 @@ export default function FetchStudentsSubject() {
             };
         }
 
-        if (studentsSubjectLoading) {
-            return () => {
-                active = false;
-            };
-        }
+        const loadProject = async () => {
+            try {
+                const matchedProject =
+                    await fetchReportProject(String(selectedProjectId));
 
-        const allProjects = Array.isArray(studentsSubject)
-            ? studentsSubject
-            : [];
+                if (!active) return;
 
-        const matchedProject =
-            allProjects.find(
-                (project: any) =>
-                    String(
-                        project?.id ?? project?.project_id ?? ""
-                    ) === String(selectedProjectId)
-            ) ?? null;
+                setSelectedProject(matchedProject);
+                setExpandedProjectId(
+                    matchedProject
+                        ? String(
+                              matchedProject.id ??
+                                  matchedProject.project_id
+                          )
+                        : null
+                );
+                setProjectLoadError("");
+            } catch (error) {
+                console.error("REPORT PROJECT LOAD ERROR:", error);
 
-        if (active) {
-            setSelectedProject(matchedProject);
+                if (active) {
+                    setSelectedProject(null);
+                    setExpandedProjectId(null);
+                    setProjectLoadError(
+                        error instanceof Error
+                            ? error.message
+                            : "Unable to load the selected project."
+                    );
+                }
+            } finally {
+                if (active) setProjectResolved(true);
+            }
+        };
 
-            setExpandedProjectId(
-                matchedProject
-                    ? String(
-                          matchedProject.id ?? matchedProject.project_id
-                      )
-                    : null
-            );
-
-            setProjectResolved(true);
-        }
+        void loadProject();
 
         return () => {
             active = false;
         };
-    }, [projectId, studentsSubject, studentsSubjectLoading]);
+    }, [projectId]);
 
     // ==================================================
     // SELECTED PROJECT REPORTS
@@ -1756,7 +1863,7 @@ export default function FetchStudentsSubject() {
     // LOADING
     // ==================================================
 
-    if (studentsSubjectLoading || !projectResolved) {
+    if (!projectResolved) {
         return (
 <main className="flex min-h-[75vh] items-center justify-center px-2 sm:px-3 md:px-5">
     <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-2xl border border-blue-100 bg-white p-8 text-center shadow-sm">
@@ -1795,8 +1902,9 @@ export default function FetchStudentsSubject() {
                 </h1>
 
                 <p className="mt-3 max-w-md text-sm leading-7 text-slate-500 sm:text-base">
-                    The selected project could not be found. Return to your
-                    projects and select it again.
+                    {projectLoadError ||
+                        "The selected project could not be found."}{" "}
+                    Return to your projects and select it again.
                 </p>
 
                 <Link
