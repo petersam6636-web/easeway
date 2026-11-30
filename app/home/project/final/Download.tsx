@@ -1898,12 +1898,13 @@ export default function FetchStudentsSubject() {
                 </div>
 
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                    Student Reports Unavailable
+                    We&apos;re Preparing Your Report Card
                 </h1>
 
                 <p className="mt-3 max-w-md text-sm leading-7 text-slate-500 sm:text-base">
-                    {projectLoadError ||
-                        "The selected project could not be found."}{" "}
+                    {projectLoadError
+                        ? `We could not load the selected project: ${projectLoadError}`
+                        : "Your selected project could not be found yet."}{" "}
                     Return to the homepage and select your project again.
                 </p>
 
