@@ -32,6 +32,30 @@ type SubjectStudentRecord = {
 
 type ScoreStage = "class_text" | "examination"
 
+const FALLBACK_SUBJECTS_BY_METHOD: Record<string, string[]> = {
+    jhs: [
+        "English",
+        "Mathematics",
+        "Science",
+        "Computing",
+        "social_studies",
+        "Creative_arts",
+        "Career_technology",
+        "RME",
+        "Fante/twi",
+    ],
+    primary: [
+        "English",
+        "Mathematics",
+        "Science",
+        "Computing",
+        "Creative_arts",
+        "RME",
+        "HIstory",
+        "Fante/twi",
+    ],
+}
+
 function evaluateMarksExpression(value: string): number | null {
     const expression = value.trim().replace(/÷/g, "/").replace(/×/g, "*")
 
@@ -86,7 +110,9 @@ export default function SubjectScores() {
         allStudents,
         setAllStudents,
         projectMethod,
+        setProjectMethod,
         subjectSteps,
+        setSubjectSteps,
         projectId
     } = useApp()
 
@@ -105,10 +131,15 @@ export default function SubjectScores() {
 
     // Remove metadata columns. Only actual subjects remain.
     const validSubjectSteps = useMemo(() => {
-        return subjectSteps.filter(
+        const configuredSubjects = subjectSteps.filter(
             (subject) => !isMetadataSubject(subject)
         )
-    }, [subjectSteps, isMetadataSubject])
+
+        if (configuredSubjects.length > 0) return configuredSubjects
+
+        const method = String(projectMethod).trim().toLowerCase()
+        return FALLBACK_SUBJECTS_BY_METHOD[method] ?? []
+    }, [subjectSteps, isMetadataSubject, projectMethod])
 
     const [positionCounter, setPositionCounter] = useState(0)
     const [entryMethod, setEntryMethod] = useState("automatic")
@@ -475,16 +506,61 @@ export default function SubjectScores() {
                 return
             }
 
-            if (subjectSteps.length === 0) {
-                setIsRestoringProgress(false)
+            const hasConfiguredSubjects = subjectSteps.some(
+                (subject) => !isMetadataSubject(subject)
+            )
+
+            if (!hasConfiguredSubjects && validSubjectSteps.length > 0) {
+                setSubjectSteps(validSubjectSteps)
+                redirecting = true
                 return
             }
 
             // No actual subjects exist.
             if (validSubjectSteps.length === 0) {
-                finishedRef.current = true
-                redirecting = true
-                router.replace("/home/project/final")
+                try {
+                    const { data: project, error } = await supabase
+                        .from("projects")
+                        .select("method")
+                        .eq("id", projectId)
+                        .maybeSingle()
+
+                    if (error) throw error
+                    if (!project) {
+                        throw new Error("The selected project could not be found.")
+                    }
+
+                    const method = String(
+                        project.method ?? projectMethod ?? ""
+                    )
+                        .trim()
+                        .toLowerCase()
+                    const methodKey = method.includes("primary")
+                        ? "primary"
+                        : "jhs"
+                    const fallbackSubjects =
+                        FALLBACK_SUBJECTS_BY_METHOD[methodKey]
+
+                    if (!fallbackSubjects?.length) {
+                        throw new Error(
+                            "No subjects are configured for this project."
+                        )
+                    }
+
+                    setProjectMethod(methodKey === "primary" ? "Primary" : "JHS")
+                    setSubjectSteps(fallbackSubjects)
+                    redirecting = true
+                } catch (error) {
+                    console.error("RESTORE SUBJECT CONFIGURATION ERROR:", error)
+                    setFeedback({
+                        type: "error",
+                        message:
+                            error instanceof Error
+                                ? error.message
+                                : "Could not restore the project subjects.",
+                    })
+                }
+
                 return
             }
 
@@ -835,10 +911,12 @@ export default function SubjectScores() {
     }, [
         projectId,
         projectMethod,
+        setProjectMethod,
         subjectSteps,
         validSubjectSteps,
         originalStudents,
         setAllStudents,
+        setSubjectSteps,
         router,
         getSubjectTable,
         getClassTextTable,
@@ -1343,7 +1421,32 @@ export default function SubjectScores() {
                         </div>
                     )}
 
-                    {manualSubjectsToEnter.length > 0 ? (
+                    {validSubjectSteps.length === 0 ? (
+                        <div
+                            role="alert"
+                            className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center"
+                        >
+                            <AlertCircle
+                                size={26}
+                                className="mx-auto text-red-600"
+                            />
+                            <p className="mt-2 font-semibold text-red-800">
+                                No subjects are configured
+                            </p>
+                            <p className="mt-1 text-sm text-red-700">
+                                Return to project setup and check the selected
+                                school method.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => router.back()}
+                                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
+                            >
+                                <ArrowLeft size={16} />
+                                Go Back
+                            </button>
+                        </div>
+                    ) : manualSubjectsToEnter.length > 0 ? (
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             {manualSubjectsToEnter.map((subject) => {
                                 const subjectColumn = String(subject)
@@ -1423,8 +1526,17 @@ export default function SubjectScores() {
                     </h2>
 
                     <p className="text-sm text-slate-500 mt-2">
-                        Please check your project subject configuration.
+                        {feedback?.message ||
+                            "Please check your project subject configuration."}
                     </p>
+                    <button
+                        type="button"
+                        onClick={() => router.back()}
+                        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+                    >
+                        <ArrowLeft size={16} />
+                        Go Back
+                    </button>
                 </div>
                 {transitionOverlay}
             </div>
