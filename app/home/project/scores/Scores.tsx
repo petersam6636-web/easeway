@@ -1824,7 +1824,7 @@ export default function SubjectScores() {
                     </div>
 
                     <p className="text-center text-xs text-slate-400 mt-5">
-                        Enter one student's marks at a time.
+                        Enter one student&apos;s marks at a time.
                     </p>
                 </div>
             </div>
