@@ -1505,7 +1505,11 @@ export default function FetchStudentsSubject() {
 
         setProjectResolved(false);
 
-        if (!projectId) {
+        const routeProjectId =
+            new URLSearchParams(window.location.search).get("projectId");
+        const selectedProjectId = routeProjectId || projectId;
+
+        if (!selectedProjectId) {
             setSelectedProject(null);
             setExpandedProjectId(null);
             setProjectResolved(true);
@@ -1530,7 +1534,7 @@ export default function FetchStudentsSubject() {
                 (project: any) =>
                     String(
                         project?.id ?? project?.project_id ?? ""
-                    ) === String(projectId)
+                    ) === String(selectedProjectId)
             ) ?? null;
 
         if (active) {
@@ -1765,36 +1769,13 @@ export default function FetchStudentsSubject() {
 
         <div className="space-y-2">
             <h2 className="text-xl font-bold text-slate-800">
-                Preparing Your Report Cards
+                Loading Student Reports
             </h2>
 
             <p className="text-sm leading-6 text-slate-600">
-                We're getting everything ready to generate your student
-                report cards. This should only take a little while.
+                Loading the selected project and its student results.
             </p>
         </div>
-
-        <div className="w-full rounded-xl bg-blue-50 px-4 py-4">
-            <p className="text-sm leading-6 text-blue-900">
-                Please go back to your homepage and select the project
-                you want to work on.
-            </p>
-
-            <p className="mt-2 text-sm font-extrabold tracking-wide text-blue-800">
-                COME BACK RIGHT NOW
-            </p>
-        </div>
-
-        <button
-            onClick={() => window.location.href = "/home"}
-            className="w-full cursor-pointer rounded-xl bg-blue-800 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-900 active:scale-[0.98]"
-        >
-            Go to Homepage
-        </button>
-
-        <p className="text-xs text-slate-400">
-            Your report card preparation will be ready soon.
-        </p>
     </div>
 </main>
         );
@@ -1812,26 +1793,20 @@ export default function FetchStudentsSubject() {
                 </div>
 
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                    We're Preparing Your Report Card
+                    Student Reports Unavailable
                 </h1>
 
                 <p className="mt-3 max-w-md text-sm leading-7 text-slate-500 sm:text-base">
-                    Your report card is currently being prepared. Please
-                    return to your homepage and come back <strong>right now</strong> by selecting
-                    the correct project to view your completed report.
+                    The selected project could not be found. Return to your
+                    projects and select it again.
                 </p>
 
-                <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700">
-                    <span className="h-2 w-2 animate-pulse rounded-full bg-blue-500" />
-                    Report card preparation in progress
-                </div>
-
                 <Link
-                    href="/home"
+                    href="/home/project"
                     className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-blue-600/30"
                 >
                     <Home size={18} />
-                    Return to Homepage
+                    Return to Projects
                     <ArrowRight size={17} />
                 </Link>
 

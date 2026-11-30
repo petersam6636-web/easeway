@@ -499,7 +499,9 @@ export default function ProjectPageClient({
 
           if (completeError) throw completeError;
 
-          router.replace("/home/project/final");
+          router.replace(
+            `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
+          );
           return;
         }
 
@@ -607,7 +609,9 @@ export default function ProjectPageClient({
 
         if (error) throw error;
 
-        router.replace("/home/project/final");
+        router.replace(
+          `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
+        );
         return;
       }
 
