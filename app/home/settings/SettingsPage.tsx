@@ -581,7 +581,7 @@ export default function SettingsPage() {
                   </h2>
 
                   <p className="mt-1 text-xs text-blue-100/80">
-                    The person and communities behind this project
+                    The person behind this project
                   </p>
                 </div>
               </div>
