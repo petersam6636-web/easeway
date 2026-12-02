@@ -396,7 +396,7 @@ export default function SettingsPage() {
                 </p>
 
                 <p className="mt-1 text-xs text-slate-400">
-                  Meet the person and communities behind this project
+                  Meet the person  behind this project
                 </p>
               </div>
 
@@ -634,7 +634,7 @@ export default function SettingsPage() {
 
                       <div className="min-w-0 flex-1">
                         <h4 className="text-sm font-bold text-slate-800 transition-colors group-hover:text-blue-700">
-                          VisionCraft
+                          DevCraft
                         </h4>
 
                         <p className="mt-0.5 text-[11px] text-slate-500">
