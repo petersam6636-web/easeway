@@ -624,7 +624,7 @@ export default function SettingsPage() {
                     <div className="group flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:shadow-sm">
                       <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-white p-1">
                         <Image
-                          src="/business-logo.png"
+                          src="/business-logo.jpg"
                           alt="VisionCraft logo"
                           width={44}
                           height={44}
