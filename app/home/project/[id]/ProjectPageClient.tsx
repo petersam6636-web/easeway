@@ -1113,7 +1113,223 @@ export default function ProjectPageClient({
           scoreStage,
           numericMarks
         );
-        saveSucceeded = true;
+
+        const [
+          refreshedStudentRecords,
+          refreshedStudentSubjectRecords,
+          refreshedDefinitions,
+        ] = await Promise.all([
+          getCustomStudentSubjects(numericProjectId),
+          getCustomStudentSubjectRecords(numericProjectId),
+          getProjectSubjectDefinitions(numericProjectId),
+        ]);
+        const refreshedNames = Array.from(
+          new Set(
+            [
+              ...refreshedDefinitions.map((subject) => subject.subject_name),
+              ...refreshedStudentRecords.flatMap((student) =>
+                student.subjects.map((subject) => subject.subject_name)
+              ),
+            ]
+              .map((subjectName) => subjectName.trim())
+              .filter(Boolean)
+          )
+        );
+
+        if (refreshedNames.length === 0) {
+          throw new Error("No custom subjects are configured for this project.");
+        }
+
+        const refreshedSubjectDetails = refreshedNames.map((subjectName) => {
+          const definition = refreshedDefinitions.find(
+            (subject) =>
+              subject.subject_name.trim().toLowerCase() ===
+              subjectName.toLowerCase()
+          );
+
+          if (!definition) {
+            throw new Error(
+              `The custom subject "${subjectName}" is missing from this project.`
+            );
+          }
+
+          return {
+            id: definition.id,
+            subject_name: subjectName,
+          };
+        });
+
+        setCustomStudentSubjects(refreshedStudentRecords);
+        setCustomStudentSubjectRecords(refreshedStudentSubjectRecords);
+        setProjectSubjects(refreshedNames);
+        setCustomSubjectDetails(refreshedSubjectDetails);
+        setStudentName("");
+        setMarks("");
+
+        const stageIsComplete = (subject: string) =>
+          originalStudents.length > 0 &&
+          originalStudents.every((student) =>
+            hasCustomSubjectStageMark(
+              refreshedStudentSubjectRecords,
+              refreshedStudentRecords,
+              student.id,
+              subject,
+              scoreStage
+            )
+          );
+        const refreshedCompletedSubjects =
+          refreshedNames.filter(stageIsComplete);
+        setCompletedSubjects(refreshedCompletedSubjects);
+
+        const refreshedStudentsLeft = originalStudents.filter(
+          (student) =>
+            !hasCustomSubjectStageMark(
+              refreshedStudentSubjectRecords,
+              refreshedStudentRecords,
+              student.id,
+              currentSubject,
+              scoreStage
+            )
+        );
+
+        if (isManualEntry) {
+          setAllStudents(refreshedStudentsLeft);
+
+          if (refreshedStudentsLeft.length === 0) {
+            setManualSelectedSubject(null);
+            setPositionCounter(0);
+            setAllStudents(originalStudents);
+
+            if (refreshedCompletedSubjects.length === refreshedNames.length) {
+              if (
+                scoreStage === "class_text" &&
+                project.class_text === true
+              ) {
+                clearManualSubject(activeProjectId, "class_text");
+                await showExaminationTransition();
+                setScoreStage("examination");
+                setCompletedSubjects([]);
+                setFeedback({
+                  type: "success",
+                  message:
+                    "Class-text marks are complete. Choose a subject to enter examination marks.",
+                });
+                return;
+              }
+
+              const { error: completeError } = await supabase
+                .from("projects")
+                .update({ index: refreshedNames.length })
+                .eq("id", activeProjectId);
+
+              if (completeError) throw completeError;
+
+              router.replace(
+                `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
+              );
+              return;
+            }
+
+            setFeedback({
+              type: "success",
+              message: `${currentSubject} is complete. Choose another subject.`,
+            });
+          } else {
+            setFeedback({
+              type: "success",
+              message: `${matchedStudent.full_name}'s ${currentSubject} mark was saved.`,
+            });
+          }
+
+          return;
+        }
+
+        if (refreshedStudentsLeft.length > 0) {
+          setAllStudents(refreshedStudentsLeft);
+          setFeedback({
+            type: "success",
+            message: `${matchedStudent.full_name}'s ${currentSubject} mark was saved.`,
+          });
+          return;
+        }
+
+        const nextSubjectIndex = refreshedNames.findIndex(
+          (subject) =>
+            originalStudents.length > 0 &&
+            originalStudents.some(
+              (student) =>
+                !hasCustomSubjectStageMark(
+                  refreshedStudentSubjectRecords,
+                  refreshedStudentRecords,
+                  student.id,
+                  subject,
+                  scoreStage
+                )
+            )
+        );
+
+        if (nextSubjectIndex >= 0) {
+          const nextSubject = refreshedNames[nextSubjectIndex];
+          const { error: progressError } = await supabase
+            .from("projects")
+            .update({ index: nextSubjectIndex })
+            .eq("id", activeProjectId);
+
+          if (progressError) throw progressError;
+
+          setPositionCounter(nextSubjectIndex);
+          setAllStudents(
+            originalStudents.filter(
+              (student) =>
+                !hasCustomSubjectStageMark(
+                  refreshedStudentSubjectRecords,
+                  refreshedStudentRecords,
+                  student.id,
+                  nextSubject,
+                  scoreStage
+                )
+            )
+          );
+          setFeedback({
+            type: "success",
+            message: `${currentSubject} is complete. Continue with ${nextSubject}.`,
+          });
+          return;
+        }
+
+        if (scoreStage === "class_text" && project.class_text === true) {
+          clearManualSubject(activeProjectId, "class_text");
+          const { error: progressError } = await supabase
+            .from("projects")
+            .update({ index: 0 })
+            .eq("id", activeProjectId);
+
+          if (progressError) throw progressError;
+
+          setPositionCounter(0);
+          setAllStudents(originalStudents);
+          await showExaminationTransition();
+          setScoreStage("examination");
+          setCompletedSubjects([]);
+          setFeedback({
+            type: "success",
+            message:
+              "Class-text marks are complete. Examination entry is ready.",
+          });
+          return;
+        }
+
+        const { error: completeError } = await supabase
+          .from("projects")
+          .update({ index: refreshedNames.length })
+          .eq("id", activeProjectId);
+
+        if (completeError) throw completeError;
+
+        setAllStudents([]);
+        router.replace(
+          `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
+        );
         return;
       }
 
@@ -1170,7 +1386,7 @@ export default function ProjectPageClient({
       // Do not reload if saving fails.
     } finally {
       setLoading(false);
-      if (saveSucceeded) {
+      if (saveSucceeded && !isCustomProject) {
         window.location.reload();
       }
     }
