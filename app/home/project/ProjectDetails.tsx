@@ -498,6 +498,7 @@ export default function ProjectDetails({
               className="block text-xs font-semibold text-gray-700 mb-2"
             >
               School Level
+              <span className="text-red-500 ml-1">*</span>
             </label>
 
             <select
@@ -516,7 +517,7 @@ export default function ProjectDetails({
             </select>
 
             <p className="mt-1.5 text-[11px] text-gray-400">
-              Choose the level used to format this project&apos;s report.
+              Required to format this project&apos;s report correctly.
             </p>
           </div>
 
