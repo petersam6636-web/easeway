@@ -1,10 +1,11 @@
-
 "use client";
 
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import type { User } from "@supabase/supabase-js";
 import useApp from "@/lib/useApp";
 import { supabase } from "@/lib/supabase-client";
@@ -18,12 +19,151 @@ import {
     LoaderCircle,
 } from "lucide-react";
 
+gsap.registerPlugin(useGSAP);
+
 const navItems = [
     { name: "Dashboard", href: "/home", icon: LayoutDashboard },
     { name: "Share", href: "/home/share", icon: Share2 },
     { name: "Trash", href: "/home/trash", icon: Trash2 },
     { name: "Settings", href: "/home/settings", icon: Settings },
 ] as const;
+
+// Compact liquid-glass navigation used only on small screens.
+function MobileBottomNavigation({
+    activeRouteName = "",
+    dashboardRef,
+}: {
+    activeRouteName?: string;
+    dashboardRef?: { current: HTMLAnchorElement | null };
+}) {
+    const navigationRef = useRef<HTMLDivElement>(null);
+    const activeIndicatorRef = useRef<HTMLDivElement>(null);
+    const glassShineRef = useRef<HTMLDivElement>(null);
+
+    useGSAP(
+        () => {
+            const navigation = navigationRef.current;
+            const indicator = activeIndicatorRef.current;
+
+            if (!navigation || !indicator) return;
+
+            const activeLink = activeRouteName
+                ? Array.from(
+                      navigation.querySelectorAll<HTMLAnchorElement>(
+                          "[data-mobile-nav]"
+                      )
+                  ).find((link) => link.dataset.mobileNav === activeRouteName)
+                : undefined;
+
+            if (!activeLink) {
+                gsap.to(indicator, {
+                    autoAlpha: 0,
+                    duration: 0.03,
+                    overwrite: "auto",
+                });
+                return;
+            }
+
+            const navigationBounds = navigation.getBoundingClientRect();
+            const activeLinkBounds = activeLink.getBoundingClientRect();
+
+            gsap.to(indicator, {
+                x: activeLinkBounds.left - navigationBounds.left,
+                width: activeLinkBounds.width,
+                autoAlpha: 1,
+                duration: 0.03,
+                ease: "power2.out",
+                overwrite: "auto",
+            });
+
+            if (glassShineRef.current) {
+                gsap.fromTo(
+                    glassShineRef.current,
+                    { xPercent: -150, autoAlpha: 0 },
+                    {
+                        xPercent: 180,
+                        autoAlpha: 0.8,
+                        duration: 0.03,
+                        ease: "power1.out",
+                        overwrite: "auto",
+                    }
+                );
+            }
+        },
+        {
+            scope: navigationRef,
+            dependencies: [activeRouteName],
+        }
+    );
+
+    return (
+        <nav
+            aria-label="Mobile navigation"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden"
+        >
+            <div
+                ref={navigationRef}
+                className="relative isolate mx-auto flex h-[62px] w-[min(92vw,350px)] items-center overflow-hidden rounded-full border border-white/30 bg-blue-950/35 px-1.5 shadow-[0_10px_35px_rgba(2,6,23,0.3),inset_0_1px_0_rgba(255,255,255,0.32)] backdrop-blur-2xl backdrop-saturate-150 pointer-events-auto"
+            >
+                {/* Layered reflections create the liquid-glass surface. */}
+                <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-full">
+                    <div className="absolute inset-0 bg-gradient-to-b from-white/25 via-white/10 to-blue-950/45" />
+
+                    <div className="absolute -left-7 -top-6 h-16 w-28 rounded-full bg-sky-200/30 blur-2xl" />
+
+                    <div className="absolute -bottom-8 -right-7 h-20 w-28 rounded-full bg-blue-400/30 blur-2xl" />
+
+                    <div
+                        ref={glassShineRef}
+                        className="absolute -left-1/2 top-0 h-full w-1/2 skew-x-[-22deg] bg-gradient-to-r from-transparent via-white/40 to-transparent opacity-0"
+                    />
+                </div>
+
+                {/* GSAP moves this glass highlight to the selected destination. */}
+                <div
+                    ref={activeIndicatorRef}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-0 top-[5px] z-[1] h-[50px] w-0 rounded-full border border-white/30 bg-white/20 opacity-0 shadow-[inset_0_1px_2px_rgba(255,255,255,0.55),0_2px_12px_rgba(255,255,255,0.12)] backdrop-blur-xl"
+                />
+
+                {navItems.map(({ name, href, icon: Icon }) => {
+                    const active = activeRouteName === name;
+
+                    return (
+                        <Link
+                            key={href}
+                            href={href}
+                            ref={
+                                href === "/home"
+                                    ? dashboardRef
+                                    : undefined
+                            }
+                            title={name}
+                            aria-label={name}
+                            aria-current={active ? "page" : undefined}
+                            data-mobile-nav={name}
+                            className={`relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 transition-colors duration-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80 ${
+                                active
+                                    ? "text-white"
+                                    : "text-blue-50/75 hover:text-white"
+                            }`}
+                        >
+                            <Icon
+                                size={19}
+                                strokeWidth={active ? 2.5 : 1.9}
+                                className="shrink-0"
+                            />
+
+                            <span className="max-w-full truncate text-[9px] font-semibold leading-tight">
+                                {name}
+                            </span>
+                        </Link>
+                    );
+                })}
+            </div>
+        </nav>
+    );
+}
 
 // Get the signed-in user's display name.
 function getUserName(user: User): string {
@@ -336,28 +476,7 @@ function SliderFallback() {
             </aside>
 
             {/* Mobile fallback navigation */}
-            <nav
-                aria-label="Mobile navigation loading"
-                className="fixed inset-x-0 bottom-0 z-50 border-t border-white/15 bg-blue-800 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 text-white shadow-[0_-8px_30px_rgba(30,64,175,0.2)] md:hidden"
-            >
-                <div className="mx-auto flex max-w-xl items-center justify-around gap-1">
-                    {navItems.map(({ name, href, icon: Icon }) => (
-                        <Link
-                            key={href}
-                            href={href}
-                            title={name}
-                            aria-label={name}
-                            className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-blue-100 transition-colors hover:bg-white/10 hover:text-white"
-                        >
-                            <Icon size={21} strokeWidth={1.9} />
-
-                            <span className="max-w-full truncate text-[10px] font-semibold">
-                                {name}
-                            </span>
-                        </Link>
-                    ))}
-                </div>
-            </nav>
+            <MobileBottomNavigation />
         </>
     );
 }
@@ -566,9 +685,6 @@ function SliderContent() {
         }
     }, [pathname]);
 
-    const isActive = (name: string) =>
-        activeRouteName === name;
-
     // Sign out of Supabase.
     async function handleSignOut() {
         if (signingOut) return;
@@ -685,47 +801,10 @@ function SliderContent() {
             </aside>
 
             {/* Mobile bottom navigation */}
-            <nav
-                aria-label="Mobile navigation"
-                className="fixed inset-x-0 bottom-0 z-50 border-t border-white/15 bg-blue-800 px-2 pb-[max(8px,env(safe-area-inset-bottom))] pt-2 text-white shadow-[0_-8px_30px_rgba(30,64,175,0.2)] md:hidden"
-            >
-                <div className="mx-auto flex max-w-xl items-center justify-around gap-1">
-                    {navItems.map(({ name, href, icon: Icon }) => {
-                        const active = isActive(name);
-
-                        return (
-                            <Link
-                                key={href}
-                                href={href}
-                                ref={
-                                    href === "/home"
-                                        ? mobileDashboardRef
-                                        : undefined
-                                }
-                                title={name}
-                                aria-label={name}
-                                aria-current={
-                                    active ? "page" : undefined
-                                }
-                                className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 transition-colors duration-200 ${
-                                    active
-                                        ? "bg-white text-blue-800 shadow-md"
-                                        : "text-blue-100 hover:bg-white/10 hover:text-white"
-                                }`}
-                            >
-                                <Icon
-                                    size={21}
-                                    strokeWidth={active ? 2.5 : 1.9}
-                                />
-
-                                <span className="max-w-full truncate text-[10px] font-semibold">
-                                    {name}
-                                </span>
-                            </Link>
-                        );
-                    })}
-                </div>
-            </nav>
+            <MobileBottomNavigation
+                activeRouteName={activeRouteName}
+                dashboardRef={mobileDashboardRef}
+            />
 
             {/* Sign-out confirmation modal */}
             {confirmSignOut && (
