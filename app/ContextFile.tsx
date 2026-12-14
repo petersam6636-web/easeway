@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import { appcontext } from "@/lib/appContext";
 
 type FormStep = "school" | "date";
@@ -17,11 +18,20 @@ const [studentsSubjectLoading, setStudentsSubjectLoading] =
     useState(true);
   const [subjectSteps, setSubjectSteps] = useState<any[]>([]);
   const [allStudents, setAllStudents] = useState<any[]>([]);
-  const [studentsSubject, setStudentsSubject] = useState<any[]>([]);
   const [studentsSubjectCache, setStudentsSubjectCache] = useState({
     userId: "",
     fetchedAt: 0,
   });
+  const [studentsSubject, setStudentsSubjectState] = useState<any[]>([]);
+  const setStudentsSubject = useCallback<
+    Dispatch<SetStateAction<any[]>>
+  >(
+    (value) => {
+      setStudentsSubjectState(value);
+      setStudentsSubjectCache({ userId: "", fetchedAt: 0 });
+    },
+    [setStudentsSubjectCache]
+  );
   const [projects, setProjects] = useState<any[]>([]);
 
   const [projectMethod, setProjectMethod] = useState("");

@@ -50,7 +50,8 @@ export default function ProjectDetails({
     projectDetails,
     projectMethod,
     setProjectMethod,
-    setSubjectSteps
+    setSubjectSteps,
+    setStudentsSubjectCache,
   } = useApp();
 
   const [loading, setLoading] = useState(false);
@@ -287,6 +288,8 @@ export default function ProjectDetails({
           "Project was created, but its ID could not be retrieved."
         );
       }
+
+      setStudentsSubjectCache({ userId: "", fetchedAt: 0 });
 
       // Keep the newly created project ID.
       setProjectId(data.id);

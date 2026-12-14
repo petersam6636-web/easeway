@@ -57,6 +57,7 @@ export default function AddStudent() {
     anotherOne,
     allStudents = [],
     setAllStudents,
+    setStudentsSubjectCache,
 
     setStep
   } = useApp();
@@ -532,6 +533,7 @@ export default function AddStudent() {
       // STEP 4: FETCH ACTUAL STUDENTS AGAIN
       // THIS UPDATES THE GLOBAL allStudents STATE
       await fetchStudents(false);
+      setStudentsSubjectCache({ userId: "", fetchedAt: 0 });
 
       // STEP 5: SHOW SUCCESS
       showSuccessMessage(
