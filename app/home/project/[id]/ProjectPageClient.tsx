@@ -479,8 +479,19 @@ export default function ProjectPageClient({
         ]);
         customStudentRecords = studentRecords;
         customStudentSubjectRecords = studentSubjectRecords;
-        customSubjects = rpcSubjects.map((subject) => {
-          const subjectName = subject.subject_name.trim();
+        const subjectNames = Array.from(
+          new Set(
+            [
+              ...rpcSubjects.map((subject) => subject.subject_name),
+              ...studentRecords.flatMap((student) =>
+                student.subjects.map((subject) => subject.subject_name)
+              ),
+            ]
+              .map((subjectName) => subjectName.trim())
+              .filter(Boolean)
+          )
+        );
+        customSubjects = subjectNames.map((subjectName) => {
           const definition = definitions.find(
             (item) =>
               item.subject_name.trim().toLowerCase() ===
@@ -501,8 +512,8 @@ export default function ProjectPageClient({
         });
         subjects = Array.from(
           new Set(
-            customSubjects
-              .map((subject) => subject.subject_name.trim())
+            subjectNames
+              .map((subjectName) => subjectName.trim())
               .filter(Boolean)
           )
         );
