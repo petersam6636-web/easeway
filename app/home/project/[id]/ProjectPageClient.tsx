@@ -156,7 +156,13 @@ function hasCustomSubjectStageMark(
   );
 
   if (stage === "class_text") {
-    return record !== undefined || rpcSubject !== undefined;
+    const classTextMark = String(record?.class_text ?? "").trim();
+
+    return (
+      classTextMark !== "" &&
+      Number.isFinite(Number(classTextMark)) &&
+      classTextMark !== "0"
+    );
   }
   return Number(record?.marks) > 0 || Number(rpcSubject?.marks) > 0;
 }

@@ -120,10 +120,13 @@ export async function saveCustomStudentSubjectMark(
     throw new Error(findError.message);
   }
 
+  // Distinguish an entered zero from the database's unentered "0" default.
+  const classTextMark = marks === 0 ? "0.0" : String(marks);
+
   if (existingRecord) {
     const markUpdate =
       stage === "class_text"
-        ? { class_text: String(marks) }
+        ? { class_text: classTextMark }
         : { marks };
 
     const { error: updateError } = await supabase
@@ -151,7 +154,7 @@ export async function saveCustomStudentSubjectMark(
       student_name: studentName,
       subject_name: subjectName,
       marks: stage === "class_text" ? 0 : marks,
-      class_text: stage === "class_text" ? String(marks) : "0",
+      class_text: stage === "class_text" ? classTextMark : "0",
     });
 
   if (insertError) {

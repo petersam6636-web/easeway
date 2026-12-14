@@ -28,7 +28,6 @@ import {
   Loader2,
   AlertTriangle,
   X,
-  Play,
 } from "lucide-react";
 
 // ==========================================
@@ -82,12 +81,10 @@ function formatDate(date?: string | null) {
 const ProjectCard = memo(function ProjectCard({
   project,
   onDelete,
-  onSelectProject,
   onDownloadReport,
 }: {
   project: ProjectData;
   onDelete: (id: string | number) => Promise<void>;
-  onSelectProject: (id: string | number) => void;
   onDownloadReport: (id: string | number) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -275,25 +272,6 @@ const ProjectCard = memo(function ProjectCard({
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  setMenuOpen(false);
-                  onSelectProject(project.id);
-                }}
-                className="
-                  mb-1 w-full flex items-center gap-3
-                  rounded-lg px-3 py-2.5
-                  text-sm font-medium text-blue-700
-                  hover:bg-blue-50
-                  transition-colors cursor-pointer
-                "
-              >
-                <Play size={16} />
-                Continue scoring
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
 
                   setMenuOpen(false);
                   setConfirmOpen(true);
@@ -398,7 +376,7 @@ const ProjectCard = memo(function ProjectCard({
         >
           {/* PASS MARK */}
 
-          <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50 p-3">
+          <div className="min-w-0 rounded-xl border border-gray-100 bg-white p-3">
             <div className="flex items-center gap-2 text-gray-500">
               <ChartNoAxesColumnIncreasing
                 size={16}
@@ -410,7 +388,7 @@ const ProjectCard = memo(function ProjectCard({
               </span>
             </div>
 
-            <p className="mt-1 text-lg font-bold tabular-nums text-gray-800">
+            <p className="mt-1 text-2xl font-extrabold tabular-nums text-gray-900">
               {project.passMark ?? 0}
             </p>
           </div>
@@ -647,29 +625,9 @@ export default function Sheets() {
     anotherOne,
     studentsSubject,
     setStudentsSubject,
-    setProjectId,
   } = useApp();
 
   const userId = anotherOne?.id;
-
-  // ==========================================
-  // SELECTED PROJECT HANDLER
-  // ==========================================
-
-  const handleSelectProject = useCallback(
-    (id: string | number) => {
-      // Always store the selected ID as a string.
-      // This matches the dynamic route's projectId format.
-      const selectedProjectId = String(id);
-
-      // Save the selected project ID in global app context.
-      setProjectId(selectedProjectId);
-
-      // Navigate using the same exact ID.
-      router.push(`/home/project/${encodeURIComponent(selectedProjectId)}`);
-    },
-    [router, setProjectId]
-  );
 
   const handleDownloadReport = useCallback(
     (id: string | number) => {
@@ -779,7 +737,6 @@ export default function Sheets() {
             key={project.id}
             project={project}
             onDelete={handleDeleteProject}
-            onSelectProject={handleSelectProject}
             onDownloadReport={handleDownloadReport}
           />
         ))}
