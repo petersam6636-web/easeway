@@ -346,8 +346,8 @@ export default function EnterSubjects() {
           </div>
         </header>
 
-        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[2fr_1fr] lg:gap-6">
-          <section className="min-w-0 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex min-w-0 flex-col items-start gap-4 xl:flex-row xl:gap-6">
+          <section className="w-full min-w-0 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6 xl:flex-[2]">
             <div className="mb-5 flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
                 <BookOpen size={20} />
@@ -436,7 +436,7 @@ export default function EnterSubjects() {
             )}
           </section>
 
-          <section className="flex min-w-0 flex-col rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6">
+          <section className="flex w-full min-w-0 flex-col rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6 xl:flex-1">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-700">
