@@ -629,4 +629,5 @@ export default function ProjectDetails({
         </div>
       </form>
     </div>
-  
+  );
+}

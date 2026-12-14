@@ -148,6 +148,14 @@ const GRADE_SCALE = [
     { min: 0, max: 34, grade: "F", description: "FAIL" },
 ];
 
+const NEW_REMARK_SCALE = [
+    { min: 80, max: 100, description: "Highly Proficient" },
+    { min: 68, max: 79, description: "Proficient" },
+    { min: 54, max: 67, description: "Approaching Proficient" },
+    { min: 40, max: 53, description: "Developing" },
+    { min: 0, max: 39, description: "Emerging" },
+];
+
 function getGrade(mark: number) {
     if (mark >= 80) return "A";
     if (mark >= 70) return "B";
@@ -155,16 +163,6 @@ function getGrade(mark: number) {
     if (mark >= 45) return "D";
     if (mark >= 35) return "E";
     return "F";
-}
-
-function getRemark(mark: number | null) {
-    if (mark === null || !Number.isFinite(mark)) return "Not Graded";
-    if (mark >= 80) return "Excellent";
-    if (mark >= 70) return "Very Good";
-    if (mark >= 60) return "Good";
-    if (mark >= 45) return "Credit";
-    if (mark >= 35) return "Pass";
-    return "Fail";
 }
 
 function getNewRemark(mark: number | null) {
@@ -175,6 +173,10 @@ function getNewRemark(mark: number | null) {
     if (mark >= 54) return "Approaching Proficient";
     if (mark >= 40) return "Developing";
     return "Emerging";
+}
+
+function isSecondarySchool(project: any) {
+    return String(project?.level ?? "").trim().toLowerCase() === "secondary school";
 }
 
 // ======================================================
@@ -618,11 +620,10 @@ function getSubjectMark(subjectData: any, subjectKey: string) {
     return findSubjectMark(subjectData, getSubjectAliases(subjectKey));
 }
 
-function getStudentSubjectMark(
+function getStudentSubjectScores(
     student: any,
     method: string,
-    subjectKey: string,
-    includeClassText: boolean
+    subjectKey: string
 ) {
     if (method === "CUSTOM") {
         const subject = Array.isArray(student.custom_subjects)
@@ -632,32 +633,24 @@ function getStudentSubjectMark(
               )
             : null;
 
-        if (!subject) return null;
+        if (!subject) return { examMark: null, classMark: null };
 
-        const examMark = extractNumericMark(subject.marks);
-        if (!includeClassText) return examMark;
-
-        const classMark = extractNumericMark(subject.class_text);
-        return examMark === null && classMark === null
-            ? null
-            : (examMark ?? 0) + (classMark ?? 0);
+        return {
+            examMark: extractNumericMark(subject.marks),
+            classMark: extractNumericMark(subject.class_text),
+        };
     }
 
-    const examMark = getSubjectMark(
-        getStudentSubjectData(student, method),
-        subjectKey
-    );
-
-    if (!includeClassText) return examMark;
-
-    const classMark = getSubjectMark(
-        getStudentClassTextData(student, method),
-        subjectKey
-    );
-
-    return examMark === null && classMark === null
-        ? null
-        : (examMark ?? 0) + (classMark ?? 0);
+    return {
+        examMark: getSubjectMark(
+            getStudentSubjectData(student, method),
+            subjectKey
+        ),
+        classMark: getSubjectMark(
+            getStudentClassTextData(student, method),
+            subjectKey
+        ),
+    };
 }
 
 function getStudentSubjectMarks(
@@ -666,17 +659,26 @@ function getStudentSubjectMarks(
     project: any,
     includeClassText = false
 ) {
-    return getProjectSubjects(method, project).map((subject) => ({
-        key: subject.key,
-        name: subject.name,
-        shortName: subject.shortName,
-        mark: getStudentSubjectMark(
+    return getProjectSubjects(method, project).map((subject) => {
+        const { examMark, classMark } = getStudentSubjectScores(
             student,
             method,
-            subject.key,
-            includeClassText
-        ),
-    }));
+            subject.key
+        );
+
+        return {
+            key: subject.key,
+            name: subject.name,
+            shortName: subject.shortName,
+            examMark,
+            classMark: includeClassText ? classMark : null,
+            mark: includeClassText
+                ? examMark === null && classMark === null
+                    ? null
+                    : (examMark ?? 0) + (classMark ?? 0)
+                : examMark,
+        };
+    });
 }
 
 function getStudentTotal(
@@ -963,6 +965,7 @@ function TerminalReportCard({
         qualified,
         includeClassText,
     } = report;
+    const secondarySchool = isSecondarySchool(project);
 
     const schoolName =
         school.school_name ??
@@ -1204,20 +1207,22 @@ function TerminalReportCard({
                     <table className="w-full table-fixed border-collapse text-[10px]">
                         <thead>
                             <tr className="bg-blue-950 text-white">
-                                <th className="w-[30%] border border-blue-950 px-2 py-2 text-left">
+                                <th className={`${includeClassText ? "w-[30%]" : "w-[38%]"} border border-blue-950 px-2 py-2 text-left`}>
                                     Subject
                                 </th>
-                                <th className="w-[9%] border border-blue-800 px-1 py-2 text-center">
-                                    Marks
+                                <th className={`${includeClassText ? "w-[15%]" : "w-[20%]"} border border-blue-800 px-1 py-2 text-center`}>
+                                    Exams Score
                                 </th>
-                                <th className="w-[9%] border border-blue-800 px-1 py-2 text-center">
+                                {includeClassText && (
+                                    <th className="w-[15%] border border-blue-800 px-1 py-2 text-center">
+                                        Class Scores
+                                    </th>
+                                )}
+                                <th className="w-[12%] border border-blue-800 px-1 py-2 text-center">
                                     Position
                                 </th>
-                                <th className="w-[26%] border border-blue-800 px-1 py-2 text-center">
-                                    New Remark
-                                </th>
-                                <th className="w-[26%] border border-blue-800 px-1 py-2 text-center">
-                                    Remarks
+                                <th className="w-[28%] border border-blue-800 px-1 py-2 text-center">
+                                    {secondarySchool ? "Grade" : "Remarks"}
                                 </th>
                             </tr>
                         </thead>
@@ -1230,8 +1235,14 @@ function TerminalReportCard({
                                     </td>
 
                                     <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
-                                        {item.mark ?? "-"}
+                                        {item.examMark ?? "-"}
                                     </td>
+
+                                    {includeClassText && (
+                                        <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
+                                            {item.classMark ?? "-"}
+                                        </td>
+                                    )}
 
                                     <td className="border border-slate-300 px-1 py-[7px] text-center text-slate-700">
                                         {item.position !== null
@@ -1239,12 +1250,10 @@ function TerminalReportCard({
                                             : "-"}
                                     </td>
 
-                                    <td className="break-words border border-slate-300 px-1 py-[7px] text-center font-bold text-blue-950">
-                                        {getNewRemark(item.mark)}
-                                    </td>
-
                                     <td className="break-words border border-slate-300 px-1 py-[7px] text-center font-semibold text-slate-700">
-                                        {getRemark(item.mark)}
+                                        {secondarySchool
+                                            ? item.grade
+                                            : getNewRemark(item.mark)}
                                     </td>
                                 </tr>
                             ))}
@@ -1274,14 +1283,14 @@ function TerminalReportCard({
 
                     <div className="p-3">
                         <p className="text-[10px] font-semibold text-slate-500">
-                            OVERALL REMARK
+                            {secondarySchool ? "OVERALL GRADE" : "OVERALL REMARK"}
                         </p>
                         <p className="mt-1 text-base font-extrabold">
-                            {getRemark(
-                                subjects.some((item: any) => item.mark !== null)
-                                    ? average
-                                    : null
-                            )}
+                            {subjects.some((item: any) => item.mark !== null)
+                                ? secondarySchool
+                                    ? getGrade(average)
+                                    : getNewRemark(average)
+                                : "Not Graded"}
                         </p>
                     </div>
                 </section>
@@ -1312,17 +1321,22 @@ function TerminalReportCard({
                         </h3>
 
                         <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-[10px]">
-                            {GRADE_SCALE.map((item) => (
+                            {(secondarySchool
+                                ? GRADE_SCALE.map((item) => ({
+                                      min: item.min,
+                                      max: item.max,
+                                      description: `${item.grade} - ${item.description}`,
+                                  }))
+                                : NEW_REMARK_SCALE
+                            ).map((item) => (
                                 <div
-                                    key={item.grade}
+                                    key={`${item.min}-${item.max}`}
                                     className="flex justify-between gap-2 border-b border-slate-100 py-1"
                                 >
                                     <span>
                                         {item.min}–{item.max}
                                     </span>
-                                    <span className="font-semibold">
-                                        {item.grade} - {item.description}
-                                    </span>
+                                    <span className="font-semibold">{item.description}</span>
                                 </div>
                             ))}
                         </div>
