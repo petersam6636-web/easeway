@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { getCompetitionRank } from "@/utils/ranking";
 import {
+    getCustomStudentSubjects,
     getCustomStudentSubjectRecords,
     getProjectSubjects as fetchProjectSubjects,
 } from "@/lib/projectSubjects";
@@ -275,6 +276,9 @@ async function fetchReportProject(projectId: string) {
     let subjects: ReportDataRecord[] = [];
     let classText: ReportDataRecord[] = [];
     let customSubjects: { subject_name: string; marks: number }[] = [];
+    let customStudentData: Awaited<
+        ReturnType<typeof getCustomStudentSubjects>
+    > = [];
     let customStudentSubjects: Awaited<
         ReturnType<typeof getCustomStudentSubjectRecords>
     > = [];
@@ -286,11 +290,17 @@ async function fetchReportProject(projectId: string) {
             throw new Error("The custom project ID is invalid.");
         }
 
-        const [projectSubjectRows, studentSubjectRows] = await Promise.all([
+        const [
+            projectSubjectRows,
+            studentDataRows,
+            studentSubjectRows,
+        ] = await Promise.all([
             fetchProjectSubjects(numericProjectId),
+            getCustomStudentSubjects(numericProjectId),
             getCustomStudentSubjectRecords(numericProjectId),
         ]);
         customSubjects = projectSubjectRows;
+        customStudentData = studentDataRows;
         customStudentSubjects = studentSubjectRows;
 
         if (customSubjects.length === 0) {
@@ -360,11 +370,35 @@ async function fetchReportProject(projectId: string) {
             ...(isCustomProject
                 ? {
                       custom_subjects:
-                          customStudentSubjects.filter(
+                          (customStudentData.find(
                               (record) =>
                                   String(record.student_id) ===
                                   String(student.id)
-                          ),
+                          )?.subjects ?? []).map((subject) => {
+                              const subjectRecord =
+                                  customStudentSubjects.find(
+                                      (record) =>
+                                          String(record.student_id) ===
+                                              String(student.id) &&
+                                          normalizeSubjectKey(
+                                              record.subject_name
+                                          ) ===
+                                              normalizeSubjectKey(
+                                                  subject.subject_name
+                                              )
+                                  );
+
+                              return {
+                                  ...subject,
+                                  class_text:
+                                      subjectRecord?.class_text ??
+                                      customStudentData.find(
+                                          (record) =>
+                                              String(record.student_id) ===
+                                              String(student.id)
+                                      )?.class_text,
+                              };
+                          }),
                   }
                 : {}),
         })),

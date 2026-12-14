@@ -166,13 +166,27 @@ function hasCustomSubjectStageMark(
       item.subject_name.trim().toLowerCase() ===
         subjectName.trim().toLowerCase()
   );
+  const studentRecord = rpcRecords.find(
+    (item) => String(item.student_id) === String(studentId)
+  );
 
-  if (stage === "class_text") return Boolean(record);
+  if (stage === "class_text") {
+    return (
+      Number(record?.class_text) > 0 ||
+      Number(studentRecord?.class_text) > 0
+    );
+  }
   if (!classTextEnabled) {
     return hasCustomStudentSubjectMark(rpcRecords, studentId, subjectName);
   }
 
-  return record !== undefined && Number(record.marks) > 0;
+  const rpcSubject = studentRecord?.subjects?.find(
+    (subject) =>
+      subject.subject_name.trim().toLowerCase() ===
+      subjectName.trim().toLowerCase()
+  );
+
+  return Number(record?.marks) > 0 || Number(rpcSubject?.marks) > 0;
 }
 
 function getManualSubjectStorageKey(
@@ -578,7 +592,10 @@ export default function ProjectPageClient({
           ? "class_text"
           : "examination";
       const hasExamMarks = isCustomMethod
-        ? customStudentSubjectRecords.some((record) => Number(record.marks) > 0)
+        ? customStudentSubjectRecords.some((record) => Number(record.marks) > 0) ||
+          customStudentRecords.some((record) =>
+            record.subjects.some((subject) => Number(subject.marks) > 0)
+          )
         : subjectRecords.some((record) =>
             subjects.some((subject) => record[subject.toLowerCase()] != null)
           );
@@ -658,9 +675,9 @@ export default function ProjectPageClient({
           if (completeError) throw completeError;
 
           if (isCustomMethod) {
-            setManualSelectedSubject(null);
-            setPositionCounter(0);
-            setAllStudents(projectStudents);
+            router.replace(
+              `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
+            );
             return;
           }
 
@@ -790,6 +807,12 @@ export default function ProjectPageClient({
             .eq("id", activeProjectId);
 
           if (progressError) throw progressError;
+        }
+
+        if (projectStudents.length > 0 && recoveredIndex >= subjects.length) {
+          router.replace(
+            `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
+          );
         }
 
         return;
@@ -1174,6 +1197,11 @@ export default function ProjectPageClient({
                 .eq("id", activeProjectId);
 
               if (completeError) throw completeError;
+
+              router.replace(
+                `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
+              );
+              return;
             }
 
             setFeedback({
@@ -1257,10 +1285,9 @@ export default function ProjectPageClient({
         if (nextSubjectPosition >= refreshedNames.length) {
           setPositionCounter(nextSubjectPosition);
           setAllStudents([]);
-          setFeedback({
-            type: "success",
-            message: "All custom subjects are complete.",
-          });
+          router.replace(
+            `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
+          );
           return;
         }
 

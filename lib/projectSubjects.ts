@@ -12,7 +12,6 @@ export interface ProjectSubjectDefinition extends ProjectSubject {
 export interface CustomStudentSubject {
   subject_name: string;
   marks: number;
-  class_text?: string;
 }
 
 export interface CustomStudentSubjectRecord extends CustomStudentSubject {
@@ -28,6 +27,7 @@ export interface CustomStudentSubjectRecord extends CustomStudentSubject {
 export interface CustomStudentSubjects {
   student_id: number;
   student_name: string;
+  class_text: string;
   subjects: CustomStudentSubject[];
 }
 
