@@ -425,7 +425,7 @@ export default function ProjectPageClient({
         : null;
 
       if (classTextEnabled && !isCustomMethod && !classTextTable) {
-        throw new Error(`Invalid project method for class text: ${method}.`);
+        throw new Error(`Invalid project method for Class Scores: ${method}.`);
       }
 
       if (projectStudents.length > 0 && subjectTable) {

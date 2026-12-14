@@ -20,6 +20,7 @@ export default function ProjectsPage() {
     setProjectDetails((previous) => ({
       ...previous,
       entryMethod,
+      level: null,
       class_text: classText,
     }));
     setPage("select");

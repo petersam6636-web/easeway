@@ -213,7 +213,7 @@ async function fetchProjectData(userId: string): Promise<any[]> {
           .in("student_id", jhsStudentIds);
 
         if (error) {
-          console.error("JHS class text error:", error);
+          console.error("JHS class scores error:", error);
           throw error;
         }
 
@@ -227,7 +227,7 @@ async function fetchProjectData(userId: string): Promise<any[]> {
           .in("student_id", primaryStudentIds);
 
         if (error) {
-          console.error("Primary class text error:", error);
+          console.error("Primary class scores error:", error);
           throw error;
         }
 
