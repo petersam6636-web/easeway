@@ -388,38 +388,44 @@ async function fetchReportProject(projectId: string) {
                       ),
                   }),
             ...(isCustomProject
-                ? {
-                      custom_subjects:
-                          (customStudentData.find(
-                              (record) =>
-                                  String(record.student_id) ===
-                                  String(student.id)
-                          )?.subjects ?? []).map((subject) => {
-                              const subjectRecord =
+                ? (() => {
+                      const rpcStudent = customStudentData.find(
+                          (record) =>
+                              String(record.student_id) === String(student.id)
+                      );
+
+                      return {
+                          custom_subjects: customSubjects.map((subject) => {
+                              const normalizedName = normalizeSubjectKey(
+                                  subject.subject_name
+                              );
+                              const savedRecord =
                                   customStudentSubjects.find(
                                       (record) =>
                                           String(record.student_id) ===
                                               String(student.id) &&
                                           normalizeSubjectKey(
                                               record.subject_name
-                                          ) ===
-                                              normalizeSubjectKey(
-                                                  subject.subject_name
-                                              )
+                                          ) === normalizedName
                                   );
+                              const rpcSubject = rpcStudent?.subjects.find(
+                                  (item) =>
+                                      normalizeSubjectKey(item.subject_name) ===
+                                      normalizedName
+                              );
 
                               return {
-                                  ...subject,
+                                  subject_name: subject.subject_name,
+                                  marks:
+                                      savedRecord?.marks ??
+                                      rpcSubject?.marks ??
+                                      null,
                                   class_text:
-                                      subjectRecord?.class_text ??
-                                      customStudentData.find(
-                                          (record) =>
-                                              String(record.student_id) ===
-                                              String(student.id)
-                                      )?.class_text,
+                                      savedRecord?.class_text ?? null,
                               };
                           }),
-                  }
+                      };
+                  })()
                 : {}),
         })),
     };

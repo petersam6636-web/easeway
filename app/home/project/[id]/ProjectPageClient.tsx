@@ -1123,6 +1123,32 @@ export default function ProjectPageClient({
           getCustomStudentSubjectRecords(numericProjectId),
           getProjectSubjectDefinitions(numericProjectId),
         ]);
+        const savedRecord = refreshedStudentSubjectRecords.find(
+          (record) =>
+            String(record.student_id) === String(numericStudentId) &&
+            record.project_subjects_id === customSubject.id
+        );
+        const savedRawValue =
+          scoreStage === "class_text"
+            ? savedRecord?.class_text
+            : savedRecord?.marks;
+        const savedValue = Number(savedRawValue);
+
+        if (
+          !savedRecord ||
+          savedRawValue === null ||
+          savedRawValue === undefined ||
+          (scoreStage === "class_text" &&
+            numericMarks === 0 &&
+            String(savedRawValue) !== "0.0") ||
+          !Number.isFinite(savedValue) ||
+          savedValue !== numericMarks
+        ) {
+          throw new Error(
+            `The ${scoreStage === "class_text" ? "Class Scores" : "exam score"} could not be verified as saved. Please try again.`
+          );
+        }
+
         const refreshedNames = Array.from(
           new Set(
             [

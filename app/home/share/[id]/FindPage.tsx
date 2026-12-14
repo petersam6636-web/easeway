@@ -263,30 +263,42 @@ const {searching, setSearching} = useApp()
                                     String(item.student_id) ===
                                     String(student.id)
                             );
-                            const studentCustomSubjects = (
-                                customStudent?.subjects ?? []
-                            ).map((subject) => {
-                                const record =
-                                    customStudentSubjectRecords.find(
-                                        (item) =>
-                                            String(item.student_id) ===
-                                                String(student.id) &&
-                                            item.subject_name
-                                                .trim()
-                                                .toLowerCase() ===
-                                                subject.subject_name
-                                                    .trim()
-                                                    .toLowerCase()
-                                    );
+                            const studentCustomSubjects = customSubjects.map(
+                                (subject) => {
+                                    const record =
+                                        customStudentSubjectRecords.find(
+                                            (item) =>
+                                                String(item.student_id) ===
+                                                    String(student.id) &&
+                                                normalizeName(
+                                                    item.subject_name
+                                                ) ===
+                                                    normalizeName(
+                                                        subject.subject_name
+                                                    )
+                                        );
+                                    const rpcSubject =
+                                        customStudent?.subjects.find(
+                                            (item) =>
+                                                normalizeName(
+                                                    item.subject_name
+                                                ) ===
+                                                normalizeName(
+                                                    subject.subject_name
+                                                )
+                                        );
 
-                                return {
-                                    ...subject,
-                                    class_text:
-                                        record?.class_text ??
-                                        customStudent?.class_text ??
-                                        "0",
-                                };
-                            });
+                                    return {
+                                        subject_name: subject.subject_name,
+                                        marks:
+                                            record?.marks ??
+                                            rpcSubject?.marks ??
+                                            null,
+                                        class_text:
+                                            record?.class_text ?? null,
+                                    };
+                                }
+                            );
 
                             return {
                                 ...student,
