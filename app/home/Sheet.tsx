@@ -94,6 +94,10 @@ const ProjectCard = memo(function ProjectCard({
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
 
   const isJHS = project.method?.toLowerCase() === "jhs";
+  const isCustom = project.method?.toLowerCase() === "custom";
+  const methodLabel = isCustom
+    ? "Custom Subjects"
+    : project.method || "Unknown";
 
   const school = project.school_data;
   const logoUrl = school?.logo_image;
@@ -102,8 +106,17 @@ const ProjectCard = memo(function ProjectCard({
     ? project.students.length
     : 0;
 
-  const accent = isJHS
+  const accent = isCustom
     ? {
+        border: "border-l-yellow-400",
+        badge: "bg-yellow-50 text-amber-800",
+        title: "group-hover:text-amber-800",
+        method: "text-amber-800",
+        arrow: "group-hover:bg-yellow-500",
+        focus: "focus-visible:ring-yellow-500/20",
+      }
+    : isJHS
+      ? {
         border: "border-l-blue-600",
         badge: "bg-blue-50 text-blue-700",
         title: "group-hover:text-blue-700",
@@ -111,14 +124,14 @@ const ProjectCard = memo(function ProjectCard({
         arrow: "group-hover:bg-blue-600",
         focus: "focus-visible:ring-blue-500/20",
       }
-    : {
-        border: "border-l-green-600",
-        badge: "bg-green-50 text-green-700",
-        title: "group-hover:text-green-700",
-        method: "text-green-700",
-        arrow: "group-hover:bg-green-600",
-        focus: "focus-visible:ring-green-500/20",
-      };
+      : {
+          border: "border-l-green-600",
+          badge: "bg-green-50 text-green-700",
+          title: "group-hover:text-green-700",
+          method: "text-green-700",
+          arrow: "group-hover:bg-green-600",
+          focus: "focus-visible:ring-green-500/20",
+        };
 
   // ==========================================
   // OPEN THIS EXACT PROJECT
@@ -366,7 +379,7 @@ const ProjectCard = memo(function ProjectCard({
                   ${accent.badge}
                 `}
               >
-                {project.method || "Unknown"}
+                {methodLabel}
               </span>
             </div>
 
@@ -450,7 +463,7 @@ const ProjectCard = memo(function ProjectCard({
                 ${accent.method}
               `}
             >
-              {project.method || "Unknown"}
+              {methodLabel}
             </p>
           </div>
         </div>

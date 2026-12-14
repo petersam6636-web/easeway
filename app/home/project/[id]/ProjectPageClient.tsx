@@ -6,6 +6,11 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-client";
 import ProjectLoading from "@/component/Loading";
+import {
+  getProjectSubjects,
+  updateProjectSubjectMarks,
+  type ProjectSubject,
+} from "@/lib/projectSubjects";
 
 import {
   UserRound,
@@ -208,6 +213,9 @@ export default function ProjectPageClient({
   // Project states
   const [project, setProject] = useState<any>(null);
   const [projectSubjects, setProjectSubjects] = useState<string[]>([]);
+  const [customSubjectDetails, setCustomSubjectDetails] = useState<
+    ProjectSubject[]
+  >([]);
   const [subjectRecords, setSubjectRecords] = useState<SubjectRecord[]>([]);
   const [completedSubjects, setCompletedSubjects] = useState<string[]>([]);
   const [scoreStage, setScoreStage] = useState<ScoreStage>("examination");
@@ -240,6 +248,7 @@ export default function ProjectPageClient({
   const activeProjectId = projectId;
 
   const projectMethod = String(project?.method || "").toLowerCase();
+  const isCustomProject = projectMethod === "custom";
   const isManualEntry =
     String(project?.entryMethod || "automatic").toLowerCase() === "manual";
 
@@ -248,6 +257,10 @@ export default function ProjectPageClient({
       ? manualSelectedSubject || ""
       : projectSubjects[positionCounter] || ""
   ).trim();
+  const currentCustomSubject = customSubjectDetails.find(
+    (subject) =>
+      subject.subject_name.toLowerCase() === currentSubject.toLowerCase()
+  );
 
   const availableManualSubjects = projectSubjects.filter(
     (subject) =>
@@ -270,6 +283,7 @@ export default function ProjectPageClient({
   // Correct Supabase tables
   const getStudentTable = (method: string) => {
     if (method === "jhs") return "jhs_students";
+    if (method === "custom") return "jhs_students";
     if (method === "primary") return "primary_students";
     return null;
   };
@@ -292,6 +306,7 @@ export default function ProjectPageClient({
     setIsSwitchingToExamination(false);
     setProject(null);
     setProjectSubjects([]);
+    setCustomSubjectDetails([]);
     setSubjectRecords([]);
     setCompletedSubjects([]);
     setScoreStage("examination");
@@ -323,11 +338,14 @@ export default function ProjectPageClient({
       setProject(projectData);
 
       const method = String(projectData.method || "").toLowerCase();
+      const isCustomMethod = method === "custom";
 
       const studentTable = getStudentTable(method);
-      const subjectTable = getSubjectTable(method);
+      const subjectTable = isCustomMethod
+        ? null
+        : getSubjectTable(method);
 
-      if (!studentTable || !subjectTable) {
+      if (!studentTable || (!isCustomMethod && !subjectTable)) {
         throw new Error(`Invalid project method: ${method}.`);
       }
 
@@ -348,7 +366,8 @@ export default function ProjectPageClient({
       // 3. Fetch their saved subject records.
       let subjectRecords: SubjectRecord[] = [];
       let classTextRecords: SubjectRecord[] = [];
-      const classTextEnabled = projectData.class_text === true;
+      const classTextEnabled =
+        !isCustomMethod && projectData.class_text === true;
       const classTextTable = classTextEnabled
         ? getClassTextTable(method)
         : null;
@@ -357,7 +376,7 @@ export default function ProjectPageClient({
         throw new Error(`Invalid project method for class text: ${method}.`);
       }
 
-      if (projectStudents.length > 0) {
+      if (projectStudents.length > 0 && subjectTable) {
         const studentIds = projectStudents.map(
           (student) => student.id
         );
@@ -387,44 +406,67 @@ export default function ProjectPageClient({
       }
 
       // 4. Discover the subject columns.
-      let subjectSource = subjectRecords[0] || null;
-
-      if (!subjectSource) {
-        const { data, error } = await supabase
-          .from(subjectTable)
-          .select("*")
-          .limit(1);
-
-        if (error) throw error;
-
-        subjectSource = data?.[0] || null;
-      }
-
       const manualEntry =
         String(projectData.entryMethod || "automatic").toLowerCase() ===
         "manual";
-      let subjects = subjectSource
-        ? Object.keys(subjectSource).filter(
-            (column) =>
-              ![
-                "id",
-                "student_id",
-                "created_at",
-                "updated_at",
-              ].includes(column)
-          )
-        : [];
+      let customSubjects: ProjectSubject[] = [];
+      let subjects: string[];
 
-      if (subjects.length === 0 && (manualEntry || classTextEnabled)) {
-        subjects = fallbackSubjectsByMethod[method] || [];
+      if (isCustomMethod) {
+        const numericProjectId = Number(projectData.id);
+
+        if (!Number.isSafeInteger(numericProjectId) || numericProjectId <= 0) {
+          throw new Error("The custom project ID is invalid.");
+        }
+
+        customSubjects = await getProjectSubjects(numericProjectId);
+        subjects = Array.from(
+          new Set(
+            customSubjects
+              .map((subject) => subject.subject_name.trim())
+              .filter(Boolean)
+          )
+        );
+      } else {
+        let subjectSource = subjectRecords[0] || null;
+
+        if (!subjectSource && subjectTable) {
+          const { data, error } = await supabase
+            .from(subjectTable)
+            .select("*")
+            .limit(1);
+
+          if (error) throw error;
+
+          subjectSource = data?.[0] || null;
+        }
+
+        subjects = subjectSource
+          ? Object.keys(subjectSource).filter(
+              (column) =>
+                ![
+                  "id",
+                  "student_id",
+                  "created_at",
+                  "updated_at",
+                ].includes(column)
+            )
+          : [];
+
+        if (subjects.length === 0 && (manualEntry || classTextEnabled)) {
+          subjects = fallbackSubjectsByMethod[method] || [];
+        }
       }
 
       if (subjects.length === 0) {
         throw new Error(
-          `Could not detect subject columns in ${subjectTable}.`
+          isCustomMethod
+            ? "No custom subjects are configured for this project."
+            : `Could not detect subject columns in ${subjectTable}.`
         );
       }
 
+      setCustomSubjectDetails(customSubjects);
       const classTextComplete =
         classTextEnabled &&
         areAllStudentsComplete(
@@ -460,17 +502,21 @@ export default function ProjectPageClient({
       setSubjectRecords(activeSubjectRecords);
 
       if (manualEntry) {
-        const completed = subjects.filter((subject) => {
-          if (projectStudents.length === 0) return false;
+        const completed = isCustomMethod
+          ? customSubjects
+              .filter((subject) => Number(subject.marks) > 0)
+              .map((subject) => subject.subject_name.trim())
+          : subjects.filter((subject) => {
+              if (projectStudents.length === 0) return false;
 
-          return projectStudents.every((student) => {
-            const record = activeSubjectRecords.find(
-              (item) => String(item.student_id) === String(student.id)
-            );
+              return projectStudents.every((student) => {
+                const record = activeSubjectRecords.find(
+                  (item) => String(item.student_id) === String(student.id)
+                );
 
-            return record?.[subject.toLowerCase()] != null;
-          });
-        });
+                return record?.[subject.toLowerCase()] != null;
+              });
+            });
         const completedSubjectNames = completed.map((subject) =>
           subject.toLowerCase()
         );
@@ -499,9 +545,23 @@ export default function ProjectPageClient({
 
           if (completeError) throw completeError;
 
+          if (isCustomMethod) {
+            setManualSelectedSubject(null);
+            setPositionCounter(0);
+            setAllStudents(projectStudents);
+            return;
+          }
+
           router.replace(
             `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
           );
+          return;
+        }
+
+        if (isCustomMethod) {
+          setManualSelectedSubject(null);
+          setPositionCounter(0);
+          setAllStudents(projectStudents);
           return;
         }
 
@@ -573,6 +633,14 @@ export default function ProjectPageClient({
         savedIndex > subjects.length
       ) {
         throw new Error("The saved project index is invalid.");
+      }
+
+      if (isCustomMethod) {
+        setPositionCounter(savedIndex);
+        setAllStudents(
+          savedIndex < subjects.length ? projectStudents : []
+        );
+        return;
       }
 
       // 6. Find the earliest subject with unfinished students.
@@ -798,12 +866,13 @@ export default function ProjectPageClient({
       return;
     }
 
-    const subjectTable =
-      scoreStage === "class_text"
+    const subjectTable = isCustomProject
+      ? null
+      : scoreStage === "class_text"
         ? getClassTextTable(projectMethod)
         : getSubjectTable(projectMethod);
 
-    if (!subjectTable) {
+    if (!isCustomProject && !subjectTable) {
       setFeedback({
         type: "error",
         message: "The project method is invalid.",
@@ -815,6 +884,126 @@ export default function ProjectPageClient({
     let saveSucceeded = false;
 
     try {
+      if (isCustomProject) {
+        const numericProjectId = Number(activeProjectId);
+
+        if (!Number.isSafeInteger(numericProjectId) || numericProjectId <= 0) {
+          throw new Error("The custom project ID is invalid.");
+        }
+
+        await updateProjectSubjectMarks(
+          numericProjectId,
+          currentSubject,
+          numericMarks
+        );
+
+        setCustomSubjectDetails((current) =>
+          current.map((subject) =>
+            subject.subject_name === currentSubject
+              ? { ...subject, marks: numericMarks }
+              : subject
+          )
+        );
+
+        const remainingStudents = allStudents.filter(
+          (student) => String(student.id) !== String(matchedStudent.id)
+        );
+
+        setAllStudents(remainingStudents);
+        setStudentName("");
+        setMarks("");
+
+        if (remainingStudents.length > 0) {
+          setFeedback({
+            type: "success",
+            message: `${matchedStudent.full_name}'s ${currentSubject} mark was saved.`,
+          });
+          return;
+        }
+
+        const refreshedSubjects = await getProjectSubjects(numericProjectId);
+        const refreshedNames = Array.from(
+          new Set(
+            refreshedSubjects
+              .map((subject) => subject.subject_name.trim())
+              .filter(Boolean)
+          )
+        );
+
+        if (refreshedNames.length === 0) {
+          throw new Error("No custom subjects are configured for this project.");
+        }
+
+        setCustomSubjectDetails(refreshedSubjects);
+        setProjectSubjects(refreshedNames);
+
+        if (isManualEntry) {
+          const completedNames = new Set(
+            [...completedSubjects, currentSubject].map((subject) =>
+              subject.toLowerCase()
+            )
+          );
+          const nextCompletedSubjects = refreshedNames.filter((subject) =>
+            completedNames.has(subject.toLowerCase())
+          );
+
+          setCompletedSubjects(nextCompletedSubjects);
+          setManualSelectedSubject(null);
+          setPositionCounter(0);
+          setAllStudents(originalStudents);
+
+          if (nextCompletedSubjects.length === refreshedNames.length) {
+            const { error: completeError } = await supabase
+              .from("projects")
+              .update({ index: refreshedNames.length })
+              .eq("id", activeProjectId);
+
+            if (completeError) throw completeError;
+          }
+
+          setFeedback({
+            type: "success",
+            message:
+              nextCompletedSubjects.length === refreshedNames.length
+                ? "All custom subjects are complete."
+                : `${currentSubject} is complete. Choose another subject.`,
+          });
+          return;
+        }
+
+        const nextPosition = positionCounter + 1;
+        const { error: progressError } = await supabase
+          .from("projects")
+          .update({
+            index: Math.min(nextPosition, refreshedNames.length),
+          })
+          .eq("id", activeProjectId);
+
+        if (progressError) throw progressError;
+
+        if (nextPosition >= refreshedNames.length) {
+          setPositionCounter(refreshedNames.length);
+          setAllStudents([]);
+          setFeedback({
+            type: "success",
+            message: "All custom subjects are complete.",
+          });
+          return;
+        }
+
+        setPositionCounter(nextPosition);
+        setAllStudents(originalStudents);
+        setFeedback({
+          type: "success",
+          message: `${currentSubject} is complete. Continue with ${refreshedNames[nextPosition]}.`,
+        });
+        return;
+      }
+
+      if (!subjectTable) {
+        throw new Error("The project subject table is unavailable.");
+      }
+
       // 1. Check whether this student already has a subject row.
       const { data: existingRecord, error: findError } =
         await supabase
@@ -864,7 +1053,7 @@ export default function ProjectPageClient({
       // Do not reload if saving fails.
     } finally {
       setLoading(false);
-      if (saveSucceeded) {
+      if (saveSucceeded && !isCustomProject) {
         window.location.reload();
       }
     }
@@ -938,7 +1127,7 @@ export default function ProjectPageClient({
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
-                {project.class_text === true
+                {!isCustomProject && project.class_text === true
                   ? scoreStage === "class_text"
                     ? "Class-text entry"
                     : "Examination entry"
@@ -948,7 +1137,7 @@ export default function ProjectPageClient({
                 Choose a subject
               </h2>
               <p className="mt-2 text-sm text-slate-500">
-                {project.class_text === true
+                {!isCustomProject && project.class_text === true
                   ? scoreStage === "class_text"
                     ? "Enter each student's class assessment mark, including class tests, projects, and exercises."
                     : "Select a subject to enter examination marks for every student."
@@ -977,11 +1166,18 @@ export default function ProjectPageClient({
           {availableManualSubjects.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {availableManualSubjects.map((subject) => {
-                const studentsRemaining = getStudentsWithoutSubjectMark(
-                  originalStudents,
-                  subjectRecords,
-                  subject
-                ).length;
+                const customSubject = customSubjectDetails.find(
+                  (item) =>
+                    item.subject_name.toLowerCase() ===
+                    subject.toLowerCase()
+                );
+                const studentsRemaining = isCustomProject
+                  ? originalStudents.length
+                  : getStudentsWithoutSubjectMark(
+                      originalStudents,
+                      subjectRecords,
+                      subject
+                    ).length;
 
                 return (
                   <button
@@ -999,7 +1195,9 @@ export default function ProjectPageClient({
                         {formatSubjectName(subject)}
                       </span>
                       <span className="mt-1 block text-xs text-slate-500">
-                        {studentsRemaining} students left
+                        {isCustomProject
+                          ? `Saved mark: ${customSubject?.marks ?? 0}`
+                          : `${studentsRemaining} students left`}
                       </span>
                     </span>
                     <ArrowRight
@@ -1017,10 +1215,40 @@ export default function ProjectPageClient({
                 All subjects are complete
               </p>
               <p className="mt-1 text-sm text-green-700">
-                Every student has marks for each subject.
+                {isCustomProject
+                  ? "Your custom subject marks have been saved."
+                  : "Every student has marks for each subject."}
               </p>
             </div>
           )}
+        </div>
+      </div>
+    );
+  }
+
+  if (
+    isCustomProject &&
+    !isManualEntry &&
+    positionCounter >= projectSubjects.length
+  ) {
+    return (
+      <div className="min-h-[65vh] flex items-center justify-center px-4 py-8">
+        <div className="w-full max-w-lg rounded-2xl border border-green-100 bg-white p-7 text-center shadow-sm">
+          <CheckCircle2 size={32} className="mx-auto text-green-600" />
+          <h2 className="mt-3 text-xl font-bold text-slate-900">
+            Custom subjects complete
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            Marks for all custom subjects have been saved to this project.
+          </p>
+          <button
+            type="button"
+            onClick={() => router.push("/home")}
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800"
+          >
+            <ArrowLeft size={16} />
+            Back to Home
+          </button>
         </div>
       </div>
     );
@@ -1084,7 +1312,7 @@ export default function ProjectPageClient({
           {/* Heading */}
           <div className="text-center mb-5">
             <h2 className="text-2xl font-bold text-slate-800">
-              {project.class_text === true
+              {!isCustomProject && project.class_text === true
                 ? scoreStage === "class_text"
                   ? "Enter Class Text Marks"
                   : "Enter Examination Marks"
@@ -1092,7 +1320,7 @@ export default function ProjectPageClient({
             </h2>
 
             <p className="text-sm text-slate-500 mt-2">
-              {project.class_text === true
+              {!isCustomProject && project.class_text === true
                 ? scoreStage === "class_text"
                   ? "Enter the class assessment total (class test, projects, exercises, and other class work)."
                   : "Record each student's examination marks."
@@ -1178,6 +1406,11 @@ export default function ProjectPageClient({
                 <h3 className="text-lg font-bold text-blue-950 capitalize truncate">
                   {currentSubject}
                 </h3>
+                {isCustomProject && (
+                  <p className="mt-1 text-[11px] text-blue-700">
+                    Saved mark: {currentCustomSubject?.marks ?? 0}
+                  </p>
+                )}
               </div>
 
               <div className="ml-auto text-blue-600">

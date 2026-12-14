@@ -580,7 +580,17 @@ export default function AddStudent() {
   // NAVIGATE TO STUDENT SCORES
   const confirmContinue = () => {
     setShowContinueConfirmation(false);
-    router.push("/home/project/scores");
+
+    const isCustomProject =
+      String(currentProject?.method ?? projectMethod)
+        .trim()
+        .toLowerCase() === "custom";
+
+    router.push(
+      isCustomProject && projectId
+        ? `/home/project/${encodeURIComponent(String(projectId))}`
+        : "/home/project/scores"
+    );
   };
 
   return (
