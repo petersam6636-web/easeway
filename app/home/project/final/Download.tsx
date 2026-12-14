@@ -1226,10 +1226,10 @@ function TerminalReportCard({
                     <table className="w-full table-fixed border-collapse text-[10px]">
                         <thead>
                             <tr className="bg-blue-950 text-white">
-                                <th className={`${includeClassText ? "w-[23%]" : "w-[29%]"} border border-blue-950 px-2 py-2 text-left`}>
+                                <th className={`${includeClassText ? "w-[23%]" : "w-[35%]"} border border-blue-950 px-2 py-2 text-left`}>
                                     Subject
                                 </th>
-                                <th className={`${includeClassText ? "w-[12%]" : "w-[15%]"} border border-blue-800 px-1 py-2 text-center`}>
+                                <th className={`${includeClassText ? "w-[12%]" : "w-[20%]"} border border-blue-800 px-1 py-2 text-center`}>
                                     Exams Score
                                 </th>
                                 {includeClassText && (
@@ -1237,13 +1237,15 @@ function TerminalReportCard({
                                         Class Scores
                                     </th>
                                 )}
-                                <th className={`${includeClassText ? "w-[13%]" : "w-[16%]"} border border-blue-800 px-1 py-2 text-center`}>
-                                    Total (100%)
-                                </th>
-                                <th className="w-[12%] border border-blue-800 px-1 py-2 text-center">
+                                {includeClassText && (
+                                    <th className="w-[13%] border border-blue-800 px-1 py-2 text-center">
+                                        Total (100%)
+                                    </th>
+                                )}
+                                <th className={`${includeClassText ? "w-[12%]" : "w-[15%]"} border border-blue-800 px-1 py-2 text-center`}>
                                     Position
                                 </th>
-                                <th className="w-[28%] border border-blue-800 px-1 py-2 text-center">
+                                <th className={`${includeClassText ? "w-[28%]" : "w-[30%]"} border border-blue-800 px-1 py-2 text-center`}>
                                     {secondarySchool ? "Grade" : "Remarks"}
                                 </th>
                             </tr>
@@ -1266,9 +1268,11 @@ function TerminalReportCard({
                                         </td>
                                     )}
 
-                                    <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
-                                        {item.mark ?? "-"}
-                                    </td>
+                                    {includeClassText && (
+                                        <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
+                                            {item.mark ?? "-"}
+                                        </td>
+                                    )}
 
                                     <td className="border border-slate-300 px-1 py-[7px] text-center text-slate-700">
                                         {item.position !== null
