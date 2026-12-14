@@ -294,7 +294,7 @@ export default function SubjectScores() {
             transitionTimeoutRef.current = setTimeout(() => {
                 transitionTimeoutRef.current = null
                 resolve()
-            }, 2500)
+            }, 3000)
         })
         setIsSwitchingToExamination(false)
 
