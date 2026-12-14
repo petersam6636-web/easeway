@@ -453,6 +453,49 @@ const {searching, setSearching} = useApp()
         "School Report Portal";
 
     const logo = school.logo_image ?? "";
+    const theme =
+        method === "CUSTOM"
+            ? {
+                  text: "text-amber-800",
+                  soft: "bg-yellow-50 border-yellow-100",
+                  logo: "border-yellow-100",
+                  gradient:
+                      "bg-gradient-to-br from-amber-700 via-yellow-700 to-yellow-900",
+                  heading: "text-yellow-100",
+                  button: "bg-amber-700 hover:bg-amber-800",
+                  focus:
+                      "focus:border-amber-600 focus:ring-yellow-100",
+                  level:
+                      "border-yellow-100 bg-yellow-50/70 text-amber-800",
+              }
+            : method === "PRIMARY"
+              ? {
+                    text: "text-green-700",
+                    soft: "bg-green-50 border-green-100",
+                    logo: "border-green-100",
+                    gradient:
+                        "bg-gradient-to-br from-green-800 via-green-700 to-emerald-600",
+                    heading: "text-green-100",
+                    button: "bg-green-700 hover:bg-green-800",
+                    focus:
+                        "focus:border-green-600 focus:ring-green-100",
+                    level:
+                        "border-green-100 bg-green-50/70 text-green-800",
+                }
+              : {
+                    text: "text-blue-700",
+                    soft: "bg-blue-50 border-blue-100",
+                    logo: "border-blue-100",
+                    gradient:
+                        "bg-gradient-to-br from-blue-950 via-blue-900 to-blue-700",
+                    heading: "text-blue-200",
+                    button: "bg-blue-950 hover:bg-blue-800",
+                    focus:
+                        "focus:border-blue-600 focus:ring-blue-100",
+                    level:
+                        "border-blue-100 bg-blue-50/70 text-blue-800",
+                };
+    const passMark = project.passMark ?? project.pass_mark ?? 0;
 
     return (
         <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-2 py-2 sm:px-3 md:px-3">
@@ -461,7 +504,7 @@ const {searching, setSearching} = useApp()
 
             <div className="relative z-10 w-full max-w-lg">
                 <div className="mb-7 text-center">
-                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
+                    <div className={`mx-auto mb-4 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border bg-white shadow-sm ${theme.logo}`}>
                         {logo ? (
                             <img
                                 src={logo}
@@ -471,12 +514,12 @@ const {searching, setSearching} = useApp()
                         ) : (
                             <GraduationCap
                                 size={34}
-                                className="text-blue-900"
+                                className={theme.text}
                             />
                         )}
                     </div>
 
-                    <p className="text-xs font-bold uppercase tracking-[0.2em] text-blue-700">
+                    <p className={`text-xs font-bold uppercase tracking-[0.2em] ${theme.text}`}>
                         Easeway Student Portal
                     </p>
 
@@ -489,15 +532,15 @@ const {searching, setSearching} = useApp()
                     </p>
                 </div>
 
-<section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.12)]">         
-              <div className="bg-gradient-to-br from-blue-950 via-blue-900 to-blue-700 px-6 py-7 text-white sm:px-8">
+<section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.12)]">
+              <div className={`${theme.gradient} px-6 py-7 text-white sm:px-8`}>
                         <div className="flex items-center gap-3">
                             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10">
                                 <BookOpen size={23} />
                             </div>
 
                             <div>
-                                <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+                                <p className={`text-xs font-semibold uppercase tracking-wider ${theme.heading}`}>
                                     Student report access
                                 </p>
                                 <h2 className="mt-0.5 text-xl font-bold">
@@ -506,19 +549,19 @@ const {searching, setSearching} = useApp()
                             </div>
                         </div>
 
-                        <p className="mt-4 max-w-sm text-sm leading-6 text-blue-100">
+                        <p className="mt-4 max-w-sm text-sm leading-6 text-white/85">
                             Enter your full name exactly as registered by your school.
                         </p>
                     </div>
 
                     <div className="px-6 py-7 sm:px-8">
-                        <div className="mb-5 flex items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-blue-800">
+                        <div className={`mb-4 flex items-center gap-3 rounded-xl border p-3 ${theme.level}`}>
+                            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white ${theme.text}`}>
                                 <School size={20} />
                             </div>
 
                             <div>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-blue-700">
+                                <p className="text-[10px] font-bold uppercase tracking-wider opacity-75">
                                     Academic level
                                 </p>
                                 <p className="mt-0.5 text-sm font-bold text-slate-800">
@@ -532,7 +575,7 @@ const {searching, setSearching} = useApp()
 
                             <ShieldCheck
                                 size={19}
-                                className="ml-auto text-blue-700"
+                                className={`ml-auto ${theme.text}`}
                             />
                         </div>
 
@@ -563,7 +606,7 @@ const {searching, setSearching} = useApp()
                                 }}
                                 placeholder="Enter your full name"
                                 disabled={searching}
-                                className="h-14 w-full rounded-xl border border-slate-200 bg-slate-50 pl-12 pr-4 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:ring-4 focus:ring-blue-100 disabled:opacity-60"
+                                className={`h-14 w-full rounded-xl border border-slate-200 bg-slate-50 pl-12 pr-4 text-sm font-medium text-slate-900 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-4 disabled:opacity-60 ${theme.focus}`}
                             />
                         </div>
 
@@ -571,7 +614,7 @@ const {searching, setSearching} = useApp()
                             type="button"
                             onClick={findStudent}
                             disabled={searching}
-                            className="mt-4 flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-950 px-5 text-sm font-bold text-white shadow-lg transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-70"
+                            className={`mt-4 flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold text-white shadow-lg transition disabled:cursor-not-allowed disabled:opacity-70 ${theme.button}`}
                         >
                             {searching ? (
                                 <>
@@ -586,6 +629,25 @@ const {searching, setSearching} = useApp()
                                 </>
                             )}
                         </button>
+
+                        <div className="mt-4 grid grid-cols-2 gap-2">
+                            <div className={`rounded-xl border p-3 ${theme.soft}`}>
+                                <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">
+                                    Class
+                                </p>
+                                <p className="mt-1 break-words text-sm font-semibold text-slate-800">
+                                    {project.description || "Not specified"}
+                                </p>
+                            </div>
+                            <div className={`rounded-xl border p-3 ${theme.soft}`}>
+                                <p className="text-[10px] font-bold uppercase tracking-wider opacity-70">
+                                    Pass mark
+                                </p>
+                                <p className={`mt-1 text-xl font-extrabold tabular-nums ${theme.text}`}>
+                                    {passMark}
+                                </p>
+                            </div>
+                        </div>
 
                         <div className="mt-5 flex items-start gap-2 text-[11px] leading-5 text-slate-400">
                             <ShieldCheck size={15} className="mt-0.5 shrink-0" />

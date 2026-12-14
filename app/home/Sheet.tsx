@@ -24,6 +24,7 @@ import {
   ArrowRight,
   School,
   ChartNoAxesColumnIncreasing,
+  FileDown,
   MoreVertical,
   Trash2,
   Loader2,
@@ -41,6 +42,7 @@ type ProjectData = {
   description?: string | null;
   method?: string | null;
   passMark?: number | string | null;
+  class_text?: boolean | null;
   created_at?: string | null;
   deleted?: string | null;
 
@@ -82,10 +84,12 @@ const ProjectCard = memo(function ProjectCard({
   project,
   onDelete,
   onSelectProject,
+  onDownloadReport,
 }: {
   project: ProjectData;
   onDelete: (id: string | number) => Promise<void>;
   onSelectProject: (id: string | number) => void;
+  onDownloadReport: (id: string | number) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -113,6 +117,8 @@ const ProjectCard = memo(function ProjectCard({
         badge: "bg-yellow-50 text-amber-800",
         title: "group-hover:text-amber-800",
         method: "text-amber-800",
+        passPanel: "border-yellow-200 bg-yellow-50 text-amber-900",
+        button: "bg-yellow-600 hover:bg-yellow-700 text-white",
         arrow: "group-hover:bg-yellow-500",
         focus: "focus-visible:ring-yellow-500/20",
       }
@@ -122,6 +128,8 @@ const ProjectCard = memo(function ProjectCard({
         badge: "bg-blue-50 text-blue-700",
         title: "group-hover:text-blue-700",
         method: "text-blue-700",
+        passPanel: "border-blue-100 bg-blue-50 text-blue-900",
+        button: "bg-blue-700 hover:bg-blue-800 text-white",
         arrow: "group-hover:bg-blue-600",
         focus: "focus-visible:ring-blue-500/20",
       }
@@ -130,6 +138,8 @@ const ProjectCard = memo(function ProjectCard({
           badge: "bg-green-50 text-green-700",
           title: "group-hover:text-green-700",
           method: "text-green-700",
+          passPanel: "border-green-100 bg-green-50 text-green-900",
+          button: "bg-green-700 hover:bg-green-800 text-white",
           arrow: "group-hover:bg-green-600",
           focus: "focus-visible:ring-green-500/20",
         };
@@ -200,17 +210,16 @@ const ProjectCard = memo(function ProjectCard({
         onClick={handleOpenProject}
         onKeyDown={handleCardKeyDown}
         className={`
-          group relative block w-full
+          group relative flex min-h-full w-full flex-col
           overflow-visible
           bg-white
           border border-gray-200
           border-l-[5px] ${accent.border}
-          rounded-xl
-          p-5 sm:p-5
-          min-h-[225px]
+          rounded-2xl
+          p-4 sm:p-5
           shadow-sm
           hover:shadow-lg
-          hover:-translate-y-1
+          hover:-translate-y-0.5
           hover:border-t-gray-300
           hover:border-r-gray-300
           hover:border-b-gray-300
@@ -300,7 +309,7 @@ const ProjectCard = memo(function ProjectCard({
 
         {/* TOP SECTION */}
 
-        <div className="flex items-start gap-4 pr-7">
+        <div className="flex items-start gap-3 pr-7 sm:gap-4">
           {/* SCHOOL LOGO */}
 
           <div className="shrink-0">
@@ -314,7 +323,7 @@ const ProjectCard = memo(function ProjectCard({
                 loading="lazy"
                 onError={() => setFailedImageUrl(logoUrl)}
                 className="
-                  w-14 h-14 sm:w-16 sm:h-16
+                  w-12 h-12 sm:w-14 sm:h-14
                   rounded-full
                   object-cover
                   border border-gray-200
@@ -326,7 +335,7 @@ const ProjectCard = memo(function ProjectCard({
             ) : (
               <div
                 className="
-                  w-14 h-14 sm:w-16 sm:h-16
+                  w-12 h-12 sm:w-14 sm:h-14
                   rounded-full
                   bg-gray-50
                   border border-gray-200
@@ -384,20 +393,22 @@ const ProjectCard = memo(function ProjectCard({
               </span>
             </div>
 
-            {/* DESCRIPTION */}
-
-            <p
-              className="
-                text-xs sm:text-sm
-                text-gray-500
-                mt-3
-                leading-relaxed
-                line-clamp-2
-                break-words
-              "
-            >
-              {project.description || "No project description available."}
-            </p>
+            <div className="mt-4 flex min-w-0 items-start gap-2.5 rounded-xl border border-gray-100 bg-gray-50/80 p-3">
+              <School size={16} className="mt-0.5 shrink-0 text-gray-500" />
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                  Class
+                </p>
+                <p className="mt-0.5 break-words text-sm font-semibold text-gray-800">
+                  {project.description || "Class not specified"}
+                </p>
+              </div>
+              {project.class_text === true && (
+                <span className="ml-auto shrink-0 rounded-full bg-white px-2 py-1 text-[9px] font-semibold text-gray-600 ring-1 ring-gray-200">
+                  Class-text marks
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -405,62 +416,59 @@ const ProjectCard = memo(function ProjectCard({
 
         <div
           className="
-            grid grid-cols-3
-            mt-5
-            py-4
-            border-y border-gray-100
+            mt-4 grid grid-cols-2 gap-2
+            sm:grid-cols-3
           "
         >
           {/* PASS MARK */}
 
-          <div className="px-2 border-r border-gray-100 min-w-0">
-            <div className="flex items-center gap-2 text-gray-400">
+          <div className={`min-w-0 rounded-xl border p-3 ${accent.passPanel}`}>
+            <div className="flex items-center gap-2 opacity-70">
               <ChartNoAxesColumnIncreasing
-                size={17}
+                size={16}
                 className="shrink-0"
               />
 
-              <span className="text-[10px] sm:text-xs truncate">
+              <span className="truncate text-[10px] font-semibold sm:text-xs">
                 Pass Mark
               </span>
             </div>
 
-            <p className="text-lg font-bold text-gray-900 mt-2">
+            <p className="mt-1 text-2xl font-extrabold tabular-nums">
               {project.passMark ?? 0}
             </p>
           </div>
 
           {/* STUDENTS */}
 
-          <div className="px-2 border-r border-gray-100 min-w-0">
-            <div className="flex items-center gap-2 text-gray-400">
-              <Users size={17} className="shrink-0" />
+          <div className="min-w-0 rounded-xl border border-gray-100 bg-white p-3">
+            <div className="flex items-center gap-2 text-gray-500">
+              <Users size={16} className="shrink-0" />
 
-              <span className="text-[10px] sm:text-xs truncate">
+              <span className="truncate text-[10px] font-semibold sm:text-xs">
                 Students
               </span>
             </div>
 
-            <p className="text-lg font-bold text-gray-900 mt-2">
+            <p className="mt-1 text-2xl font-extrabold tabular-nums text-gray-900">
               {studentCount}
             </p>
           </div>
 
           {/* METHOD */}
 
-          <div className="px-2 min-w-0">
-            <div className="flex items-center gap-2 text-gray-400">
-              <GraduationCap size={18} className="shrink-0" />
+          <div className="col-span-2 min-w-0 rounded-xl border border-gray-100 bg-white p-3 sm:col-span-1">
+            <div className="flex items-center gap-2 text-gray-500">
+              <GraduationCap size={17} className="shrink-0" />
 
-              <span className="text-[10px] sm:text-xs truncate">
+              <span className="truncate text-[10px] font-semibold sm:text-xs">
                 Method
               </span>
             </div>
 
             <p
               className={`
-                text-sm sm:text-base
-                font-bold mt-2 truncate
+                mt-1 truncate text-sm font-bold sm:text-base
                 ${accent.method}
               `}
             >
@@ -469,15 +477,24 @@ const ProjectCard = memo(function ProjectCard({
           </div>
         </div>
 
+        <button
+          type="button"
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onDownloadReport(project.id);
+          }}
+          disabled={deleting}
+          className={`mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${accent.button}`}
+          aria-label={`Open report downloads for ${project.header || "project"}`}
+        >
+          <FileDown size={16} />
+          Download reports
+        </button>
+
         {/* BOTTOM SECTION */}
 
-        <div
-          className="
-            flex items-center justify-between
-            gap-3
-            mt-4
-          "
-        >
+        <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
           <div
             className="
               flex items-center gap-2
@@ -717,6 +734,15 @@ export default function Sheets() {
     [router, setProjectId]
   );
 
+  const handleDownloadReport = useCallback(
+    (id: string | number) => {
+      router.push(
+        `/home/project/final?projectId=${encodeURIComponent(String(id))}`
+      );
+    },
+    [router]
+  );
+
   // ==========================================
   // GET PROJECTS FROM GLOBAL CONTEXT
   // ==========================================
@@ -817,6 +843,7 @@ export default function Sheets() {
             project={project}
             onDelete={handleDeleteProject}
             onSelectProject={handleSelectProject}
+            onDownloadReport={handleDownloadReport}
           />
         ))}
       </div>

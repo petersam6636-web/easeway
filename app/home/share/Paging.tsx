@@ -80,15 +80,40 @@ const ProjectCard = memo(function ProjectCard({
   const school = project.school_data;
   const logoUrl = school?.logo_image;
 
-  const isJHS = project.method?.toLowerCase() === "jhs";
+  const method = project.method?.trim().toLowerCase();
+  const isJHS = method === "jhs";
+  const isCustom = method === "custom";
 
   const studentCount = Array.isArray(project.students)
     ? project.students.length
     : 0;
 
-  const accent = isJHS
-    ? "bg-blue-50 text-blue-700"
-    : "bg-green-50 text-green-700";
+  const accent = isCustom
+    ? {
+        border: "border-l-yellow-500",
+        badge: "bg-yellow-50 text-amber-800",
+        pass: "border-yellow-200 bg-yellow-50 text-amber-900",
+        action: "text-amber-800",
+        focus: "focus-visible:ring-yellow-500/20",
+        logo: "bg-yellow-50 border-yellow-100 text-amber-700",
+      }
+    : isJHS
+      ? {
+          border: "border-l-blue-600",
+          badge: "bg-blue-50 text-blue-700",
+          pass: "border-blue-100 bg-blue-50 text-blue-900",
+          action: "text-blue-700",
+          focus: "focus-visible:ring-blue-500/20",
+          logo: "bg-blue-50 border-blue-100 text-blue-600",
+        }
+      : {
+          border: "border-l-green-600",
+          badge: "bg-green-50 text-green-700",
+          pass: "border-green-100 bg-green-50 text-green-900",
+          action: "text-green-700",
+          focus: "focus-visible:ring-green-500/20",
+          logo: "bg-green-50 border-green-100 text-green-700",
+        };
 
   const handleDelete = async () => {
     if (deleting) return;
@@ -116,13 +141,13 @@ const ProjectCard = memo(function ProjectCard({
 
   return (
     <>
-      <article className="group relative bg-white border border-gray-200 border-l-4 border-l-blue-600 rounded-2xl overflow-visible transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-200/60">
+      <article className={`group relative overflow-visible rounded-2xl border border-gray-200 border-l-4 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-gray-200/60 ${accent.border}`}>
         {/* PROJECT SELECT BUTTON */}
 
         <button
           type="button"
           onClick={() => onSelect(project)}
-          className="w-full text-left p-5 cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 rounded-2xl"
+          className={`w-full rounded-2xl p-4 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-4 sm:p-5 ${accent.focus}`}
         >
           <div className="flex items-start gap-4 pr-8">
             <div className="shrink-0">
@@ -138,14 +163,14 @@ const ProjectCard = memo(function ProjectCard({
                   className="w-14 h-14 rounded-2xl object-cover border border-gray-200 bg-gray-50"
                 />
               ) : (
-                <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center">
-                  <School size={25} className="text-blue-600" />
+                <div className={`flex h-14 w-14 items-center justify-center rounded-2xl border ${accent.logo}`}>
+                  <School size={25} />
                 </div>
               )}
             </div>
 
             <div className="flex-1 min-w-0">
-              <h3 className="text-base font-bold text-gray-900 truncate group-hover:text-blue-700 transition-colors">
+              <h3 className={`truncate text-base font-bold text-gray-900 transition-colors ${accent.action}`}>
                 {project.header || "Untitled Project"}
               </h3>
 
@@ -153,41 +178,51 @@ const ProjectCard = memo(function ProjectCard({
                 {school?.school_name || "School not specified"}
               </p>
 
-              <span className={`inline-flex items-center mt-2 px-2.5 py-1 rounded-full text-[10px] font-bold ${accent}`}>
+              <span className={`inline-flex items-center mt-2 rounded-full px-2.5 py-1 text-[10px] font-bold ${accent.badge}`}>
                 {project.method || "Unknown method"}
               </span>
             </div>
           </div>
 
-          <p className="text-sm text-gray-500 leading-relaxed mt-5 line-clamp-2 min-h-[40px]">
-            {project.description || "No project description available."}
-          </p>
+          <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50/80 p-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+              Class
+            </p>
+            <p className="mt-1 break-words text-sm font-semibold text-gray-800">
+              {project.description || "Class not specified"}
+            </p>
+            {project.class_text === true && (
+              <span className="mt-2 inline-flex rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-600 ring-1 ring-gray-200">
+                Class-text marks included
+              </span>
+            )}
+          </div>
 
-          <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-gray-100">
-            <div>
-              <div className="flex items-center gap-2 text-gray-400">
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="rounded-xl border border-gray-100 bg-white p-3">
+              <div className="flex items-center gap-2 text-gray-500">
                 <Users size={15} />
-                <span className="text-xs">Students</span>
+                <span className="text-xs font-semibold">Students</span>
               </div>
 
-              <p className="text-lg font-bold text-gray-900 mt-1">
+              <p className="mt-1 text-2xl font-extrabold tabular-nums">
                 {studentCount}
               </p>
             </div>
 
-            <div>
+            <div className={`rounded-xl border p-3 ${accent.pass}`}>
               <div className="flex items-center gap-2 text-gray-400">
                 <ChartNoAxesColumnIncreasing size={15} />
-                <span className="text-xs">Pass Mark</span>
+                <span className="text-xs font-semibold">Pass Mark</span>
               </div>
 
-              <p className="text-lg font-bold text-gray-900 mt-1">
+              <p className="mt-1 text-2xl font-extrabold tabular-nums">
                 {project.passMark ?? 0}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 mt-5 pt-4 border-t border-gray-100">
+          <div className="flex items-center justify-between gap-3 mt-4 border-t border-gray-100 pt-4">
             <div className="flex items-center gap-2 text-xs text-gray-400 min-w-0">
               <CalendarDays size={14} className="shrink-0" />
               <span className="truncate">
@@ -195,7 +230,7 @@ const ProjectCard = memo(function ProjectCard({
               </span>
             </div>
 
-            <span className="inline-flex items-center gap-2 text-xs font-bold text-blue-700 group-hover:gap-3 transition-all shrink-0">
+            <span className={`inline-flex shrink-0 items-center gap-2 text-xs font-bold transition-all group-hover:gap-3 ${accent.action}`}>
               Generate QR
               <ArrowRight size={15} />
             </span>

@@ -281,6 +281,17 @@ export default function ProjectPageClient({
   const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const marksInputRef = useRef<HTMLInputElement>(null);
 
+  const showExaminationTransition = async () => {
+    setIsSwitchingToExamination(true);
+    await new Promise<void>((resolve) => {
+      transitionTimeoutRef.current = setTimeout(() => {
+        transitionTimeoutRef.current = null;
+        resolve();
+      }, 2500);
+    });
+    setIsSwitchingToExamination(false);
+  };
+
   // Always use the ID passed from the dynamic project route.
   const activeProjectId = projectId;
 
@@ -580,14 +591,7 @@ export default function ProjectPageClient({
           : subjectRecords;
 
       if (classTextComplete && !hasExamMarks) {
-        setIsSwitchingToExamination(true);
-        await new Promise<void>((resolve) => {
-          transitionTimeoutRef.current = setTimeout(() => {
-            transitionTimeoutRef.current = null;
-            resolve();
-          }, 2500);
-        });
-        setIsSwitchingToExamination(false);
+        await showExaminationTransition();
       }
 
       setScoreStage(activeStage);
@@ -1174,6 +1178,7 @@ export default function ProjectPageClient({
               project.class_text === true
             ) {
               clearManualSubject(activeProjectId, "class_text");
+              await showExaminationTransition();
               setScoreStage("examination");
               setCompletedSubjects([]);
               setFeedback({
@@ -1258,6 +1263,7 @@ export default function ProjectPageClient({
 
           if (progressError) throw progressError;
 
+          await showExaminationTransition();
           setFeedback({
             type: "success",
             message:

@@ -22,6 +22,7 @@ export type ProjectData = {
   description?: string | null;
   method?: string | null;
   passMark?: number | string | null;
+  class_text?: boolean | null;
   created_at?: string | null;
   deleted?: string | null;
   school_data?: {
@@ -110,6 +111,40 @@ export default function QRCodePage({
   const studentCount = Array.isArray(project.students)
     ? project.students.length
     : 0;
+  const method = project.method?.trim().toLowerCase();
+  const theme =
+    method === "custom"
+      ? {
+          text: "text-amber-800",
+          soft: "bg-yellow-50 border-yellow-100",
+          pass: "bg-yellow-50 border-yellow-200 text-amber-900",
+          gradient: "from-amber-700 via-yellow-700 to-yellow-900",
+          glow: "bg-yellow-400/10",
+          linkButton: "bg-amber-700 hover:bg-amber-800",
+          hoverText: "hover:text-amber-800",
+          focus: "group-hover:border-yellow-200 group-hover:bg-yellow-50",
+        }
+      : method === "primary"
+        ? {
+            text: "text-green-700",
+            soft: "bg-green-50 border-green-100",
+            pass: "bg-green-50 border-green-200 text-green-900",
+            gradient: "from-green-700 via-green-800 to-green-950",
+            glow: "bg-green-400/10",
+            linkButton: "bg-green-700 hover:bg-green-800",
+            hoverText: "hover:text-green-700",
+            focus: "group-hover:border-green-200 group-hover:bg-green-50",
+          }
+        : {
+            text: "text-blue-700",
+            soft: "bg-blue-50 border-blue-100",
+            pass: "bg-blue-50 border-blue-200 text-blue-900",
+            gradient: "from-blue-700 via-blue-800 to-blue-950",
+            glow: "bg-blue-400/10",
+            linkButton: "bg-blue-600 hover:bg-blue-700",
+            hoverText: "hover:text-blue-700",
+            focus: "group-hover:border-blue-200 group-hover:bg-blue-50",
+          };
 
   useEffect(() => {
     return () => {
@@ -270,16 +305,16 @@ export default function QRCodePage({
         <button
           type="button"
           onClick={onBack}
-          className="group inline-flex items-center gap-2 w-fit text-sm font-semibold text-gray-500 hover:text-blue-700 transition-colors cursor-pointer"
+          className={`group inline-flex w-fit items-center gap-2 text-sm font-semibold text-gray-500 transition-colors ${theme.hoverText} cursor-pointer`}
         >
-          <span className="w-9 h-9 rounded-xl border border-gray-200 bg-white flex items-center justify-center group-hover:border-blue-200 group-hover:bg-blue-50 transition-colors">
+          <span className={`flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white transition-colors ${theme.focus}`}>
             <ArrowLeft size={17} />
           </span>
           Back to project selection
         </button>
 
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-blue-700 bg-blue-50 border border-blue-100 rounded-full px-3 py-1.5 mb-3">
+          <div className={`mb-3 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold ${theme.text} ${theme.soft}`}>
             <QrCode size={14} />
             PROJECT QR GENERATOR
           </div>
@@ -297,9 +332,9 @@ export default function QRCodePage({
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] gap-6 items-stretch">
         {/* QR CODE PREVIEW */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-blue-700 via-blue-800 to-blue-950 rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-center min-h-[430px]">
+        <div className={`relative flex min-h-[430px] flex-col items-center justify-center overflow-hidden rounded-3xl bg-gradient-to-br p-6 sm:p-8 ${theme.gradient}`}>
           <div className="absolute -top-20 -right-20 w-64 h-64 rounded-full bg-white/5 pointer-events-none" />
-          <div className="absolute -bottom-24 -left-20 w-64 h-64 rounded-full bg-blue-400/10 pointer-events-none" />
+          <div className={`pointer-events-none absolute -bottom-24 -left-20 h-64 w-64 rounded-full ${theme.glow}`} />
 
           <div className="relative z-10 text-center">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-blue-100 bg-white/10 border border-white/10 rounded-full px-3 py-1.5 mb-6">
@@ -323,14 +358,14 @@ export default function QRCodePage({
               Scan to open project
             </h2>
 
-            <p className="text-sm text-blue-100/80 mt-2 max-w-xs mx-auto leading-relaxed">
+            <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-white/80">
               Open your phone camera and point it at this QR code.
             </p>
           </div>
         </div>
 
         {/* PROJECT INFORMATION */}
-        <div className="bg-white border border-gray-200 rounded-3xl p-5 sm:p-7 flex flex-col">
+        <div className={`flex flex-col rounded-3xl border bg-white p-5 sm:p-7 ${theme.soft}`}>
           <div className="flex items-start gap-4">
             {project.school_data?.logo_image ? (
               <img
@@ -339,8 +374,8 @@ export default function QRCodePage({
                 className="w-14 h-14 rounded-2xl object-cover border border-gray-200 bg-gray-50 shrink-0"
               />
             ) : (
-              <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-                <School size={25} className="text-blue-600" />
+              <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border ${theme.soft}`}>
+                <School size={25} className={theme.text} />
               </div>
             )}
 
@@ -359,7 +394,21 @@ export default function QRCodePage({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 mt-7">
+          <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50/80 p-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+              Class
+            </p>
+            <p className="mt-1 break-words text-sm font-semibold text-gray-800">
+              {project.description || "Class not specified"}
+            </p>
+            {project.class_text === true && (
+              <span className="mt-2 inline-flex rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-600 ring-1 ring-gray-200">
+                Class-text marks included
+              </span>
+            )}
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
             <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4">
               <div className="flex items-center gap-2 text-gray-400">
                 <Users size={16} />
@@ -381,13 +430,23 @@ export default function QRCodePage({
                 {project.method || "Unknown"}
               </p>
             </div>
+
+            <div className={`rounded-2xl border p-4 ${theme.pass}`}>
+              <div className="flex items-center gap-2 opacity-70">
+                <GraduationCap size={17} />
+                <span className="text-xs font-semibold">Pass mark</span>
+              </div>
+              <p className="mt-2 text-2xl font-extrabold tabular-nums">
+                {project.passMark ?? 0}
+              </p>
+            </div>
           </div>
 
           <div className="border-t border-gray-100 my-7" />
 
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <Link2 size={17} className="text-blue-600" />
+              <Link2 size={17} className={theme.text} />
 
               <h3 className="text-sm font-bold text-gray-900">
                 Project sharing link
@@ -417,7 +476,7 @@ export default function QRCodePage({
                 className={`shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
                   copied
                     ? "bg-green-600 text-white"
-                    : "bg-blue-600 text-white hover:bg-blue-700"
+                    : `${theme.linkButton} text-white`
                 }`}
               >
                 {copied ? (
@@ -474,17 +533,17 @@ export default function QRCodePage({
         </div>
       </div>
 
-      <div className="flex items-start gap-3 p-4 sm:p-5 rounded-2xl bg-blue-50/70 border border-blue-100">
-        <div className="w-9 h-9 shrink-0 rounded-xl bg-white flex items-center justify-center text-blue-600">
+      <div className={`flex items-start gap-3 rounded-2xl border p-4 sm:p-5 ${theme.soft}`}>
+        <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white ${theme.text}`}>
           <Sparkles size={18} />
         </div>
 
         <div>
-          <h3 className="text-sm font-bold text-blue-950">
+          <h3 className={`text-sm font-bold ${theme.text}`}>
             Easy project sharing
           </h3>
 
-          <p className="text-xs sm:text-sm text-blue-800/80 mt-1 leading-relaxed">
+          <p className="mt-1 text-xs leading-relaxed text-gray-600 sm:text-sm">
             You can download it, print it, or share the link.
           </p>
         </div>
