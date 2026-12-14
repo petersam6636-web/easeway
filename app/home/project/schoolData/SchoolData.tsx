@@ -40,6 +40,7 @@ export default function SchoolData() {
   const {
     setSchoolData_ui,
     projectId,
+    projectMethod,
     setPage,
     step,
     setStep
@@ -446,7 +447,11 @@ export default function SchoolData() {
         setSchoolData_ui({ ...initialSchoolData });
         setSuccessMessage("");
 
-        router.push("/home/project/process");
+        router.push(
+          String(projectMethod).toLowerCase() === "custom"
+            ? "/home/entersubject"
+            : "/home/project/process"
+        );
       }, 300);
 
     } catch (error: unknown) {

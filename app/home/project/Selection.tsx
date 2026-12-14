@@ -10,6 +10,7 @@ import  useApp  from "@/lib/useApp";
 import {
   BookOpen,
   GraduationCap,
+  Sparkles,
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
@@ -19,7 +20,7 @@ import ProjectDetails from "./ProjectDetails";
 
 gsap.registerPlugin(useGSAP);
 
-type ProjectMethod = "JHS" | "Primary";
+type ProjectMethod = "JHS" | "Primary" | "custom";
 
 export default function SchoolDatas() {
   const router = useRouter();
@@ -94,6 +95,12 @@ export default function SchoolDatas() {
 
   const handleSelect = (method: ProjectMethod) => {
     setSelectedMethod(method);
+
+    if (method === "custom") {
+      setSubjectSteps([]);
+      setPage("details");
+      return;
+    }
 
     // Save all subjects belonging to the selected academic method.
     setSubjectSteps(
@@ -288,6 +295,58 @@ export default function SchoolDatas() {
                 </span>
 
                 <div className="w-8 h-8 rounded-full bg-green-50 text-green-700 flex items-center justify-center group-hover:bg-green-600 group-hover:text-white group-hover:translate-x-0.5 transition-all duration-300">
+                  <ArrowRight size={15} />
+                </div>
+              </div>
+            </button>
+
+            {/* CUSTOM SUBJECTS CARD */}
+            <button
+              type="button"
+              onClick={() => handleSelect("custom")}
+              aria-label="Select custom subjects"
+              className="group relative text-left w-full bg-white border border-amber-200 border-l-4 border-l-yellow-400 rounded-xl p-4 shadow-sm hover:shadow-md hover:border-yellow-300 hover:border-l-yellow-500 hover:-translate-y-0.5 transition-all duration-300 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-yellow-500/20"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="w-10 h-10 rounded-lg bg-yellow-50 text-amber-700 flex items-center justify-center">
+                  <Sparkles size={21} />
+                </div>
+
+                <span className="text-[10px] font-semibold text-amber-800 bg-yellow-50 px-2.5 py-1 rounded-full">
+                  YOUR SUBJECTS
+                </span>
+              </div>
+
+              <div className="mt-4">
+                <h3 className="text-lg font-bold text-gray-900 group-hover:text-amber-800 transition-colors">
+                  Custom Subjects
+                </h3>
+
+                <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
+                  Choose from common subjects or add the subjects that fit
+                  your school.
+                </p>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-1.5">
+                {["Browse subject lists", "Add your own", "Any school level"].map(
+                  (label) => (
+                    <span
+                      key={label}
+                      className="text-[10px] sm:text-[11px] text-amber-800 bg-yellow-50 border border-yellow-100 rounded-md px-2 py-1"
+                    >
+                      {label}
+                    </span>
+                  )
+                )}
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-yellow-100 flex items-center justify-between">
+                <span className="text-xs font-semibold text-amber-800">
+                  Customize subjects
+                </span>
+
+                <div className="w-8 h-8 rounded-full bg-yellow-50 text-amber-800 flex items-center justify-center group-hover:bg-yellow-400 group-hover:text-amber-950 group-hover:translate-x-0.5 transition-all duration-300">
                   <ArrowRight size={15} />
                 </div>
               </div>

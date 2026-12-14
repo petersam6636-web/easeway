@@ -50,6 +50,14 @@ type JHSStudent = {
   jhs_classText: JHSJuniorSubject[];
 };
 
+interface project_subject  {
+  id: number;
+  project_id: number;
+  subject_name: string;
+  marks: number;
+  created_at: string;
+}
+
 type PrimaryStudent = {
   id: number;
   full_name: string;

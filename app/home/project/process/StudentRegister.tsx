@@ -37,7 +37,7 @@ type Student = {
 
 type Project = {
   id: string;
-  method: "JHS" | "Primary";
+  method: "JHS" | "Primary" | "custom";
 };
 
 const initialAssessments: AssessmentValues = {
@@ -71,17 +71,19 @@ export default function AddStudent() {
   const selectedMethod = currentProject?.method ?? projectMethod;
 
   // SELECT ONLY THE TABLE FOR THE CURRENT PROJECT METHOD
+  const normalizedMethod = String(selectedMethod ?? "").toLowerCase();
+
   const studentTable =
-    selectedMethod === "JHS"
+    normalizedMethod === "jhs" || normalizedMethod === "custom"
       ? "jhs_students"
-      : selectedMethod === "Primary"
+      : normalizedMethod === "primary"
         ? "primary_students"
         : null;
 
   const studentDataTable =
-    selectedMethod === "JHS"
+    normalizedMethod === "jhs" || normalizedMethod === "custom"
       ? "jhs_student_data"
-      : selectedMethod === "Primary"
+      : normalizedMethod === "primary"
         ? "primary_student_data"
         : null;
 

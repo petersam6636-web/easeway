@@ -26,7 +26,7 @@ import { supabase } from "@/lib/supabase-client";
 type PageType = "select" | "details";
 
 type ProjectDetailsProps = {
-  method: "JHS" | "Primary" | null;
+  method: "JHS" | "Primary" | "custom" | null;
   setPage: (value: PageType) => void;
 };
 
@@ -60,40 +60,48 @@ export default function ProjectDetails({
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Save the selected academic method to global state.
- useEffect(() => {
-   setSubjectSteps(
-      projectMethod === "JHS" ? [
-    "English",
-    "Mathematics",
-    "Science",
-    "Computing",
-    "social_studies",
-    "Creative_arts",
-    "Career_technology",
-    "RME",
-    "Fante/twi",
-  ] : [
-    "English",
-    "Mathematics",
-    "Science",
-    "Computing",
-    "Creative_arts",
-    "RME",
-    "HIstory",
-    "Fante/twi",
-  ]
-    );
+   // Save the selected academic method to global state.
+   useEffect(() => {
+     if (!method) return;
 
-  if (method) {
-    setProjectMethod(method);
-  }
-}, [method, projectMethod, setProjectMethod, setSubjectSteps]);
+     setProjectMethod(method);
+
+     if (method === "custom") {
+       setSubjectSteps([]);
+       return;
+     }
+
+     setSubjectSteps(
+       method === "JHS"
+         ? [
+             "English",
+             "Mathematics",
+             "Science",
+             "Computing",
+             "social_studies",
+             "Creative_arts",
+             "Career_technology",
+             "RME",
+             "Fante/twi",
+           ]
+         : [
+             "English",
+             "Mathematics",
+             "Science",
+             "Computing",
+             "Creative_arts",
+             "RME",
+             "HIstory",
+             "Fante/twi",
+           ]
+     );
+   }, [method, setProjectMethod, setSubjectSteps]);
 
   // Use the current selection, or the previously saved selection.
   const selectedMethod = method ?? projectMethod;
 
   const isJHS = selectedMethod === "JHS";
+  const isCustom = selectedMethod === "custom";
 
   // Reset project details to their original defaults.
   const resetForm = () => {
@@ -370,19 +378,25 @@ export default function ProjectDetails({
 
             <div
               className={`flex items-center gap-3 p-3.5 rounded-xl border ${
-                isJHS
-                  ? "bg-blue-50/60 border-blue-100"
-                  : "bg-green-50/60 border-green-100"
+                isCustom
+                  ? "bg-yellow-50/70 border-yellow-200"
+                  : isJHS
+                    ? "bg-blue-50/60 border-blue-100"
+                    : "bg-green-50/60 border-green-100"
               }`}
             >
               <div
                 className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                  isJHS
-                    ? "bg-blue-100 text-blue-700"
-                    : "bg-green-100 text-green-700"
+                  isCustom
+                    ? "bg-yellow-100 text-amber-800"
+                    : isJHS
+                      ? "bg-blue-100 text-blue-700"
+                      : "bg-green-100 text-green-700"
                 }`}
               >
-                {isJHS ? (
+                {isCustom ? (
+                  <BookOpen size={21} />
+                ) : isJHS ? (
                   <GraduationCap size={22} />
                 ) : (
                   <BookOpen size={21} />
@@ -391,17 +405,29 @@ export default function ProjectDetails({
 
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-gray-800">
-                  {isJHS ? "Junior High School" : "Primary School"}
+                  {isCustom
+                    ? "Custom Subjects"
+                    : isJHS
+                      ? "Junior High School"
+                      : "Primary School"}
                 </p>
 
                 <p className="text-[11px] text-gray-500 mt-0.5">
-                  Your selected academic level
+                  {isCustom
+                    ? "Choose the subjects for this project"
+                    : "Your selected academic level"}
                 </p>
               </div>
 
               <CheckCircle2
                 size={19}
-                className={isJHS ? "text-blue-600" : "text-green-600"}
+                className={
+                  isCustom
+                    ? "text-amber-600"
+                    : isJHS
+                      ? "text-blue-600"
+                      : "text-green-600"
+                }
               />
             </div>
           </div>
