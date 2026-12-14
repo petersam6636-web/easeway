@@ -629,7 +629,7 @@ export default function CardClient({
         return (
             <div className="flex min-h-screen items-center justify-center bg-slate-50">
                 <div className="text-center">
-                    <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-blue-100 border-t-blue-950" />
+                    <div className={`mx-auto h-10 w-10 animate-spin rounded-full border-4 ${reportTheme.softBorder} ${reportTheme.spinner}`} />
 
                     <p className="mt-4 text-sm font-medium text-slate-500">
                         Preparing your report card...
@@ -658,7 +658,7 @@ export default function CardClient({
 
                     <Link
                         href={`/home/share/${encodeURIComponent(projectId)}`}
-                        className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-950 px-5 py-3 text-sm font-bold text-white hover:bg-blue-800"
+                        className={`mt-6 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white ${reportTheme.action}`}
                     >
                         <ArrowLeft size={17} />
                         Search Again
@@ -685,6 +685,43 @@ export default function CardClient({
         overallRemark,
         school,
     } = report;
+
+    const reportTheme =
+        method === "CUSTOM"
+            ? {
+                  text: "text-amber-950",
+                  darkBackground: "bg-amber-950",
+                  darkBorder: "border-amber-950",
+                  mediumBorder: "border-amber-800",
+                  softBackground: "bg-yellow-50",
+                  softBorder: "border-yellow-200",
+                  outline: "border-amber-950/80",
+                  spinner: "border-t-amber-950",
+                  action: "bg-amber-800 hover:bg-amber-900",
+              }
+            : method === "PRIMARY"
+              ? {
+                    text: "text-green-950",
+                    darkBackground: "bg-green-950",
+                    darkBorder: "border-green-950",
+                    mediumBorder: "border-green-800",
+                    softBackground: "bg-green-50",
+                    softBorder: "border-green-200",
+                    outline: "border-green-950/80",
+                    spinner: "border-t-green-950",
+                    action: "bg-green-800 hover:bg-green-900",
+                }
+              : {
+                    text: "text-blue-950",
+                    darkBackground: "bg-blue-950",
+                    darkBorder: "border-blue-950",
+                    mediumBorder: "border-blue-800",
+                    softBackground: "bg-blue-50",
+                    softBorder: "border-blue-200",
+                    outline: "border-blue-950/80",
+                    spinner: "border-t-blue-950",
+                    action: "bg-blue-950 hover:bg-blue-800",
+                };
 
     const schoolName =
         school.school_name ??
@@ -925,11 +962,11 @@ export default function CardClient({
 
             <section className="no-print mx-auto flex min-h-[70vh] w-full max-w-[560px] items-center justify-center">
                 <div className="w-full rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl sm:p-8 lg:p-10">
-                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-900">
+                    <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl ${reportTheme.softBackground} ${reportTheme.text}`}>
                         <GraduationCap size={34} />
                     </div>
 
-                    <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
+                    <p className={`mt-5 text-xs font-bold uppercase tracking-[0.18em] ${reportTheme.text}`}>
                         {schoolName}
                     </p>
 
@@ -948,7 +985,7 @@ export default function CardClient({
                     <button
                         type="button"
                         onClick={() => window.print()}
-                        className="mt-7 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-950 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-800"
+                        className={`mt-7 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold text-white shadow-sm transition ${reportTheme.action}`}
                     >
                         <Printer size={18} />
                         Print Report
@@ -966,7 +1003,7 @@ export default function CardClient({
                     WebkitPrintColorAdjust: "exact",
                 }}
             >
-                <div className="pointer-events-none absolute inset-[3mm] border-2 border-blue-950/80" />
+                <div className={`pointer-events-none absolute inset-[3mm] border-2 ${reportTheme.outline}`} />
 
                 {logo && (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -980,7 +1017,7 @@ export default function CardClient({
                 )}
 
                 <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-                    <header className="shrink-0 border-b-2 border-blue-950 pb-4 text-center">
+                    <header className={`shrink-0 border-b-2 pb-4 text-center ${reportTheme.darkBorder}`}>
                         <div className="flex items-center justify-center gap-4">
                             {logo ? (
                                 <img
@@ -990,13 +1027,13 @@ export default function CardClient({
                                     className="h-[22mm] w-[22mm] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
                                 />
                             ) : (
-                                <div className="flex h-[22mm] w-[22mm] shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-blue-950">
+                                <div className={`flex h-[22mm] w-[22mm] shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 ${reportTheme.text}`}>
                                     <GraduationCap size={38} />
                                 </div>
                             )}
 
                             <div className="min-w-0 flex-1">
-                                <h1 className="break-words text-[22px] font-extrabold uppercase tracking-wide text-blue-950">
+                                <h1 className={`break-words text-[22px] font-extrabold uppercase tracking-wide ${reportTheme.text}`}>
                                     {schoolName}
                                 </h1>
 
@@ -1006,7 +1043,7 @@ export default function CardClient({
                                     </p>
                                 )}
 
-                                <div className="mt-3 inline-block rounded-md bg-blue-950 px-10 py-2 text-white">
+                                <div className={`mt-3 inline-block rounded-md px-10 py-2 text-white ${reportTheme.darkBackground}`}>
                                     <h2 className="text-[15px] font-extrabold uppercase tracking-[0.2em]">
                                         Terminal Report
                                     </h2>
@@ -1034,7 +1071,14 @@ export default function CardClient({
                         </div>
                     </header>
 
-                    <section className="mt-4 grid grid-cols-4 gap-3 border-b border-slate-300 pb-3 text-[11px]">
+                    <section className="mt-4 grid grid-cols-5 gap-3 border-b border-slate-300 pb-3 text-[11px]">
+                        <div>
+                            <p className="text-slate-500">Class</p>
+                            <p className="font-bold text-slate-900">
+                                {project.description || "Not specified"}
+                            </p>
+                        </div>
+
                         <div>
                             <p className="text-slate-500">Term</p>
                             <p className="font-bold text-slate-900">
@@ -1079,7 +1123,7 @@ export default function CardClient({
 
                         <div>
                             <p className="text-slate-500">Overall Position</p>
-                            <p className="mt-1 font-extrabold text-blue-950">
+                            <p className={`mt-1 font-extrabold ${reportTheme.text}`}>
                                 {ordinal(overallPosition)} of {projectStudentCount}
                             </p>
                         </div>
@@ -1093,30 +1137,30 @@ export default function CardClient({
                     </section>
 
                     <section className="mt-5 shrink-0">
-                        <h3 className="mb-2 text-center text-sm font-extrabold uppercase tracking-wider text-blue-950">
+                        <h3 className={`mb-2 text-center text-sm font-extrabold uppercase tracking-wider ${reportTheme.text}`}>
                             Academic Performance
                         </h3>
 
                         <table className="w-full table-fixed border-collapse text-[10px]">
                             <thead>
-                                <tr className="bg-blue-950 text-white">
-                                    <th className="w-[30%] border border-blue-950 px-2 py-2 text-left">
+                                <tr className={`${reportTheme.darkBackground} text-white`}>
+                                    <th className={`w-[30%] border px-2 py-2 text-left ${reportTheme.darkBorder}`}>
                                         Subject
                                     </th>
 
-                                    <th className="w-[9%] border border-blue-800 px-1 py-2 text-center">
+                                    <th className={`w-[9%] border px-1 py-2 text-center ${reportTheme.mediumBorder}`}>
                                         Marks
                                     </th>
 
-                                    <th className="w-[9%] border border-blue-800 px-1 py-2 text-center">
+                                    <th className={`w-[9%] border px-1 py-2 text-center ${reportTheme.mediumBorder}`}>
                                         Position
                                     </th>
 
-                                    <th className="w-[26%] border border-blue-800 px-1 py-2 text-center">
+                                    <th className={`w-[26%] border px-1 py-2 text-center ${reportTheme.mediumBorder}`}>
                                         New Remark
                                     </th>
 
-                                    <th className="w-[26%] border border-blue-800 px-1 py-2 text-center">
+                                    <th className={`w-[26%] border px-1 py-2 text-center ${reportTheme.mediumBorder}`}>
                                         Remarks
                                     </th>
                                 </tr>
@@ -1139,7 +1183,7 @@ export default function CardClient({
                                                 : "-"}
                                         </td>
 
-                                        <td className="break-words border border-slate-300 px-1 py-[7px] text-center font-bold text-blue-950">
+                                        <td className={`break-words border border-slate-300 px-1 py-[7px] text-center font-bold ${reportTheme.text}`}>
                                             {item.newRemark}
                                         </td>
 
@@ -1185,9 +1229,9 @@ export default function CardClient({
                         </div>
                     </section>
 
-                    <section className="mt-3 flex items-center justify-between rounded-lg border-2 border-blue-950 p-3 text-[11px]">
+                    <section className={`mt-3 flex items-center justify-between rounded-lg border-2 p-3 text-[11px] ${reportTheme.darkBorder}`}>
                         <div>
-                            <p className="font-bold uppercase text-blue-950">
+                            <p className={`font-bold uppercase ${reportTheme.text}`}>
                                 Project Qualification
                             </p>
                             <p className="mt-1 text-slate-500">
@@ -1197,7 +1241,7 @@ export default function CardClient({
 
                         <span
                             className={`rounded px-4 py-2 font-extrabold uppercase tracking-wider text-white ${
-                                qualified ? "bg-blue-950" : "bg-red-600"
+                                qualified ? reportTheme.darkBackground : "bg-red-600"
                             }`}
                         >
                             {qualified ? "QUALIFIED" : "NOT QUALIFIED"}
@@ -1206,7 +1250,7 @@ export default function CardClient({
 
                     <section className="mt-4 grid grid-cols-2 gap-4">
                         <div className="rounded-lg border border-slate-300 p-3">
-                            <h3 className="mb-2 inline-block rounded bg-blue-950 px-3 py-1 text-[10px] font-bold uppercase text-white">
+                            <h3 className={`mb-2 inline-block rounded px-3 py-1 text-[10px] font-bold uppercase text-white ${reportTheme.darkBackground}`}>
                                 Grading Key
                             </h3>
 
@@ -1228,7 +1272,7 @@ export default function CardClient({
                         </div>
 
                         <div className="rounded-lg border border-slate-300 p-3">
-                            <h3 className="mb-2 inline-block rounded bg-blue-950 px-3 py-1 text-[10px] font-bold uppercase text-white">
+                            <h3 className={`mb-2 inline-block rounded px-3 py-1 text-[10px] font-bold uppercase text-white ${reportTheme.darkBackground}`}>
                                 Other Areas of Assessment
                             </h3>
 
@@ -1283,7 +1327,7 @@ export default function CardClient({
 
                     {profileFields.length > 0 && (
                         <section className="mt-4 rounded-lg border border-slate-300 p-3">
-                            <h3 className="mb-2 text-[10px] font-extrabold uppercase text-blue-950">
+                            <h3 className={`mb-2 text-[10px] font-extrabold uppercase ${reportTheme.text}`}>
                                 Student Information
                             </h3>
 
@@ -1306,7 +1350,7 @@ export default function CardClient({
                     {(teacherRemark || headTeacherRemark) && (
                         <section className="mt-4 grid grid-cols-2 gap-3 text-[10px]">
                             <div className="rounded-lg border border-slate-300 p-3">
-                                <p className="mb-1 font-bold uppercase text-blue-950">
+                                <p className={`mb-1 font-bold uppercase ${reportTheme.text}`}>
                                     Class Teacher&apos;s Remark
                                 </p>
                                 <p className="min-h-[28px]">
@@ -1315,7 +1359,7 @@ export default function CardClient({
                             </div>
 
                             <div className="rounded-lg border border-slate-300 p-3">
-                                <p className="mb-1 font-bold uppercase text-blue-950">
+                                <p className={`mb-1 font-bold uppercase ${reportTheme.text}`}>
                                     Head Teacher&apos;s Remark
                                 </p>
                                 <p className="min-h-[28px]">
@@ -1337,7 +1381,7 @@ export default function CardClient({
                         </div>
                     </section>
 
-                    <footer className="shrink-0 border-t border-blue-200 pt-2 text-center text-[8px] font-semibold uppercase tracking-wider text-slate-400">
+                    <footer className={`shrink-0 border-t pt-2 text-center text-[8px] font-semibold uppercase tracking-wider text-slate-400 ${reportTheme.softBorder}`}>
                         Generated by Easeway School Management
                     </footer>
                 </div>

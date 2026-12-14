@@ -660,7 +660,7 @@ const {searching, setSearching} = useApp()
 
                 <p className="mt-6 text-center text-xs text-slate-400">
                     Powered by{" "}
-                    <span className="font-bold text-blue-900">
+                    <span className={`font-bold ${theme.text}`}>
                         Easeway School Management
                     </span>
                 </p>
@@ -706,7 +706,7 @@ const {searching, setSearching} = useApp()
                             <button
                                 type="button"
                                 onClick={() => setError("")}
-                                className="mt-5 w-full cursor-pointer rounded-xl bg-blue-950 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800"
+                                className={`mt-5 w-full cursor-pointer rounded-xl px-4 py-3 text-sm font-bold text-white transition ${theme.button}`}
                             >
                                 Try Again
                             </button>

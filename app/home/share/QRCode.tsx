@@ -337,7 +337,7 @@ export default function QRCodePage({
           <div className={`pointer-events-none absolute -bottom-24 -left-20 h-64 w-64 rounded-full ${theme.glow}`} />
 
           <div className="relative z-10 text-center">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-blue-100 bg-white/10 border border-white/10 rounded-full px-3 py-1.5 mb-6">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white/90">
               <QrCode size={14} />
               Ready to scan
             </div>
