@@ -19,7 +19,6 @@ import { supabase } from "@/lib/supabase-client";
 
 import {
   CalendarDays,
-  GraduationCap,
   Users,
   ArrowRight,
   School,
@@ -100,9 +99,6 @@ const ProjectCard = memo(function ProjectCard({
   const normalizedMethod = project.method?.trim().toLowerCase();
   const isJHS = normalizedMethod === "jhs";
   const isCustom = normalizedMethod === "custom";
-  const methodLabel = isCustom
-    ? "Custom Subjects"
-    : project.method || "Unknown";
 
   const school = project.school_data;
   const logoUrl = school?.logo_image;
@@ -114,7 +110,6 @@ const ProjectCard = memo(function ProjectCard({
   const accent = isCustom
     ? {
         border: "border-l-yellow-500",
-        badge: "bg-yellow-50 text-amber-800",
         title: "group-hover:text-amber-800",
         method: "text-amber-800",
         classPanel: "border-yellow-200 bg-yellow-50",
@@ -125,7 +120,6 @@ const ProjectCard = memo(function ProjectCard({
     : isJHS
       ? {
         border: "border-l-blue-600",
-        badge: "bg-blue-50 text-blue-700",
         title: "group-hover:text-blue-700",
         method: "text-blue-700",
         classPanel: "border-blue-100 bg-blue-50",
@@ -135,7 +129,6 @@ const ProjectCard = memo(function ProjectCard({
       }
       : {
           border: "border-l-green-600",
-          badge: "bg-green-50 text-green-700",
           title: "group-hover:text-green-700",
           method: "text-green-700",
           classPanel: "border-green-100 bg-green-50",
@@ -389,39 +382,22 @@ const ProjectCard = memo(function ProjectCard({
                 </p>
               </div>
 
-              {/* METHOD BADGE */}
-
-              <span
-                className={`
-                  shrink-0
-                  text-[10px] sm:text-xs
-                  font-semibold
-                  px-3 py-1.5
-                  rounded-full
-                  ${accent.badge}
-                `}
-              >
-                {methodLabel}
-              </span>
-            </div>
-
-            <div className={`mt-4 flex min-w-0 items-start gap-2.5 rounded-xl border p-3 ${accent.classPanel}`}>
-              <School size={17} className={`mt-0.5 shrink-0 ${accent.method}`} />
-              <div className="min-w-0">
-                <p className={`text-[10px] font-bold uppercase tracking-wider ${accent.method}`}>
-                  Class
-                </p>
-                <p className="mt-0.5 break-words text-base font-bold text-gray-900">
-                  {project.description || "Class not specified"}
-                </p>
-              </div>
-              {project.class_text === true && (
-                <span className="ml-auto shrink-0 rounded-full bg-white px-2 py-1 text-[9px] font-semibold text-gray-600 ring-1 ring-gray-200">
-                  Class-text marks
-                </span>
-              )}
             </div>
           </div>
+        </div>
+
+        <div className={`mt-4 rounded-xl border p-3 ${accent.classPanel}`}>
+          <p className={`text-[10px] font-bold uppercase tracking-wider ${accent.method}`}>
+            Class
+          </p>
+          <p className="mt-1 break-words text-base font-bold text-gray-900">
+            {project.description || "Class not specified"}
+          </p>
+          {project.class_text === true && (
+            <span className="mt-2 inline-flex rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-600 ring-1 ring-gray-200">
+              Class-text marks included
+            </span>
+          )}
         </div>
 
         {/* PROJECT STATISTICS */}
@@ -429,7 +405,6 @@ const ProjectCard = memo(function ProjectCard({
         <div
           className="
             mt-4 grid grid-cols-2 gap-2
-            sm:grid-cols-3
           "
         >
           {/* PASS MARK */}
@@ -467,26 +442,6 @@ const ProjectCard = memo(function ProjectCard({
             </p>
           </div>
 
-          {/* METHOD */}
-
-          <div className="col-span-2 min-w-0 rounded-xl border border-gray-100 bg-white p-3 sm:col-span-1">
-            <div className="flex items-center gap-2 text-gray-500">
-              <GraduationCap size={17} className="shrink-0" />
-
-              <span className="truncate text-[10px] font-semibold sm:text-xs">
-                Method
-              </span>
-            </div>
-
-            <p
-              className={`
-                mt-1 truncate text-sm font-bold sm:text-base
-                ${accent.method}
-              `}
-            >
-              {methodLabel}
-            </p>
-          </div>
         </div>
 
         {/* BOTTOM SECTION */}

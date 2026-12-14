@@ -17,6 +17,7 @@ import { supabase } from "@/lib/supabase-client";
 // Stores requests currently fetching for each user.
 // React Strict Mode executions can share the same request.
 const projectFetchRequests = new Map<string, Promise<any[]>>();
+const PROJECT_DATA_CACHE_TTL_MS = 60_000;
 
 // ======================================================
 // FETCH ALL PROJECT AND STUDENT DATA
@@ -390,10 +391,18 @@ export default function PageRender() {
     anotherOne,
     studentsSubject,
     setStudentsSubject,
+    studentsSubjectCache,
+    setStudentsSubjectCache,
     setStudentsSubjectLoading,
   } = useApp();
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    () =>
+      !authInitialized ||
+      !anotherOne?.id ||
+      studentsSubjectCache.userId !== anotherOne.id ||
+      studentsSubjectCache.fetchedAt <= 0
+  );
   const projectFetchRequestRef = useRef(0);
 
   // ==========================================
@@ -417,10 +426,51 @@ export default function PageRender() {
         console.log("No logged-in user found.");
 
         setStudentsSubject([]);
+        setStudentsSubjectCache({ userId: "", fetchedAt: 0 });
         if (requestId === projectFetchRequestRef.current) {
           setStudentsSubjectLoading(false);
         }
         setLoading(false);
+        return;
+      }
+
+      const hasUserCache =
+        studentsSubjectCache.userId === userId &&
+        studentsSubjectCache.fetchedAt > 0;
+
+      if (hasUserCache) {
+        setLoading(false);
+        setStudentsSubjectLoading(false);
+
+        if (
+          Date.now() - studentsSubjectCache.fetchedAt <
+          PROJECT_DATA_CACHE_TTL_MS
+        ) {
+          return;
+        }
+
+        void fetchProjectData(userId)
+          .then((combinedData) => {
+            if (
+              !isMounted ||
+              requestId !== projectFetchRequestRef.current
+            ) {
+              return;
+            }
+
+            setStudentsSubject(combinedData);
+            setStudentsSubjectCache({
+              userId,
+              fetchedAt: Date.now(),
+            });
+          })
+          .catch((error) => {
+            console.error(
+              "Unable to refresh cached project data:",
+              error
+            );
+          });
+
         return;
       }
 
@@ -435,6 +485,10 @@ export default function PageRender() {
         // Keep ALL projects in context.
         // This includes projects in the Trash.
         setStudentsSubject(combinedData);
+        setStudentsSubjectCache({
+          userId,
+          fetchedAt: Date.now(),
+        });
 
         console.log("Global project data updated successfully.");
 
@@ -464,7 +518,10 @@ export default function PageRender() {
     authInitialized,
     anotherOne?.id,
     setStudentsSubject,
+    setStudentsSubjectCache,
     setStudentsSubjectLoading,
+    studentsSubjectCache.fetchedAt,
+    studentsSubjectCache.userId,
   ]);
 
   // ==========================================

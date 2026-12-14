@@ -18,6 +18,10 @@ const [studentsSubjectLoading, setStudentsSubjectLoading] =
   const [subjectSteps, setSubjectSteps] = useState<any[]>([]);
   const [allStudents, setAllStudents] = useState<any[]>([]);
   const [studentsSubject, setStudentsSubject] = useState<any[]>([]);
+  const [studentsSubjectCache, setStudentsSubjectCache] = useState({
+    userId: "",
+    fetchedAt: 0,
+  });
   const [projects, setProjects] = useState<any[]>([]);
 
   const [projectMethod, setProjectMethod] = useState("");
@@ -65,6 +69,9 @@ const [studentsSubjectLoading, setStudentsSubjectLoading] =
 
         studentsSubject,
         setStudentsSubject,
+
+        studentsSubjectCache,
+        setStudentsSubjectCache,
 
 studentsSubjectLoading, setStudentsSubjectLoading,
 

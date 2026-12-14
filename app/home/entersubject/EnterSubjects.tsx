@@ -379,7 +379,7 @@ export default function EnterSubjects() {
                 }}
                 placeholder="For example, Agriculture"
                 aria-label="Custom subject name"
-                className="h-14 w-full min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="h-14 w-full min-w-0 flex-1 rounded-xl border py-4 border-slate-200 bg-white px-4 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
               />
               <button
                 type="button"

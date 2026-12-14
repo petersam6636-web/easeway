@@ -31,6 +31,14 @@ type ContextType = {
   studentsSubject: any[];
   setStudentsSubject: Dispatch<SetStateAction<any[]>>;
 
+  studentsSubjectCache: {
+    userId: string;
+    fetchedAt: number;
+  };
+  setStudentsSubjectCache: Dispatch<
+    SetStateAction<{ userId: string; fetchedAt: number }>
+  >;
+
   projects: any[];
   setProjects: Dispatch<SetStateAction<any[]>>;
 

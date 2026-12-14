@@ -39,6 +39,34 @@ function MobileBottomNavigation({
     const navigationRef = useRef<HTMLDivElement>(null);
     const activeIndicatorRef = useRef<HTMLDivElement>(null);
     const glassShineRef = useRef<HTMLDivElement>(null);
+    const lastScrollYRef = useRef(0);
+    const [isHidden, setIsHidden] = useState(false);
+
+    useEffect(() => {
+        lastScrollYRef.current = window.scrollY;
+
+        const handleScroll = () => {
+            const currentScrollY = window.scrollY;
+            const previousScrollY = lastScrollYRef.current;
+
+            if (currentScrollY <= 16) {
+                setIsHidden(false);
+                lastScrollYRef.current = currentScrollY;
+            } else if (currentScrollY > previousScrollY + 8) {
+                setIsHidden(true);
+                lastScrollYRef.current = currentScrollY;
+            } else if (currentScrollY < previousScrollY - 8) {
+                setIsHidden(false);
+                lastScrollYRef.current = currentScrollY;
+            }
+        };
+
+        window.addEventListener("scroll", handleScroll, { passive: true });
+
+        return () => {
+            window.removeEventListener("scroll", handleScroll);
+        };
+    }, []);
 
     useGSAP(
         () => {
@@ -99,7 +127,13 @@ function MobileBottomNavigation({
     return (
         <nav
             aria-label="Mobile navigation"
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(10px,env(safe-area-inset-bottom))] md:hidden"
+            aria-hidden={isHidden}
+            inert={isHidden}
+            className={`pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(10px,env(safe-area-inset-bottom))] transition-[transform,opacity] duration-300 ease-in-out motion-reduce:transition-none md:hidden ${
+                isHidden
+                    ? "translate-y-[120%] opacity-0"
+                    : "translate-y-0 opacity-100"
+            }`}
         >
             <div
                 ref={navigationRef}
