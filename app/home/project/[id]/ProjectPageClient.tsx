@@ -7,9 +7,12 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-client";
 import ProjectLoading from "@/component/Loading";
 import {
+  getProjectSubjectDefinitions,
   getProjectSubjects,
-  updateProjectSubjectMarks,
-  type ProjectSubject,
+  getCustomStudentSubjects,
+  saveCustomStudentSubjectMark,
+  type CustomStudentSubjects,
+  type ProjectSubjectDefinition,
 } from "@/lib/projectSubjects";
 
 import {
@@ -129,6 +132,24 @@ function formatSubjectName(subject: string) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function hasCustomStudentSubjectMark(
+  records: CustomStudentSubjects[],
+  studentId: string | number,
+  subjectName: string
+) {
+  const student = records.find(
+    (record) => String(record.student_id) === String(studentId)
+  );
+
+  return (
+    student?.subjects?.some(
+      (subject) =>
+        subject.subject_name.trim().toLowerCase() ===
+        subjectName.trim().toLowerCase()
+    ) ?? false
+  );
+}
+
 function getManualSubjectStorageKey(
   projectId: string,
   stage: ScoreStage
@@ -214,7 +235,10 @@ export default function ProjectPageClient({
   const [project, setProject] = useState<any>(null);
   const [projectSubjects, setProjectSubjects] = useState<string[]>([]);
   const [customSubjectDetails, setCustomSubjectDetails] = useState<
-    ProjectSubject[]
+    ProjectSubjectDefinition[]
+  >([]);
+  const [customStudentSubjects, setCustomStudentSubjects] = useState<
+    CustomStudentSubjects[]
   >([]);
   const [subjectRecords, setSubjectRecords] = useState<SubjectRecord[]>([]);
   const [completedSubjects, setCompletedSubjects] = useState<string[]>([]);
@@ -307,6 +331,7 @@ export default function ProjectPageClient({
     setProject(null);
     setProjectSubjects([]);
     setCustomSubjectDetails([]);
+    setCustomStudentSubjects([]);
     setSubjectRecords([]);
     setCompletedSubjects([]);
     setScoreStage("examination");
@@ -409,7 +434,8 @@ export default function ProjectPageClient({
       const manualEntry =
         String(projectData.entryMethod || "automatic").toLowerCase() ===
         "manual";
-      let customSubjects: ProjectSubject[] = [];
+      let customSubjects: ProjectSubjectDefinition[] = [];
+      let customStudentRecords: CustomStudentSubjects[] = [];
       let subjects: string[];
 
       if (isCustomMethod) {
@@ -419,7 +445,32 @@ export default function ProjectPageClient({
           throw new Error("The custom project ID is invalid.");
         }
 
-        customSubjects = await getProjectSubjects(numericProjectId);
+        const [rpcSubjects, definitions, studentRecords] = await Promise.all([
+          getProjectSubjects(numericProjectId),
+          getProjectSubjectDefinitions(numericProjectId),
+          getCustomStudentSubjects(numericProjectId),
+        ]);
+        customStudentRecords = studentRecords;
+        customSubjects = rpcSubjects.map((subject) => {
+          const subjectName = subject.subject_name.trim();
+          const definition = definitions.find(
+            (item) =>
+              item.subject_name.trim().toLowerCase() ===
+              subjectName.toLowerCase()
+          );
+
+          if (!definition) {
+            throw new Error(
+              `The custom subject "${subjectName}" is missing from this project.`
+            );
+          }
+
+          return {
+            ...definition,
+            subject_name: subjectName,
+            marks: Number(subject.marks),
+          };
+        });
         subjects = Array.from(
           new Set(
             customSubjects
@@ -467,6 +518,7 @@ export default function ProjectPageClient({
       }
 
       setCustomSubjectDetails(customSubjects);
+      setCustomStudentSubjects(customStudentRecords);
       const classTextComplete =
         classTextEnabled &&
         areAllStudentsComplete(
@@ -503,9 +555,17 @@ export default function ProjectPageClient({
 
       if (manualEntry) {
         const completed = isCustomMethod
-          ? customSubjects
-              .filter((subject) => Number(subject.marks) > 0)
-              .map((subject) => subject.subject_name.trim())
+          ? subjects.filter(
+              (subject) =>
+                projectStudents.length > 0 &&
+                projectStudents.every((student) =>
+                  hasCustomStudentSubjectMark(
+                    customStudentRecords,
+                    student.id,
+                    subject
+                  )
+                )
+            )
           : subjects.filter((subject) => {
               if (projectStudents.length === 0) return false;
 
@@ -636,10 +696,44 @@ export default function ProjectPageClient({
       }
 
       if (isCustomMethod) {
-        setPositionCounter(savedIndex);
-        setAllStudents(
-          savedIndex < subjects.length ? projectStudents : []
+        const nextSubjectIndex = subjects.findIndex(
+          (subject) =>
+            projectStudents.length > 0 &&
+            projectStudents.some(
+              (student) =>
+                !hasCustomStudentSubjectMark(
+                  customStudentRecords,
+                  student.id,
+                  subject
+                )
+            )
         );
+        const recoveredIndex =
+          nextSubjectIndex < 0 ? subjects.length : nextSubjectIndex;
+        const recoveredStudents =
+          nextSubjectIndex < 0
+            ? []
+            : projectStudents.filter(
+                (student) =>
+                  !hasCustomStudentSubjectMark(
+                    customStudentRecords,
+                    student.id,
+                    subjects[nextSubjectIndex]
+                  )
+              );
+
+        setPositionCounter(recoveredIndex);
+        setAllStudents(recoveredStudents);
+
+        if (recoveredIndex !== savedIndex) {
+          const { error: progressError } = await supabase
+            .from("projects")
+            .update({ index: recoveredIndex })
+            .eq("id", activeProjectId);
+
+          if (progressError) throw progressError;
+        }
+
         return;
       }
 
@@ -787,11 +881,20 @@ export default function ProjectPageClient({
     setManualSelectedSubject(subject);
     setPositionCounter(subjectIndex);
     setAllStudents(
-      getStudentsWithoutSubjectMark(
-        originalStudents,
-        subjectRecords,
-        subject
-      )
+      isCustomProject
+        ? originalStudents.filter(
+            (student) =>
+              !hasCustomStudentSubjectMark(
+                customStudentSubjects,
+                student.id,
+                subject
+              )
+          )
+        : getStudentsWithoutSubjectMark(
+            originalStudents,
+            subjectRecords,
+            subject
+          )
     );
     setStudentName("");
     setMarks("");
@@ -891,36 +994,38 @@ export default function ProjectPageClient({
           throw new Error("The custom project ID is invalid.");
         }
 
-        await updateProjectSubjectMarks(
+        const numericStudentId = Number(matchedStudent.id);
+
+        if (
+          !Number.isSafeInteger(numericStudentId) ||
+          numericStudentId <= 0
+        ) {
+          throw new Error("The selected student ID is invalid.");
+        }
+
+        const customSubject = customSubjectDetails.find(
+          (subject) =>
+            subject.subject_name.toLowerCase() ===
+            currentSubject.toLowerCase()
+        );
+
+        if (!customSubject) {
+          throw new Error(
+            `The custom subject "${currentSubject}" is not available.`
+          );
+        }
+
+        await saveCustomStudentSubjectMark(
           numericProjectId,
+          numericStudentId,
+          matchedStudent.full_name,
+          customSubject.id,
           currentSubject,
           numericMarks
         );
 
-        setCustomSubjectDetails((current) =>
-          current.map((subject) =>
-            subject.subject_name === currentSubject
-              ? { ...subject, marks: numericMarks }
-              : subject
-          )
-        );
-
-        const remainingStudents = allStudents.filter(
-          (student) => String(student.id) !== String(matchedStudent.id)
-        );
-
-        setAllStudents(remainingStudents);
-        setStudentName("");
-        setMarks("");
-
-        if (remainingStudents.length > 0) {
-          setFeedback({
-            type: "success",
-            message: `${matchedStudent.full_name}'s ${currentSubject} mark was saved.`,
-          });
-          return;
-        }
-
+        const refreshedStudentRecords =
+          await getCustomStudentSubjects(numericProjectId);
         const refreshedSubjects = await getProjectSubjects(numericProjectId);
         const refreshedNames = Array.from(
           new Set(
@@ -934,55 +1039,101 @@ export default function ProjectPageClient({
           throw new Error("No custom subjects are configured for this project.");
         }
 
-        setCustomSubjectDetails(refreshedSubjects);
+        setCustomStudentSubjects(refreshedStudentRecords);
         setProjectSubjects(refreshedNames);
 
-        if (isManualEntry) {
-          const completedNames = new Set(
-            [...completedSubjects, currentSubject].map((subject) =>
-              subject.toLowerCase()
+        const refreshedStudentsLeft = originalStudents.filter(
+          (student) =>
+            !hasCustomStudentSubjectMark(
+              refreshedStudentRecords,
+              student.id,
+              currentSubject
             )
-          );
-          const nextCompletedSubjects = refreshedNames.filter((subject) =>
-            completedNames.has(subject.toLowerCase())
-          );
+        );
 
+        setStudentName("");
+        setMarks("");
+
+        if (isManualEntry) {
+          const nextCompletedSubjects = refreshedNames.filter(
+            (subject) =>
+              originalStudents.length > 0 &&
+              originalStudents.every((student) =>
+                hasCustomStudentSubjectMark(
+                  refreshedStudentRecords,
+                  student.id,
+                  subject
+                )
+              )
+          );
           setCompletedSubjects(nextCompletedSubjects);
-          setManualSelectedSubject(null);
-          setPositionCounter(0);
-          setAllStudents(originalStudents);
+          setAllStudents(refreshedStudentsLeft);
 
-          if (nextCompletedSubjects.length === refreshedNames.length) {
-            const { error: completeError } = await supabase
-              .from("projects")
-              .update({ index: refreshedNames.length })
-              .eq("id", activeProjectId);
+          if (refreshedStudentsLeft.length === 0) {
+            setManualSelectedSubject(null);
+            setPositionCounter(0);
+            setAllStudents(originalStudents);
 
-            if (completeError) throw completeError;
+            if (nextCompletedSubjects.length === refreshedNames.length) {
+              const { error: completeError } = await supabase
+                .from("projects")
+                .update({ index: refreshedNames.length })
+                .eq("id", activeProjectId);
+
+              if (completeError) throw completeError;
+            }
+
+            setFeedback({
+              type: "success",
+              message:
+                nextCompletedSubjects.length === refreshedNames.length
+                  ? "All custom subjects are complete."
+                  : `${currentSubject} is complete. Choose another subject.`,
+            });
+          } else {
+            setFeedback({
+              type: "success",
+              message: `${matchedStudent.full_name}'s ${currentSubject} mark was saved.`,
+            });
           }
 
+          return;
+        }
+
+        if (refreshedStudentsLeft.length > 0) {
+          setAllStudents(refreshedStudentsLeft);
           setFeedback({
             type: "success",
-            message:
-              nextCompletedSubjects.length === refreshedNames.length
-                ? "All custom subjects are complete."
-                : `${currentSubject} is complete. Choose another subject.`,
+            message: `${matchedStudent.full_name}'s ${currentSubject} mark was saved.`,
           });
           return;
         }
 
-        const nextPosition = positionCounter + 1;
+        const nextPosition = refreshedNames.findIndex(
+          (subject) =>
+            originalStudents.length > 0 &&
+            originalStudents.some(
+              (student) =>
+                !hasCustomStudentSubjectMark(
+                  refreshedStudentRecords,
+                  student.id,
+                  subject
+                )
+            )
+        );
+        const nextSubjectPosition =
+          nextPosition < 0 ? refreshedNames.length : nextPosition;
         const { error: progressError } = await supabase
           .from("projects")
           .update({
-            index: Math.min(nextPosition, refreshedNames.length),
+            index: nextSubjectPosition,
           })
           .eq("id", activeProjectId);
 
         if (progressError) throw progressError;
 
-        if (nextPosition >= refreshedNames.length) {
-          setPositionCounter(refreshedNames.length);
+        if (nextSubjectPosition >= refreshedNames.length) {
+          setPositionCounter(nextSubjectPosition);
           setAllStudents([]);
           setFeedback({
             type: "success",
@@ -991,8 +1142,17 @@ export default function ProjectPageClient({
           return;
         }
 
-        setPositionCounter(nextPosition);
-        setAllStudents(originalStudents);
+        setPositionCounter(nextSubjectPosition);
+        setAllStudents(
+          originalStudents.filter(
+            (student) =>
+              !hasCustomStudentSubjectMark(
+                refreshedStudentRecords,
+                student.id,
+                refreshedNames[nextSubjectPosition]
+              )
+          )
+        );
         setFeedback({
           type: "success",
           message: `${currentSubject} is complete. Continue with ${refreshedNames[nextPosition]}.`,
@@ -1172,7 +1332,14 @@ export default function ProjectPageClient({
                     subject.toLowerCase()
                 );
                 const studentsRemaining = isCustomProject
-                  ? originalStudents.length
+                  ? originalStudents.filter(
+                      (student) =>
+                        !hasCustomStudentSubjectMark(
+                          customStudentSubjects,
+                          student.id,
+                          subject
+                        )
+                    ).length
                   : getStudentsWithoutSubjectMark(
                       originalStudents,
                       subjectRecords,
