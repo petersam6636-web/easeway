@@ -103,19 +103,19 @@ function MobileBottomNavigation({
         >
             <div
                 ref={navigationRef}
-                className="relative isolate mx-auto flex h-[62px] w-[min(92vw,350px)] items-center overflow-hidden rounded-full border border-white/30 bg-blue-950/35 px-1.5 shadow-[0_10px_35px_rgba(2,6,23,0.3),inset_0_1px_0_rgba(255,255,255,0.32)] backdrop-blur-2xl backdrop-saturate-150 pointer-events-auto"
+                className="pointer-events-auto relative isolate mx-auto flex h-[62px] w-[min(92vw,350px)] items-center overflow-hidden rounded-full border border-blue-100/90 bg-white/90 px-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.14),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-2xl backdrop-saturate-150"
             >
                 {/* Layered reflections create the liquid-glass surface. */}
                 <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-full">
-                    <div className="absolute inset-0 bg-gradient-to-b from-white/25 via-white/10 to-blue-950/45" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-white/95 via-white/85 to-slate-50/90" />
 
-                    <div className="absolute -left-7 -top-6 h-16 w-28 rounded-full bg-sky-200/30 blur-2xl" />
+                    <div className="absolute -left-7 -top-6 h-16 w-28 rounded-full bg-blue-100/55 blur-2xl" />
 
-                    <div className="absolute -bottom-8 -right-7 h-20 w-28 rounded-full bg-blue-400/30 blur-2xl" />
+                    <div className="absolute -bottom-8 -right-7 h-20 w-28 rounded-full bg-slate-200/55 blur-2xl" />
 
                     <div
                         ref={glassShineRef}
-                        className="absolute -left-1/2 top-0 h-full w-1/2 skew-x-[-22deg] bg-gradient-to-r from-transparent via-white/40 to-transparent opacity-0"
+                        className="absolute -left-1/2 top-0 h-full w-1/2 skew-x-[-22deg] bg-gradient-to-r from-transparent via-blue-100/70 to-transparent opacity-0"
                     />
                 </div>
 
@@ -123,7 +123,7 @@ function MobileBottomNavigation({
                 <div
                     ref={activeIndicatorRef}
                     aria-hidden="true"
-                    className="pointer-events-none absolute left-0 top-[5px] z-[1] h-[50px] w-0 rounded-full border border-white/30 bg-white/20 opacity-0 shadow-[inset_0_1px_2px_rgba(255,255,255,0.55),0_2px_12px_rgba(255,255,255,0.12)] backdrop-blur-xl"
+                    className="pointer-events-none absolute left-0 top-[5px] z-[1] h-[50px] w-0 rounded-full border border-blue-100 bg-blue-50/90 opacity-0 shadow-[inset_0_1px_2px_rgba(255,255,255,0.9),0_2px_12px_rgba(37,99,235,0.1)] backdrop-blur-xl"
                 />
 
                 {navItems.map(({ name, href, icon: Icon }) => {
@@ -142,10 +142,10 @@ function MobileBottomNavigation({
                             aria-label={name}
                             aria-current={active ? "page" : undefined}
                             data-mobile-nav={name}
-                            className={`relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 transition-colors duration-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80 ${
+                            className={`relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-0.5 transition-colors duration-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500/60 ${
                                 active
-                                    ? "text-white"
-                                    : "text-blue-50/75 hover:text-white"
+                                    ? "text-blue-800"
+                                    : "text-slate-600 hover:text-blue-700"
                             }`}
                         >
                             <Icon

@@ -379,12 +379,12 @@ export default function EnterSubjects() {
                 }}
                 placeholder="For example, Agriculture"
                 aria-label="Custom subject name"
-                className="h-12 w-full min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="h-14 w-full min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
               />
               <button
                 type="button"
                 onClick={handleCustomSubjectSubmit}
-                className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-800 sm:w-auto"
+                className="inline-flex h-14 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-800 sm:w-auto"
               >
                 <Plus size={17} />
                 Add subject
