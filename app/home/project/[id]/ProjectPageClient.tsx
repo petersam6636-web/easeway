@@ -47,6 +47,15 @@ type SubjectRecord = {
 
 type ScoreStage = "class_text" | "examination";
 
+function isEnteredMark(value: unknown) {
+  return (
+    value !== null &&
+    value !== undefined &&
+    String(value).trim() !== "" &&
+    Number.isFinite(Number(value))
+  );
+}
+
 function evaluateMarksExpression(value: string): number | null {
   const expression = value.trim().replace(/÷/g, "/").replace(/×/g, "*");
 
@@ -99,7 +108,7 @@ function getStudentsWithoutSubjectMark(
 ) {
   const completedIds = new Set(
     records
-      .filter((record) => record[subject.toLowerCase()] != null)
+      .filter((record) => isEnteredMark(record[subject.toLowerCase()]))
       .map((record) => String(record.student_id))
   );
 
@@ -121,7 +130,7 @@ function areAllStudentsComplete(
           (item) => String(item.student_id) === String(student.id)
         );
 
-        return record?.[subject.toLowerCase()] != null;
+        return isEnteredMark(record?.[subject.toLowerCase()]);
       })
     )
   );
@@ -589,7 +598,9 @@ export default function ProjectPageClient({
             record.subjects.some((subject) => Number(subject.marks) > 0)
           )
         : subjectRecords.some((record) =>
-            subjects.some((subject) => record[subject.toLowerCase()] != null)
+            subjects.some((subject) =>
+              isEnteredMark(record[subject.toLowerCase()])
+            )
           );
       const activeSubjectRecords =
         activeStage === "class_text"
@@ -627,7 +638,7 @@ export default function ProjectPageClient({
                   (item) => String(item.student_id) === String(student.id)
                 );
 
-                return record?.[subject.toLowerCase()] != null;
+                return isEnteredMark(record?.[subject.toLowerCase()]);
               });
             });
         const completedSubjectNames = completed.map((subject) =>
@@ -834,7 +845,7 @@ export default function ProjectPageClient({
 
         const completedIds = new Set(
           activeSubjectRecords
-            .filter((record) => record[subject] != null)
+            .filter((record) => isEnteredMark(record[subject]))
             .map((record) => String(record.student_id))
         );
 
@@ -1841,6 +1852,7 @@ export default function ProjectPageClient({
 
                   <input
                     type="text"
+                    inputMode="decimal"
                     ref={marksInputRef}
                     value={marks}
                     onChange={(e) => {

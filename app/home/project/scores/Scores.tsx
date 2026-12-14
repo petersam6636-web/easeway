@@ -81,6 +81,15 @@ function evaluateMarksExpression(value: string): number | null {
     }
 }
 
+function isEnteredMark(value: unknown) {
+    return (
+        value !== null &&
+        value !== undefined &&
+        String(value).trim() !== "" &&
+        Number.isFinite(Number(value))
+    )
+}
+
 function getErrorMessage(error: unknown) {
     if (typeof error === "object" && error !== null && "message" in error) {
         const databaseError = error as {
@@ -248,7 +257,7 @@ export default function SubjectScores() {
                             String(item.student_id) === String(student.id)
                     )
 
-                    return record?.[subjectColumn] != null
+                    return isEnteredMark(record?.[subjectColumn])
                 })
             })
         )
@@ -309,7 +318,7 @@ export default function SubjectScores() {
                             String(item.student_id) === String(student.id)
                     )
 
-                    return record?.[subjectColumn] != null
+                    return isEnteredMark(record?.[subjectColumn])
                 })
             )
         })
@@ -373,6 +382,40 @@ export default function SubjectScores() {
                 )
             }
 
+            const { data, error } = await supabase
+                .from(table)
+                .select("*")
+
+            if (error) {
+                throw error
+            }
+
+            const records = (data ?? []) as unknown as SubjectStudentRecord[]
+            const currentSubject = String(
+                validSubjectSteps[currentPosition] ?? ""
+            ).trim().toLowerCase()
+            const studentsMissingCurrentSubject = originalStudents.filter(
+                (student) => {
+                    const record = records.find(
+                        (item) =>
+                            String(item.student_id) === String(student.id)
+                    )
+
+                    return !isEnteredMark(record?.[currentSubject])
+                }
+            )
+
+            if (studentsMissingCurrentSubject.length > 0) {
+                setAllStudents(studentsMissingCurrentSubject)
+                setPositionCounter(currentPosition)
+                setFeedback({
+                    type: "error",
+                    message:
+                        "Some student marks are still missing for this subject. Enter them before continuing."
+                })
+                return false
+            }
+
             const nextPosition = currentPosition + 1
 
             // All real subjects have been completed.
@@ -380,6 +423,64 @@ export default function SubjectScores() {
                 if (includeClassText && scoreStage === "class_text") {
                     await transitionToExamination()
                     return finishedRef.current
+                }
+
+                if (!areAllStudentsComplete(records)) {
+                    const firstIncompletePosition =
+                        validSubjectSteps.findIndex((subject) =>
+                            originalStudents.some((student) => {
+                                const record = records.find(
+                                    (item) =>
+                                        String(item.student_id) ===
+                                        String(student.id)
+                                )
+
+                                return !isEnteredMark(
+                                    record?.[String(subject).trim().toLowerCase()]
+                                )
+                            })
+                        )
+
+                    if (firstIncompletePosition >= 0) {
+                        const firstIncompleteSubject = String(
+                            validSubjectSteps[firstIncompletePosition]
+                        ).trim().toLowerCase()
+                        const remainingStudents = originalStudents.filter(
+                            (student) => {
+                                const record = records.find(
+                                    (item) =>
+                                        String(item.student_id) ===
+                                        String(student.id)
+                                )
+
+                                return !isEnteredMark(
+                                    record?.[firstIncompleteSubject]
+                                )
+                            }
+                        )
+                        const { error: progressError } = await supabase
+                            .from("projects")
+                            .update({ index: firstIncompletePosition })
+                            .eq("id", projectId)
+
+                        if (progressError) throw progressError
+
+                        setPositionCounter(firstIncompletePosition)
+                        setAllStudents(remainingStudents)
+                        setFeedback({
+                            type: "error",
+                            message:
+                                "Some student marks are still missing. Complete every subject before opening reports."
+                        })
+                        return false
+                    }
+
+                    setFeedback({
+                        type: "error",
+                        message:
+                            "Add student records and enter their marks before opening reports."
+                    })
+                    return false
                 }
 
                 const { error } = await supabase
@@ -413,23 +514,15 @@ export default function SubjectScores() {
                 )
             }
 
-            // Fetch records from the method-selected subject table only.
-            const { data, error } = await supabase
-                .from(table)
-                .select("*")
-
-            if (error) {
-                throw error
-            }
-
-            const records = (data ?? []) as unknown as SubjectStudentRecord[]
-
-            const savedStudentIds = new Set(
-                records.map((record) => String(record.student_id))
-            )
-
             const nextStudents = originalStudents.filter(
-                (student) => savedStudentIds.has(String(student.id))
+                (student) => {
+                    const record = records.find(
+                        (item) =>
+                            String(item.student_id) === String(student.id)
+                    )
+
+                    return !isEnteredMark(record?.[nextSubject.toLowerCase()])
+                }
             )
 
             if (
@@ -493,6 +586,7 @@ export default function SubjectScores() {
         originalStudents,
         getSubjectTable,
         getClassTextTable,
+        areAllStudentsComplete,
         isMetadataSubject,
         setAllStudents,
         transitionToExamination,
@@ -670,7 +764,7 @@ export default function SubjectScores() {
                                         String(student.id)
                                 )
 
-                                return record?.[subjectColumn] != null
+                                return isEnteredMark(record?.[subjectColumn])
                             })
                         }
                     )
@@ -721,7 +815,7 @@ export default function SubjectScores() {
                                         String(student.id)
                                 )
 
-                                return record?.[subjectColumn] == null
+                                return !isEnteredMark(record?.[subjectColumn])
                             })
                         }
                     )
@@ -757,7 +851,7 @@ export default function SubjectScores() {
                                     String(student.id)
                             )
 
-                            return record?.[nextSubjectColumn] == null
+                            return !isEnteredMark(record?.[nextSubjectColumn])
                         }
                     )
 
@@ -777,124 +871,54 @@ export default function SubjectScores() {
                     return
                 }
 
-                const rawSavedIndex = Number(project?.index ?? 0)
+                if (cancelled) return
 
-                const savedIndex = Number.isFinite(rawSavedIndex)
-                    ? Math.max(0, Math.floor(rawSavedIndex))
-                    : 0
+                const nextPosition = validSubjectSteps.findIndex((subject) => {
+                    const subjectColumn = String(subject).trim().toLowerCase()
 
-                /*
-                 * CHECK THE ORIGINAL SUBJECT POSITION FIRST.
-                 *
-                 * This is where your requested created_at condition belongs.
-                 * Checking currentSubject before fetching the saved index
-                 * would only check the initial subject at position zero.
-                 */
+                    return originalStudents.some((student) => {
+                        const record = activeRecords.find(
+                            (item) =>
+                                String(item.student_id) === String(student.id)
+                        )
 
-                const savedSubject = subjectSteps[savedIndex]
+                        return !isEnteredMark(record?.[subjectColumn])
+                    })
+                })
 
-                if (
-                    savedSubject &&
-                    isMetadataSubject(savedSubject)
-                ) {
+                if (nextPosition < 0 && originalStudents.length > 0) {
                     finishedRef.current = true
                     redirecting = true
                     router.replace(getFinalReportUrl(projectId))
                     return
                 }
 
-                /*
-                 * Convert the saved original position into a position
-                 * that counts actual subjects only.
-                 */
-                const restoredPosition = subjectSteps
-                    .slice(0, savedIndex)
-                    .filter((subject) => !isMetadataSubject(subject))
-                    .length
-
-                // Position has reached or passed the real subject count.
-                if (
-                    restoredPosition >= validSubjectSteps.length ||
-                    savedIndex >= subjectSteps.length
-                ) {
-                    finishedRef.current = true
-                    redirecting = true
-                    router.replace(getFinalReportUrl(projectId))
-                    return
-                }
-
-                const restoredSubject = String(
-                    validSubjectSteps[restoredPosition] ?? ""
+                const nextSubject = String(
+                    validSubjectSteps[Math.max(nextPosition, 0)] ?? ""
                 ).trim()
+                const nextSubjectColumn = nextSubject.toLowerCase()
+                const remainingStudents = originalStudents.filter((student) => {
+                    const record = activeRecords.find(
+                        (item) =>
+                            String(item.student_id) === String(student.id)
+                    )
 
-                /*
-                 * Your requested condition, applied to the restored subject.
-                 * The case-insensitive metadata helper also handles
-                 * created_at, Created_at, CREATE_AT, and similar variants.
-                 */
-                if (
-                    restoredSubject.toLowerCase() === "created_at" ||
-                    restoredSubject.toLowerCase() === "create_at"
-                ) {
-                    finishedRef.current = true
-                    redirecting = true
-                    router.replace(getFinalReportUrl(projectId))
-                    return
+                    return !isEnteredMark(record?.[nextSubjectColumn])
+                })
+                const savedIndex = Number(project?.index ?? 0)
+                const restoredPosition = Math.max(nextPosition, 0)
+
+                if (savedIndex !== restoredPosition) {
+                    const { error: progressError } = await supabase
+                        .from("projects")
+                        .update({ index: restoredPosition })
+                        .eq("id", projectId)
+
+                    if (progressError) throw progressError
                 }
-
-                if (
-                    !restoredSubject ||
-                    isMetadataSubject(restoredSubject)
-                ) {
-                    finishedRef.current = true
-                    redirecting = true
-                    router.replace(getFinalReportUrl(projectId))
-                    return
-                }
-
-                // Fetch subject records from the selected table.
-                if (cancelled) return
-
-                const records = activeRecords
-
-                // Find students who already have marks for this subject.
-                const completedStudentIds = new Set(
-                    records
-                        .filter((record) => {
-                            return record[restoredSubject.toLowerCase()] != null
-                        })
-                        .map((record) => String(record.student_id))
-                )
-
-                // Keep only students who still need marks.
-                const remainingStudents = originalStudents.filter(
-                    (student) =>
-                        !completedStudentIds.has(String(student.id))
-                )
-
-                if (cancelled) return
 
                 setPositionCounter(restoredPosition)
                 setAllStudents(remainingStudents)
-
-                /*
-                 * IMPORTANT:
-                 *
-                 * If some students still need marks, stay on this subject.
-                 *
-                 * If no students remain, this subject was already completed.
-                 * Automatically move to the next subject or final page.
-                 */
-                if (remainingStudents.length === 0) {
-                    const reachedFinal = await moveToNextSubject(
-                        restoredPosition
-                    )
-
-                    if (reachedFinal) {
-                        redirecting = true
-                        return
-                    }
-                }
 
             } catch (error) {
                 console.error("RESTORE PROJECT PROGRESS ERROR:", error)
@@ -958,7 +982,7 @@ export default function SubjectScores() {
         const subjectColumn = subject.trim().toLowerCase()
         const completedStudentIds = new Set(
             savedSubjectRecords
-                .filter((record) => record[subjectColumn] != null)
+                .filter((record) => isEnteredMark(record[subjectColumn]))
                 .map((record) => String(record.student_id))
         )
         const remainingStudents = originalStudents.filter(
@@ -1324,6 +1348,23 @@ export default function SubjectScores() {
                             return
                         }
 
+                        const { data: finalRecords, error: finalRecordsError } =
+                            await supabase
+                                .from(table)
+                                .select("*")
+
+                        if (finalRecordsError) throw finalRecordsError
+
+                        if (
+                            !areAllStudentsComplete(
+                                (finalRecords ?? []) as unknown as SubjectStudentRecord[]
+                            )
+                        ) {
+                            throw new Error(
+                                "Some student marks are still missing. Complete every subject before opening reports."
+                            )
+                        }
+
                         const { error: completeError } = await supabase
                             .from("projects")
                             .update({ index: validSubjectSteps.length })
@@ -1468,7 +1509,7 @@ export default function SubjectScores() {
                                     .toLowerCase()
                                 const completedStudentIds = new Set(
                                     savedSubjectRecords
-                                        .filter((record) => record[subjectColumn] != null)
+                                        .filter((record) => isEnteredMark(record[subjectColumn]))
                                         .map((record) => String(record.student_id))
                                 )
                                 const studentsRemaining = originalStudents.filter(
@@ -1735,6 +1776,7 @@ export default function SubjectScores() {
 
                                     <input
                                         type="text"
+                                        inputMode="decimal"
                                         ref={marksInputRef}
                                         value={marks}
                                         onChange={(e) => {

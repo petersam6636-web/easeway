@@ -360,74 +360,109 @@ async function fetchReportProject(projectId: string) {
         }
     }
 
+    const reportStudents = students.map((student) => ({
+        ...student,
+        [`${prefix}_student_data`]:
+            studentData.find(
+                (record) => String(record.student_id) === String(student.id)
+            ) ?? null,
+        [`${prefix}_subjects`]: subjects.filter(
+            (record) => String(record.student_id) === String(student.id)
+        ),
+        ...(method === "PRIMARY"
+            ? {
+                  primary_classText: classText.filter(
+                      (record) =>
+                          String(record.student_id) === String(student.id)
+                  ),
+              }
+            : {
+                  jhs_classText: classText.filter(
+                      (record) =>
+                          String(record.student_id) === String(student.id)
+                  ),
+              }),
+        ...(isCustomProject
+            ? (() => {
+                  const rpcStudent = customStudentData.find(
+                      (record) =>
+                          String(record.student_id) === String(student.id)
+                  );
+
+                  return {
+                      custom_subjects: customSubjects.map((subject) => {
+                          const normalizedName = normalizeSubjectKey(
+                              subject.subject_name
+                          );
+                          const savedRecord = customStudentSubjects.find(
+                              (record) =>
+                                  String(record.student_id) ===
+                                      String(student.id) &&
+                                  normalizeSubjectKey(record.subject_name) ===
+                                      normalizedName
+                          );
+                          const rpcSubject = rpcStudent?.subjects.find(
+                              (item) =>
+                                  normalizeSubjectKey(item.subject_name) ===
+                                  normalizedName
+                          );
+
+                          return {
+                              subject_name: subject.subject_name,
+                              marks:
+                                  savedRecord?.marks ??
+                                  rpcSubject?.marks ??
+                                  null,
+                              class_text: savedRecord?.class_text ?? null,
+                          };
+                      }),
+                  };
+              })()
+            : {}),
+    }));
+
+    if (!isCustomProject) {
+        const subjectsForReport = getProjectSubjects(method);
+        const missingMarks: string[] = [];
+
+        reportStudents.forEach((student) => {
+            subjectsForReport.forEach((subject) => {
+                const { examMark, classMark } = getStudentSubjectScores(
+                    student,
+                    method,
+                    subject.key
+                );
+
+                if (examMark === null) {
+                    missingMarks.push(
+                        `${getStudentName(student)} — ${subject.name} examination`
+                    );
+                }
+
+                if (project.class_text === true && classMark === null) {
+                    missingMarks.push(
+                        `${getStudentName(student)} — ${subject.name} Class Score`
+                    );
+                }
+            });
+        });
+
+        if (missingMarks.length > 0) {
+            const examples = missingMarks.slice(0, 5).join("; ");
+            const remainingCount = missingMarks.length - 5;
+
+            throw new Error(
+                `Reports are unavailable until every student has all required scores. Missing ${missingMarks.length} mark${missingMarks.length === 1 ? "" : "s"}: ${examples}${remainingCount > 0 ? `; and ${remainingCount} more` : ""}.`
+            );
+        }
+    }
+
     return {
         ...project,
         school_data: schoolRows?.[0] ?? null,
         custom_subjects: customSubjects,
         class_text: project.class_text === true,
-        students: students.map((student) => ({
-            ...student,
-            [`${prefix}_student_data`]:
-                studentData.find(
-                    (record) => String(record.student_id) === String(student.id)
-                ) ?? null,
-            [`${prefix}_subjects`]: subjects.filter(
-                (record) => String(record.student_id) === String(student.id)
-            ),
-            ...(method === "PRIMARY"
-                ? {
-                      primary_classText: classText.filter(
-                          (record) =>
-                              String(record.student_id) === String(student.id)
-                      ),
-                  }
-                : {
-                      jhs_classText: classText.filter(
-                          (record) =>
-                              String(record.student_id) === String(student.id)
-                      ),
-                  }),
-            ...(isCustomProject
-                ? (() => {
-                      const rpcStudent = customStudentData.find(
-                          (record) =>
-                              String(record.student_id) === String(student.id)
-                      );
-
-                      return {
-                          custom_subjects: customSubjects.map((subject) => {
-                              const normalizedName = normalizeSubjectKey(
-                                  subject.subject_name
-                              );
-                              const savedRecord =
-                                  customStudentSubjects.find(
-                                      (record) =>
-                                          String(record.student_id) ===
-                                              String(student.id) &&
-                                          normalizeSubjectKey(
-                                              record.subject_name
-                                          ) === normalizedName
-                                  );
-                              const rpcSubject = rpcStudent?.subjects.find(
-                                  (item) =>
-                                      normalizeSubjectKey(item.subject_name) ===
-                                      normalizedName
-                              );
-
-                              return {
-                                  subject_name: subject.subject_name,
-                                  marks:
-                                      savedRecord?.marks ??
-                                      rpcSubject?.marks ??
-                                      null,
-                                  class_text:
-                                      savedRecord?.class_text ?? null,
-                              };
-                          }),
-                      };
-                  })()
-                : {}),
-        })),
+        students: reportStudents,
     };
 }
 
@@ -1773,6 +1808,7 @@ export default function FetchStudentsSubject() {
     const [selectedProject, setSelectedProject] = useState<any>(null);
     const [projectResolved, setProjectResolved] = useState(false);
     const [projectLoadError, setProjectLoadError] = useState("");
+    const [scoreEntryHref, setScoreEntryHref] = useState("");
     const [busyKey, setBusyKey] = useState("");
     const [printJob, setPrintJob] = useState<any>(null);
     const [popupError, setPopupError] = useState("");
@@ -1800,12 +1836,18 @@ export default function FetchStudentsSubject() {
         if (!selectedProjectId) {
             setSelectedProject(null);
             setExpandedProjectId(null);
+            setScoreEntryHref("");
             setProjectResolved(true);
 
             return () => {
                 active = false;
             };
         }
+
+        setScoreEntryHref(
+            `/home/project/${encodeURIComponent(String(selectedProjectId))}`
+        );
+        setProjectLoadError("");
 
         const loadProject = async () => {
             try {
@@ -2085,26 +2127,38 @@ export default function FetchStudentsSubject() {
                 </div>
 
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                    We&apos;re Preparing Your Report Card
+                    {projectLoadError
+                        ? "Reports Could Not Be Prepared"
+                        : "We're Preparing Your Report Card"}
                 </h1>
 
                 <p className="mt-3 max-w-md text-sm leading-7 text-slate-500 sm:text-base">
-                    Go to the homepage and select the project you just
-                    created.
+                    {projectLoadError ||
+                        "Go to the homepage and select the project you just created."}
                 </p>
 
                 <Link
-                    href="/home"
+                    href={projectLoadError && scoreEntryHref
+                        ? scoreEntryHref
+                        : "/home"}
                     className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-blue-600/30"
                 >
-                    <Home size={18} />
-                    Return to Homepage
+                    {projectLoadError ? (
+                        <BookOpen size={18} />
+                    ) : (
+                        <Home size={18} />
+                    )}
+                    {projectLoadError
+                        ? "Return to Score Entry"
+                        : "Return to Homepage"}
                     <ArrowRight size={17} />
                 </Link>
 
-                <p className="mt-4 text-xs text-slate-400">
-                    Thank you for your patience.
-                </p>
+                {!projectLoadError && (
+                    <p className="mt-4 text-xs text-slate-400">
+                        Thank you for your patience.
+                    </p>
+                )}
             </main>
         );
     }
