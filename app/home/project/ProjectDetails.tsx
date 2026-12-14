@@ -471,7 +471,7 @@ export default function ProjectDetails({
               onChange={(event) =>
                 handleChange("description", event.target.value)
               }
-              placeholder="e.g. Class 4A"
+              placeholder="e.g. Class 6, JHS 2 or JHS 3"
               className="w-full h-11 rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
             />
 

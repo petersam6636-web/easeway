@@ -347,6 +347,9 @@ const ProjectCard = memo(function ProjectCard({
                   {project.header || "Untitled Project"}
                 </h3>
 
+                <p className="mt-1 truncate text-xs font-medium text-gray-500">
+                  {school?.school_name || "School not specified"}
+                </p>
               </div>
 
             </div>
