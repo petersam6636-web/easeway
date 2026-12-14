@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
@@ -41,8 +42,27 @@ export default function SchoolDatas() {
   const [isCheckingCustomAccess, setIsCheckingCustomAccess] =
     useState(false);
   const [customNotice, setCustomNotice] = useState("");
+  const isCustomNoticeOpen = customNotice.length > 0;
 
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isCustomNoticeOpen) return;
+
+    const bodyOverflow = document.body.style.overflow;
+    const documentOverflow = document.documentElement.style.overflow;
+    const bodyOverscrollBehavior = document.body.style.overscrollBehavior;
+
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
+
+    return () => {
+      document.body.style.overflow = bodyOverflow;
+      document.documentElement.style.overflow = documentOverflow;
+      document.body.style.overscrollBehavior = bodyOverscrollBehavior;
+    };
+  }, [isCustomNoticeOpen]);
 
   const jhsSubjects = [
     "English",
@@ -405,46 +425,49 @@ export default function SchoolDatas() {
         </div>
       )}
 
-      {customNotice && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setCustomNotice("");
-          }}
-        >
-          <section
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="custom-feature-notice-title"
-            aria-describedby="custom-feature-notice-description"
-            className="w-full max-w-sm rounded-2xl border border-yellow-100 bg-white p-6 text-center shadow-2xl"
+      {customNotice &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] grid h-[100dvh] w-screen place-items-center overflow-hidden overscroll-none bg-slate-950/60 p-4 backdrop-blur-sm"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setCustomNotice("");
+            }}
           >
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-yellow-50 text-amber-700">
-              <AlertCircle size={24} />
-            </div>
-            <h2
-              id="custom-feature-notice-title"
-              className="mt-4 text-lg font-bold text-slate-900"
+            <section
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="custom-feature-notice-title"
+              aria-describedby="custom-feature-notice-description"
+              className="w-full max-w-sm rounded-2xl border border-yellow-100 bg-white p-6 text-center shadow-2xl"
             >
-              Custom subjects
-            </h2>
-            <p
-              id="custom-feature-notice-description"
-              className="mt-2 text-sm leading-6 text-slate-600"
-            >
-              {customNotice}
-            </p>
-            <button
-              type="button"
-              onClick={() => setCustomNotice("")}
-              className="mt-5 min-h-11 w-full rounded-xl bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
-            >
-              Got it
-            </button>
-          </section>
-        </div>
-      )}
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-yellow-50 text-amber-700">
+                <AlertCircle size={24} />
+              </div>
+              <h2
+                id="custom-feature-notice-title"
+                className="mt-4 text-lg font-bold text-slate-900"
+              >
+                Custom subjects
+              </h2>
+              <p
+                id="custom-feature-notice-description"
+                className="mt-2 text-sm leading-6 text-slate-600"
+              >
+                {customNotice}
+              </p>
+              <button
+                type="button"
+                onClick={() => setCustomNotice("")}
+                className="mt-5 min-h-11 w-full rounded-xl bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
+              >
+                Got it
+              </button>
+            </section>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }
