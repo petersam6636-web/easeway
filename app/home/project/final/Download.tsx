@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import { getCompetitionRank } from "@/utils/ranking";
 import {
-    getCustomStudentSubjects,
+    getCustomStudentSubjectRecords,
     getProjectSubjects as fetchProjectSubjects,
 } from "@/lib/projectSubjects";
 
@@ -276,7 +276,7 @@ async function fetchReportProject(projectId: string) {
     let classText: ReportDataRecord[] = [];
     let customSubjects: ReportDataRecord[] = [];
     let customStudentSubjects: Awaited<
-        ReturnType<typeof getCustomStudentSubjects>
+        ReturnType<typeof getCustomStudentSubjectRecords>
     > = [];
 
     if (isCustomProject) {
@@ -288,7 +288,7 @@ async function fetchReportProject(projectId: string) {
 
         const [projectSubjectRows, studentSubjectRows] = await Promise.all([
             fetchProjectSubjects(numericProjectId),
-            getCustomStudentSubjects(numericProjectId),
+            getCustomStudentSubjectRecords(numericProjectId),
         ]);
         customSubjects = projectSubjectRows;
         customStudentSubjects = studentSubjectRows;
@@ -334,7 +334,7 @@ async function fetchReportProject(projectId: string) {
         ...project,
         school_data: schoolRows?.[0] ?? null,
         custom_subjects: customSubjects,
-        class_text: isCustomProject ? false : project.class_text,
+        class_text: project.class_text === true,
         students: students.map((student) => ({
             ...student,
             [`${prefix}_student_data`]:
@@ -360,11 +360,11 @@ async function fetchReportProject(projectId: string) {
             ...(isCustomProject
                 ? {
                       custom_subjects:
-                          customStudentSubjects.find(
+                          customStudentSubjects.filter(
                               (record) =>
                                   String(record.student_id) ===
                                   String(student.id)
-                          )?.subjects ?? [],
+                          ),
                   }
                 : {}),
         })),
@@ -586,7 +586,15 @@ function getStudentSubjectMark(
               )
             : null;
 
-        return subject ? extractNumericMark(subject.marks) : null;
+        if (!subject) return null;
+
+        const examMark = extractNumericMark(subject.marks);
+        if (!includeClassText) return examMark;
+
+        const classMark = extractNumericMark(subject.class_text);
+        return examMark === null && classMark === null
+            ? null
+            : (examMark ?? 0) + (classMark ?? 0);
     }
 
     const examMark = getSubjectMark(

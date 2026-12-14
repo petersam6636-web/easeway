@@ -31,11 +31,12 @@ function normalizeName(value: unknown) {
 }
 
 function getMethod(project: DataRecord) {
-    return String(
+    const method = String(
         project.method ?? project.project_method ?? "JHS"
-    ).toUpperCase().includes("PRIMARY")
-        ? "PRIMARY"
-        : "JHS";
+    ).trim().toUpperCase();
+
+    if (method === "CUSTOM") return "CUSTOM";
+    return method.includes("PRIMARY") ? "PRIMARY" : "JHS";
 }
 
 export default function FindPage({ projectId }: FindPageProps) {
@@ -114,6 +115,34 @@ const {searching, setSearching} = useApp()
                     method === "PRIMARY"
                         ? "primary_classText"
                         : "jhs_classText";
+                let customSubjects: DataRecord[] = [];
+                let customStudentSubjectRecords: DataRecord[] = [];
+
+                if (method === "CUSTOM") {
+                    const [
+                        { data: projectSubjectData, error: projectSubjectError },
+                        { data: customMarkData, error: customMarkError },
+                    ] = await Promise.all([
+                        db
+                            .from("project_subjects")
+                            .select("id, subject_name, marks")
+                            .eq("project_id", projectId)
+                            .order("id", { ascending: true }),
+                        db
+                            .from("custom_student_subject")
+                            .select(
+                                "id, project_id, project_subjects_id, student_id, student_name, subject_name, marks, class_text, created_at"
+                            )
+                            .eq("project_id", projectId)
+                            .order("id", { ascending: true }),
+                    ]);
+
+                    if (projectSubjectError) throw projectSubjectError;
+                    if (customMarkError) throw customMarkError;
+
+                    customSubjects = projectSubjectData ?? [];
+                    customStudentSubjectRecords = customMarkData ?? [];
+                }
 
                 // Fetch project students.
                 const {
@@ -138,27 +167,30 @@ const {searching, setSearching} = useApp()
                     );
 
                 if (studentIds.length > 0) {
-                    const [
-                        { data: infoData, error: infoError },
-                        { data: subjectsData, error: subjectsError },
-                    ] = await Promise.all([
-                        db
-                            .from(studentDataTable)
-                            .select("*")
-                            .in("student_id", studentIds),
-
-                        db
-                            .from(subjectTable)
-                            .select("*")
-                            .in("student_id", studentIds),
-                    ]);
+                    const { data: infoData, error: infoError } = await db
+                        .from(studentDataTable)
+                        .select("*")
+                        .in("student_id", studentIds);
 
                     if (infoError) throw infoError;
-                    if (subjectsError) throw subjectsError;
+
+                    let subjectsData: DataRecord[] = [];
+                    if (method !== "CUSTOM") {
+                        const { data, error: subjectsError } = await db
+                            .from(subjectTable)
+                            .select("*")
+                            .in("student_id", studentIds);
+
+                        if (subjectsError) throw subjectsError;
+                        subjectsData = data ?? [];
+                    }
 
                     let classTextData: DataRecord[] = [];
 
-                    if (projectData.class_text === true) {
+                    if (
+                        method !== "CUSTOM" &&
+                        projectData.class_text === true
+                    ) {
                         const {
                             data,
                             error: classTextError,
@@ -181,16 +213,30 @@ const {searching, setSearching} = useApp()
                             ) ?? {};
 
                         const studentSubjects =
-                            (subjectsData ?? []).filter(
-                                (item: DataRecord) =>
-                                    String(item.student_id) ===
-                                    String(student.id)
-                            );
+                            method === "CUSTOM"
+                                ? customStudentSubjectRecords.filter(
+                                      (item) =>
+                                          String(item.student_id) ===
+                                          String(student.id)
+                                  )
+                                : subjectsData.filter(
+                                      (item) =>
+                                          String(item.student_id) ===
+                                          String(student.id)
+                                  );
                         const studentClassText = classTextData.filter(
                             (item: DataRecord) =>
                                 String(item.student_id) ===
                                 String(student.id)
                         );
+
+                        if (method === "CUSTOM") {
+                            return {
+                                ...student,
+                                jhs_student_data: studentInfo,
+                                custom_subjects: studentSubjects,
+                            };
+                        }
 
                         return method === "PRIMARY"
                             ? {
@@ -211,6 +257,7 @@ const {searching, setSearching} = useApp()
                 const completeProject = {
                     ...projectData,
                     method,
+                    custom_subjects: customSubjects,
                     school_data: schoolData ?? {},
                     students: enrichedStudents,
                 };
@@ -418,9 +465,11 @@ const {searching, setSearching} = useApp()
                                     Academic level
                                 </p>
                                 <p className="mt-0.5 text-sm font-bold text-slate-800">
-                                    {method === "PRIMARY"
-                                        ? "Primary School"
-                                        : "Junior High School"}
+                                    {method === "CUSTOM"
+                                        ? "Custom Project"
+                                        : method === "PRIMARY"
+                                          ? "Primary School"
+                                          : "Junior High School"}
                                 </p>
                             </div>
 
@@ -541,11 +590,4 @@ const {searching, setSearching} = useApp()
                                 className="mt-5 w-full cursor-pointer rounded-xl bg-blue-950 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800"
                             >
                                 Try Again
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-        </main>
-    );
-}
+                            </button>

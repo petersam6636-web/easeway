@@ -12,6 +12,17 @@ export interface ProjectSubjectDefinition extends ProjectSubject {
 export interface CustomStudentSubject {
   subject_name: string;
   marks: number;
+  class_text?: string;
+}
+
+export interface CustomStudentSubjectRecord extends CustomStudentSubject {
+  id: number;
+  project_id: number;
+  project_subjects_id: number;
+  student_id: number;
+  student_name: string;
+  class_text: string;
+  created_at: string;
 }
 
 export interface CustomStudentSubjects {
@@ -69,12 +80,31 @@ export async function getCustomStudentSubjects(
   return (data ?? []) as GetCustomStudentSubjectsResponse;
 }
 
+export async function getCustomStudentSubjectRecords(
+  projectId: number
+): Promise<CustomStudentSubjectRecord[]> {
+  const { data, error } = await supabase
+    .from("custom_student_subject")
+    .select(
+      "id, project_id, project_subjects_id, student_id, student_name, subject_name, marks, class_text, created_at"
+    )
+    .eq("project_id", projectId)
+    .order("id", { ascending: true });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return (data ?? []) as CustomStudentSubjectRecord[];
+}
+
 export async function saveCustomStudentSubjectMark(
   projectId: number,
   studentId: number,
   studentName: string,
   projectSubjectId: number,
   subjectName: string,
+  stage: "class_text" | "examination",
   marks: number
 ): Promise<void> {
   const { data: existingRecord, error: findError } = await supabase
@@ -90,10 +120,15 @@ export async function saveCustomStudentSubjectMark(
   }
 
   if (existingRecord) {
+    const markUpdate =
+      stage === "class_text"
+        ? { class_text: String(marks) }
+        : { marks };
+
     const { error: updateError } = await supabase
       .from("custom_student_subject")
       .update({
-        marks,
+        ...markUpdate,
         student_name: studentName,
         subject_name: subjectName,
       })
@@ -114,7 +149,8 @@ export async function saveCustomStudentSubjectMark(
       student_id: studentId,
       student_name: studentName,
       subject_name: subjectName,
-      marks,
+      marks: stage === "class_text" ? 0 : marks,
+      class_text: stage === "class_text" ? String(marks) : "0",
     });
 
   if (insertError) {

@@ -31,6 +31,8 @@ type SubjectResult = {
     remark: string;
 };
 
+type ReportMethod = "JHS" | "PRIMARY" | "CUSTOM";
+
 const SUBJECTS: Record<"JHS" | "PRIMARY", string[]> = {
     JHS: [
         "English",
@@ -146,14 +148,29 @@ function getNewRemark(mark: number | null) {
     return "Emerging";
 }
 
-function getMethod(project: DataRecord): "JHS" | "PRIMARY" {
-    return String(
+function getMethod(project: DataRecord): ReportMethod {
+    const method = String(
         project.method ?? project.project_method ?? "JHS"
     )
         .toUpperCase()
-        .includes("PRIMARY")
-        ? "PRIMARY"
-        : "JHS";
+        .trim();
+
+    if (method === "CUSTOM") return "CUSTOM";
+    return method.includes("PRIMARY") ? "PRIMARY" : "JHS";
+}
+
+function getProjectSubjectNames(project: DataRecord, method: ReportMethod) {
+    if (method === "CUSTOM") {
+        return Array.isArray(project.custom_subjects)
+            ? project.custom_subjects
+                  .map((subject: DataRecord) =>
+                      String(subject.subject_name ?? "").trim()
+                  )
+                  .filter(Boolean)
+            : [];
+    }
+
+    return SUBJECTS[method];
 }
 
 function getSubjectName(record: DataRecord) {
@@ -185,10 +202,37 @@ function getScore(record: DataRecord): number | null {
 }
 function getSubjectMark(
     student: DataRecord,
-    method: "JHS" | "PRIMARY",
+    method: ReportMethod,
     subject: string,
     includeClassText = false
 ): number | null {
+    if (method === "CUSTOM") {
+        const customSubject = Array.isArray(student.custom_subjects)
+            ? student.custom_subjects.find(
+                  (record: DataRecord) =>
+                      normalize(getSubjectName(record)) === normalize(subject)
+              )
+            : null;
+
+        if (!customSubject) return null;
+
+        const examMark = getScore(customSubject);
+        if (!includeClassText) return examMark;
+
+        const classMark = Number(customSubject.class_text);
+        const validClassMark =
+            customSubject.class_text !== null &&
+            customSubject.class_text !== undefined &&
+            customSubject.class_text !== "" &&
+            Number.isFinite(classMark)
+                ? classMark
+                : null;
+
+        return examMark === null && validClassMark === null
+            ? null
+            : (examMark ?? 0) + (validClassMark ?? 0);
+    }
+
     const relationKey =
         method === "PRIMARY"
             ? "primary_subjects"
@@ -283,7 +327,7 @@ function getSubjectMark(
 
 function getStudentInfo(
     student: DataRecord,
-    method: "JHS" | "PRIMARY"
+    method: ReportMethod
 ): DataRecord {
     const value =
         method === "PRIMARY"
@@ -311,7 +355,7 @@ function getStudentName(student: DataRecord) {
 function getSubjectPosition(
     student: DataRecord,
     students: DataRecord[],
-    method: "JHS" | "PRIMARY",
+    method: ReportMethod,
     subject: string,
     includeClassText = false
 ): number | null {
@@ -333,7 +377,7 @@ function getSubjectPosition(
 
 function getStudentTotal(
     student: DataRecord,
-    method: "JHS" | "PRIMARY",
+    method: ReportMethod,
     subjects: string[],
     includeClassText = false
 ) {
@@ -479,7 +523,7 @@ export default function CardClient({
         const method = getMethod(project);
         const includeClassText = project.class_text === true;
 
-        const subjects = SUBJECTS[method];
+        const subjects = getProjectSubjectNames(project, method);
 
         const students: DataRecord[] = Array.isArray(
             project.students
@@ -969,9 +1013,11 @@ export default function CardClient({
                                 </div>
 
                                 <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-slate-700">
-                                    {method === "PRIMARY"
-                                        ? "Primary School"
-                                        : "Junior High School"}
+                                    {method === "CUSTOM"
+                                        ? "Custom Project"
+                                        : method === "PRIMARY"
+                                          ? "Primary School"
+                                          : "Junior High School"}
                                 </p>
                             </div>
 
