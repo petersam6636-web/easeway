@@ -644,6 +644,27 @@ export default function ProjectPageClient({
         }
 
         setCompletedSubjects(completed);
+        const indexedManualSubject =
+          savedIndex > 0 ? subjects[savedIndex - 1] : null;
+        const storedSubjectName = readManualSubject(
+          activeProjectId,
+          activeStage
+        );
+        const storedManualSubject = storedSubjectName
+          ? subjects.find(
+              (subject) =>
+                subject.toLowerCase() === storedSubjectName.toLowerCase()
+            )
+          : null;
+        const completedSubjectSet = new Set(completedSubjectNames);
+        const savedManualSubject = [
+          storedManualSubject,
+          indexedManualSubject,
+        ].find(
+          (subject) =>
+            subject &&
+            !completedSubjectSet.has(subject.toLowerCase())
+        ) ?? null;
 
         if (
           projectStudents.length > 0 &&
@@ -672,33 +693,36 @@ export default function ProjectPageClient({
         }
 
         if (isCustomMethod) {
-          setManualSelectedSubject(null);
-          setPositionCounter(0);
-          setAllStudents(projectStudents);
+          if (savedManualSubject) {
+            const subjectIndex = subjects.findIndex(
+              (subject) =>
+                subject.toLowerCase() ===
+                savedManualSubject.toLowerCase()
+            );
+
+            setManualSelectedSubject(savedManualSubject);
+            setPositionCounter(subjectIndex);
+            setAllStudents(
+              projectStudents.filter(
+                (student) =>
+                  !hasCustomSubjectStageMark(
+                    customStudentSubjectRecords,
+                    customStudentRecords,
+                    student.id,
+                    savedManualSubject,
+                    activeStage
+                  )
+              )
+            );
+          } else {
+            clearManualSubject(activeProjectId, activeStage);
+            setManualSelectedSubject(null);
+            setPositionCounter(0);
+            setAllStudents(projectStudents);
+          }
+
           return;
         }
-
-        const indexedManualSubject =
-          savedIndex > 0 ? subjects[savedIndex - 1] : null;
-        const storedSubjectName = readManualSubject(
-          activeProjectId,
-          activeStage
-        );
-        const storedManualSubject = storedSubjectName
-          ? subjects.find(
-              (subject) =>
-                subject.toLowerCase() === storedSubjectName.toLowerCase()
-            )
-          : null;
-        const completedSubjectSet = new Set(completedSubjectNames);
-        const savedManualSubject = [
-          storedManualSubject,
-          indexedManualSubject,
-        ].find(
-          (subject) =>
-            subject &&
-            !completedSubjectSet.has(subject.toLowerCase())
-        ) ?? null;
 
         if (
           savedManualSubject &&
@@ -1089,230 +1113,7 @@ export default function ProjectPageClient({
           scoreStage,
           numericMarks
         );
-
-        const [
-          refreshedStudentRecords,
-          refreshedStudentSubjectRecords,
-          refreshedDefinitions,
-        ] = await Promise.all([
-          getCustomStudentSubjects(numericProjectId),
-          getCustomStudentSubjectRecords(numericProjectId),
-          getProjectSubjectDefinitions(numericProjectId),
-        ]);
-        const refreshedNames = Array.from(
-          new Set(
-            [
-              ...refreshedDefinitions.map((subject) => subject.subject_name),
-              ...refreshedStudentRecords.flatMap((student) =>
-                student.subjects.map((subject) => subject.subject_name)
-              ),
-            ]
-              .map((subjectName) => subjectName.trim())
-              .filter(Boolean)
-          )
-        );
-
-        if (refreshedNames.length === 0) {
-          throw new Error("No custom subjects are configured for this project.");
-        }
-
-        setCustomStudentSubjects(refreshedStudentRecords);
-        setCustomStudentSubjectRecords(refreshedStudentSubjectRecords);
-        setProjectSubjects(refreshedNames);
-        setCustomSubjectDetails(
-          refreshedNames.map((subjectName) => {
-            const definition = refreshedDefinitions.find(
-              (subject) =>
-                subject.subject_name.trim().toLowerCase() ===
-                subjectName.toLowerCase()
-            );
-
-            if (!definition) {
-              throw new Error(
-                `The custom subject "${subjectName}" is missing from this project.`
-              );
-            }
-
-            return {
-              id: definition.id,
-              subject_name: subjectName,
-            };
-          })
-        );
-
-        const refreshedStudentsLeft = originalStudents.filter(
-          (student) =>
-            !hasCustomSubjectStageMark(
-              refreshedStudentSubjectRecords,
-              refreshedStudentRecords,
-              student.id,
-              currentSubject,
-              scoreStage
-            )
-        );
-
-        setStudentName("");
-        setMarks("");
-
-        if (isManualEntry) {
-          const nextCompletedSubjects = refreshedNames.filter(
-            (subject) =>
-              originalStudents.length > 0 &&
-              originalStudents.every((student) =>
-                hasCustomSubjectStageMark(
-                  refreshedStudentSubjectRecords,
-                  refreshedStudentRecords,
-                  student.id,
-                  subject,
-                  scoreStage
-                )
-              )
-          );
-          setCompletedSubjects(nextCompletedSubjects);
-          setAllStudents(refreshedStudentsLeft);
-
-          if (refreshedStudentsLeft.length === 0) {
-            setManualSelectedSubject(null);
-            setPositionCounter(0);
-            setAllStudents(originalStudents);
-
-            const allStageSubjectsComplete =
-              nextCompletedSubjects.length === refreshedNames.length;
-            if (
-              allStageSubjectsComplete &&
-              scoreStage === "class_text" &&
-              project.class_text === true
-            ) {
-              clearManualSubject(activeProjectId, "class_text");
-              await showExaminationTransition();
-              setScoreStage("examination");
-              setCompletedSubjects([]);
-              setFeedback({
-                type: "success",
-                message:
-                  "Class-text marks are complete. Choose a subject to enter examination marks.",
-              });
-              return;
-            }
-
-            if (allStageSubjectsComplete) {
-              const { error: completeError } = await supabase
-                .from("projects")
-                .update({ index: refreshedNames.length })
-                .eq("id", activeProjectId);
-
-              if (completeError) throw completeError;
-
-              router.replace(
-                `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
-              );
-              return;
-            }
-
-            setFeedback({
-              type: "success",
-              message:
-                allStageSubjectsComplete
-                  ? "All custom subjects are complete."
-                  : `${currentSubject} is complete. Choose another subject.`,
-            });
-          } else {
-            setFeedback({
-              type: "success",
-              message: `${matchedStudent.full_name}'s ${currentSubject} mark was saved.`,
-            });
-          }
-
-          return;
-        }
-
-        if (refreshedStudentsLeft.length > 0) {
-          setAllStudents(refreshedStudentsLeft);
-          setFeedback({
-            type: "success",
-            message: `${matchedStudent.full_name}'s ${currentSubject} mark was saved.`,
-          });
-          return;
-        }
-
-        const nextPosition = refreshedNames.findIndex(
-          (subject) =>
-            originalStudents.length > 0 &&
-            originalStudents.some(
-              (student) =>
-                !hasCustomSubjectStageMark(
-                  refreshedStudentSubjectRecords,
-                  refreshedStudentRecords,
-                  student.id,
-                  subject,
-                  scoreStage
-                )
-            )
-        );
-        const nextSubjectPosition =
-          nextPosition < 0 ? refreshedNames.length : nextPosition;
-
-        if (
-          nextSubjectPosition >= refreshedNames.length &&
-          scoreStage === "class_text" &&
-          project.class_text === true
-        ) {
-          clearManualSubject(activeProjectId, "class_text");
-          setScoreStage("examination");
-          setCompletedSubjects([]);
-          setPositionCounter(0);
-          setAllStudents(originalStudents);
-          const { error: progressError } = await supabase
-            .from("projects")
-            .update({ index: 0 })
-            .eq("id", activeProjectId);
-
-          if (progressError) throw progressError;
-
-          await showExaminationTransition();
-          setFeedback({
-            type: "success",
-            message:
-              "Class-text marks are complete. Examination entry is ready.",
-          });
-          return;
-        }
-
-        const { error: progressError } = await supabase
-          .from("projects")
-          .update({
-            index: nextSubjectPosition,
-          })
-          .eq("id", activeProjectId);
-
-        if (progressError) throw progressError;
-
-        if (nextSubjectPosition >= refreshedNames.length) {
-          setPositionCounter(nextSubjectPosition);
-          setAllStudents([]);
-          router.replace(
-            `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
-          );
-          return;
-        }
-
-        setPositionCounter(nextSubjectPosition);
-        setAllStudents(
-          originalStudents.filter(
-            (student) =>
-              !hasCustomSubjectStageMark(
-                refreshedStudentSubjectRecords,
-                refreshedStudentRecords,
-                student.id,
-                refreshedNames[nextSubjectPosition],
-                scoreStage
-              )
-          )
-        );
-        setFeedback({
-          type: "success",
-          message: `${currentSubject} is complete. Continue with ${refreshedNames[nextPosition]}.`,
-        });
+        saveSucceeded = true;
         return;
       }
 
@@ -1369,7 +1170,7 @@ export default function ProjectPageClient({
       // Do not reload if saving fails.
     } finally {
       setLoading(false);
-      if (saveSucceeded && !isCustomProject) {
+      if (saveSucceeded) {
         window.location.reload();
       }
     }

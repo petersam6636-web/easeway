@@ -81,10 +81,12 @@ function formatDate(date?: string | null) {
 const ProjectCard = memo(function ProjectCard({
   project,
   onDelete,
+  onResumeProject,
   onDownloadReport,
 }: {
   project: ProjectData;
   onDelete: (id: string | number) => Promise<void>;
+  onResumeProject: (id: string | number) => void;
   onDownloadReport: (id: string | number) => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -141,8 +143,13 @@ const ProjectCard = memo(function ProjectCard({
   const handleOpenProject = useCallback(() => {
     if (deleting) return;
 
+    if (isCustom) {
+      onResumeProject(project.id);
+      return;
+    }
+
     onDownloadReport(project.id);
-  }, [deleting, onDownloadReport, project.id]);
+  }, [deleting, isCustom, onDownloadReport, onResumeProject, project.id]);
 
   const handleCardKeyDown = (
     e: KeyboardEvent<HTMLDivElement>
@@ -195,7 +202,11 @@ const ProjectCard = memo(function ProjectCard({
       <div
         role="link"
         tabIndex={0}
-        aria-label={`Open report downloads for ${project.header || "project"}`}
+        aria-label={
+          isCustom
+            ? `Resume ${project.header || "custom project"}`
+            : `Open report downloads for ${project.header || "project"}`
+        }
         onClick={handleOpenProject}
         onKeyDown={handleCardKeyDown}
         className={`
@@ -432,7 +443,7 @@ const ProjectCard = memo(function ProjectCard({
           </div>
 
           <div className={`flex shrink-0 items-center gap-2 text-xs font-bold ${accent.method}`}>
-            <span>Open reports</span>
+            <span>{isCustom ? "Continue project" : "Open reports"}</span>
             <span
               className={`
                 flex h-8 w-8 items-center justify-center
@@ -641,6 +652,13 @@ export default function Sheets() {
     [router]
   );
 
+  const handleResumeProject = useCallback(
+    (id: string | number) => {
+      router.push(`/home/project/${encodeURIComponent(String(id))}`);
+    },
+    [router]
+  );
+
   // ==========================================
   // GET PROJECTS FROM GLOBAL CONTEXT
   // ==========================================
@@ -740,6 +758,7 @@ export default function Sheets() {
             key={project.id}
             project={project}
             onDelete={handleDeleteProject}
+            onResumeProject={handleResumeProject}
             onDownloadReport={handleDownloadReport}
           />
         ))}
