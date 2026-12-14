@@ -1433,7 +1433,9 @@ export default function ProjectPageClient({
           Switching to exams
         </p>
         <p className="mt-1 text-sm text-slate-500">
-          Class Scores are complete. Preparing your examination entry...
+          {isCustomProject
+            ? "Class Scores are complete. Preparing your examination entry..."
+            : "Class text is complete. Preparing your examination entry..."}
         </p>
       </div>
     </div>
@@ -1643,7 +1645,7 @@ export default function ProjectPageClient({
 
   return (
     <>
-      {transitionOverlay}
+      {isCustomProject && transitionOverlay}
       {showArithmeticHint && (
         <div className="fixed top-5 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 animate-in fade-in slide-in-from-top-3 duration-200">
           <div className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-white p-4 text-blue-900 shadow-xl">
