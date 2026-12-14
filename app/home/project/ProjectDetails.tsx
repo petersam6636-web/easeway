@@ -299,7 +299,7 @@ export default function ProjectDetails({
         // Continue with the existing navigation.
         router.push("/home/project/schoolData");
         timerRef.current = null;
-      }, 90);
+      }, 200);
 
     } catch (error: unknown) {
       console.error("Project creation error:", error);
