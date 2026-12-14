@@ -222,9 +222,9 @@ export default function ProjectDetails({
 
     if (
       !Number.isFinite(projectDetails.passMark) ||
-      projectDetails.passMark < 0
+      projectDetails.passMark <= 0
     ) {
-      showError("Please enter a valid pass mark.");
+      showError("Please enter a pass mark greater than 0.");
       return;
     }
 
@@ -282,7 +282,7 @@ export default function ProjectDetails({
       // Keep the newly created project ID.
       setProjectId(data.id);
 
-      // Display success feedback for one second.
+      // Briefly show success feedback before navigating.
       setSuccessMessage(
         "Your project has been created successfully! Redirecting..."
       );
@@ -299,7 +299,7 @@ export default function ProjectDetails({
         // Continue with the existing navigation.
         router.push("/home/project/schoolData");
         timerRef.current = null;
-      }, 300);
+      }, 90);
 
     } catch (error: unknown) {
       console.error("Project creation error:", error);
