@@ -174,10 +174,6 @@ const ProjectCard = memo(function ProjectCard({
                 {project.header || "Untitled Project"}
               </h3>
 
-              <p className="text-xs font-medium text-gray-500 mt-1 truncate">
-                {school?.school_name || "School not specified"}
-              </p>
-
               <span className={`inline-flex items-center mt-2 rounded-full px-2.5 py-1 text-[10px] font-bold ${accent.badge}`}>
                 {project.method || "Unknown method"}
               </span>

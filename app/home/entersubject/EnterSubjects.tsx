@@ -340,7 +340,7 @@ export default function EnterSubjects() {
           </div>
         </header>
 
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[2fr_1fr] lg:gap-6">
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[2fr_1fr] lg:gap-6">
           <section className="min-w-0 rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-6">
             <div className="mb-5 flex items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
@@ -379,7 +379,7 @@ export default function EnterSubjects() {
                 }}
                 placeholder="For example, Agriculture"
                 aria-label="Custom subject name"
-                className="h-14 w-full min-w-0 flex-1 rounded-xl border py-4 border-slate-200 bg-white px-4 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="box-border h-14 min-h-14 w-full min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
               />
               <button
                 type="button"
@@ -490,7 +490,7 @@ export default function EnterSubjects() {
               </ul>
             )}
 
-            <div className="mt-auto pt-5">
+            <div className="mt-4 pt-1">
               <button
                 type="button"
                 onClick={() => setShowContinueConfirmation(true)}
@@ -599,7 +599,7 @@ export default function EnterSubjects() {
                   No subjects match your search.
                 </p>
               ) : (
-                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <ul className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2">
                   {filteredSubjects.map(({ level, subject }) => {
                     const selected = isSelected(subject);
 
@@ -710,7 +710,7 @@ export default function EnterSubjects() {
                   {pendingCustomSubject}
                 </div>
               ) : (
-                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <ul className="grid grid-cols-1 items-start gap-2 sm:grid-cols-2">
                   {selectedSubjects.map((subject) => (
                     <li
                       key={subject.toLowerCase()}

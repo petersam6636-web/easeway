@@ -6,7 +6,6 @@ import {
   useEffect,
   useRef,
   type FormEvent,
-  type ChangeEvent,
 } from "react";
 import { useRouter } from "next/navigation";
 
@@ -170,17 +169,6 @@ export default function ProjectDetails({
     setSuccessMessage("");
   };
 
-  const handleDescriptionChange = (
-    e: ChangeEvent<HTMLTextAreaElement>
-  ) => {
-    const value = e.target.value;
-
-    handleChange("description", value);
-
-    e.target.style.height = "auto";
-    e.target.style.height = `${e.target.scrollHeight}px`;
-  };
-
   // Show an error for one second, then remove it.
   const showError = (message: string) => {
     setErrorMessage(message);
@@ -215,7 +203,7 @@ export default function ProjectDetails({
     }
 
     if (!projectDetails.description.trim()) {
-      showError("Please enter a project description.");
+      showError("Please enter a class.");
       return;
     }
 
@@ -463,33 +451,33 @@ export default function ProjectDetails({
             </p>
           </div>
 
-          {/* Description */}
+          {/* Class */}
           <div>
             <label
-              htmlFor="project-description"
+              htmlFor="project-class"
               className="block text-xs font-semibold text-gray-700 mb-2"
             >
-              Project Description
+              Class
               <span className="text-red-500 ml-1">*</span>
             </label>
 
-            <textarea
-              id="project-description"
-              name="description"
+            <input
+              id="project-class"
+              name="class"
+              type="text"
               required
               disabled={loading}
               value={projectDetails.description}
-              onChange={handleDescriptionChange}
-              placeholder="Describe what this project is about..."
-              rows={4}
-              className="w-full min-h-[120px] resize-none overflow-hidden rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+              onChange={(event) =>
+                handleChange("description", event.target.value)
+              }
+              placeholder="e.g. Class 4A"
+              className="w-full h-11 rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
             />
 
-            <div className="flex justify-end mt-1.5">
-              <span className="text-[11px] text-gray-400">
-                {projectDetails.description.length} characters
-              </span>
-            </div>
+            <p className="mt-1.5 text-[11px] text-gray-400">
+              Enter the class this project is for.
+            </p>
           </div>
 
           {/* Pass Mark */}

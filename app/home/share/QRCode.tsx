@@ -388,9 +388,6 @@ export default function QRCodePage({
                 {project.header || "Untitled Project"}
               </h2>
 
-              <p className="text-sm text-gray-500 mt-1">
-                {project.school_data?.school_name || "School not specified"}
-              </p>
             </div>
           </div>
 
