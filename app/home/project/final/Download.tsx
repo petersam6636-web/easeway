@@ -274,7 +274,9 @@ async function fetchReportProject(projectId: string) {
     let studentData: ReportDataRecord[] = [];
     let subjects: ReportDataRecord[] = [];
     let classText: ReportDataRecord[] = [];
-    let customSubjects: ReportDataRecord[] = [];
+    let customSubjects: Awaited<
+        ReturnType<typeof fetchProjectSubjects>
+    > = [];
     let customStudentSubjects: Awaited<
         ReturnType<typeof getCustomStudentSubjectRecords>
     > = [];
