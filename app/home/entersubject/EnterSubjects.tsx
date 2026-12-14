@@ -277,8 +277,8 @@ export default function EnterSubjects() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-slate-50 px-2 py-3 sm:px-4 md:px-6">
-      <div className="mx-auto w-full max-w-4xl">
+    <main className="min-h-screen w-full min-w-0 bg-slate-50 px-1.5 py-3 sm:px-4 md:px-6">
+      <div className="mx-auto w-full min-w-0 max-w-4xl">
         <button
           type="button"
           onClick={() => router.back()}
@@ -288,13 +288,13 @@ export default function EnterSubjects() {
           Back
         </button>
 
-        <section className="overflow-hidden rounded-2xl border border-yellow-200 bg-white shadow-sm">
-          <div className="border-b border-yellow-100 bg-gradient-to-r from-yellow-50 to-white px-5 py-5 sm:px-7">
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-yellow-300 bg-white shadow-sm">
+          <div className="border-b border-yellow-100 bg-gradient-to-r from-yellow-50 to-white px-3 py-4 sm:px-7 sm:py-5">
             <div className="flex items-start gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-yellow-100 text-amber-800">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-yellow-100 text-amber-800 sm:h-11 sm:w-11">
                 <Sparkles size={22} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-800">
                   Custom project
                 </p>
@@ -309,8 +309,8 @@ export default function EnterSubjects() {
             </div>
           </div>
 
-          <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.15fr_0.85fr]">
-            <div className="space-y-4">
+          <div className="grid min-w-0 gap-5 p-3 sm:gap-6 sm:p-7 lg:grid-cols-[1.15fr_0.85fr]">
+            <div className="min-w-0 space-y-4">
               <div className="relative">
                 <Search
                   size={17}
@@ -326,13 +326,13 @@ export default function EnterSubjects() {
                 />
               </div>
 
-              <div className="flex flex-wrap gap-2" aria-label="Filter by school level">
+              <div className="flex flex-wrap gap-1.5 sm:gap-2" aria-label="Filter by school level">
                 {["All", ...Object.keys(SUBJECTS_BY_LEVEL)].map((level) => (
                   <button
                     key={level}
                     type="button"
                     onClick={() => setSelectedLevel(level)}
-                    className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
                       selectedLevel === level
                         ? "border-yellow-400 bg-yellow-100 text-amber-900"
                         : "border-slate-200 bg-white text-slate-600 hover:border-yellow-300"
@@ -343,8 +343,8 @@ export default function EnterSubjects() {
                 ))}
               </div>
 
-              <div className="rounded-xl border border-slate-200">
-                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+              <div className="min-w-0 rounded-xl border border-slate-200">
+                <div className="flex min-w-0 items-center justify-between gap-2 border-b border-slate-100 px-3 py-3 sm:px-4">
                   <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
                     <BookOpen size={17} className="text-amber-700" />
                     Browse subjects
@@ -399,7 +399,7 @@ export default function EnterSubjects() {
               </div>
             </div>
 
-            <div className="space-y-5">
+            <div className="min-w-0 space-y-5">
               <div className="rounded-xl border border-slate-200 p-4">
                 <h2 className="text-sm font-bold text-slate-800">
                   Add your own subject
@@ -407,7 +407,7 @@ export default function EnterSubjects() {
                 <p className="mt-1 text-xs leading-relaxed text-slate-500">
                   Enter a subject name if it is not in the browse list.
                 </p>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-col gap-2 min-[380px]:flex-row">
                   <input
                     type="text"
                     value={customSubject}
@@ -423,12 +423,12 @@ export default function EnterSubjects() {
                     }}
                     placeholder="e.g. Agriculture"
                     aria-label="Custom subject name"
-                    className="h-10 min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-yellow-400 focus:ring-4 focus:ring-yellow-400/15"
+                    className="h-10 w-full min-w-0 flex-1 rounded-lg border border-slate-200 px-3 text-sm outline-none focus:border-yellow-400 focus:ring-4 focus:ring-yellow-400/15"
                   />
                   <button
                     type="button"
                     onClick={handleCustomSubjectSubmit}
-                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-amber-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-amber-800"
+                    className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg bg-amber-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-amber-800 min-[380px]:w-auto"
                   >
                     <Plus size={15} />
                     Add
@@ -489,14 +489,14 @@ export default function EnterSubjects() {
           {errorMessage && (
             <div
               role="alert"
-              className="mx-5 mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs text-red-700 sm:mx-7"
+              className="mx-3 mb-4 rounded-xl border border-red-100 bg-red-50 px-3 py-3 text-xs text-red-700 sm:mx-7 sm:px-4"
             >
               {errorMessage}
             </div>
           )}
 
-          <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
-            <p className="text-[11px] text-slate-500">
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+            <p className="text-[11px] leading-relaxed text-slate-500">
               Subjects are saved to this project and can be loaded again later.
             </p>
             <button
@@ -531,10 +531,10 @@ export default function EnterSubjects() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="subject-confirmation-title"
-            className="max-h-[85vh] w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl"
+            className="max-h-[85dvh] w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl"
           >
-            <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
-              <div>
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
+              <div className="min-w-0">
                 <h2
                   id="subject-confirmation-title"
                   className="text-base font-bold text-slate-900"
@@ -565,7 +565,7 @@ export default function EnterSubjects() {
               </button>
             </div>
 
-            <div className="max-h-[50vh] overflow-y-auto px-5 py-4">
+            <div className="max-h-[50dvh] overflow-y-auto px-4 py-4 sm:px-5">
               {pendingCustomSubject ? (
                 <div className="rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm font-semibold text-amber-900">
                   {pendingCustomSubject}
@@ -585,7 +585,7 @@ export default function EnterSubjects() {
               )}
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4">
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-100 px-4 py-4 min-[380px]:flex-row min-[380px]:justify-end sm:px-5">
               <button
                 type="button"
                 onClick={() => {
@@ -593,7 +593,7 @@ export default function EnterSubjects() {
                   setShowContinueConfirmation(false);
                 }}
                 disabled={saving}
-                className="h-10 rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                className="h-10 w-full rounded-lg border border-slate-200 px-4 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 min-[380px]:w-auto"
               >
                 Cancel
               </button>
@@ -605,7 +605,7 @@ export default function EnterSubjects() {
                     : saveSubjectsAndContinue
                 }
                 disabled={saving}
-                className="inline-flex h-10 min-w-28 items-center justify-center gap-2 rounded-lg bg-amber-700 px-4 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50"
+                className="inline-flex h-10 w-full min-w-28 items-center justify-center gap-2 rounded-lg bg-amber-700 px-4 text-xs font-semibold text-white hover:bg-amber-800 disabled:opacity-50 min-[380px]:w-auto"
               >
                 {saving ? (
                   <>

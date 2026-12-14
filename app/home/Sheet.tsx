@@ -93,8 +93,9 @@ const ProjectCard = memo(function ProjectCard({
   const [deleteError, setDeleteError] = useState("");
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
 
-  const isJHS = project.method?.toLowerCase() === "jhs";
-  const isCustom = project.method?.toLowerCase() === "custom";
+  const normalizedMethod = project.method?.trim().toLowerCase();
+  const isJHS = normalizedMethod === "jhs";
+  const isCustom = normalizedMethod === "custom";
   const methodLabel = isCustom
     ? "Custom Subjects"
     : project.method || "Unknown";
@@ -108,7 +109,7 @@ const ProjectCard = memo(function ProjectCard({
 
   const accent = isCustom
     ? {
-        border: "border-l-yellow-400",
+        border: "border-l-yellow-500",
         badge: "bg-yellow-50 text-amber-800",
         title: "group-hover:text-amber-800",
         method: "text-amber-800",
@@ -203,7 +204,7 @@ const ProjectCard = memo(function ProjectCard({
           overflow-visible
           bg-white
           border border-gray-200
-          border-l-4 ${accent.border}
+          border-l-[5px] ${accent.border}
           rounded-xl
           p-5 sm:p-5
           min-h-[225px]
