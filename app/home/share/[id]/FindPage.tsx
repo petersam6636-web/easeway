@@ -16,6 +16,11 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase-client";
 import ProjectLoading from "@/component/Loading";
+import {
+    getCustomStudentSubjectRecords,
+    getCustomStudentSubjects,
+    getProjectSubjects,
+} from "@/lib/projectSubjects";
 
 type DataRecord = Record<string, any>;
 
@@ -115,33 +120,39 @@ const {searching, setSearching} = useApp()
                     method === "PRIMARY"
                         ? "primary_classText"
                         : "jhs_classText";
-                let customSubjects: DataRecord[] = [];
-                let customStudentSubjectRecords: DataRecord[] = [];
+                let customSubjects: Awaited<
+                    ReturnType<typeof getProjectSubjects>
+                > = [];
+                let customStudentData: Awaited<
+                    ReturnType<typeof getCustomStudentSubjects>
+                > = [];
+                let customStudentSubjectRecords: Awaited<
+                    ReturnType<typeof getCustomStudentSubjectRecords>
+                > = [];
 
                 if (method === "CUSTOM") {
+                    const numericProjectId = Number(projectId);
+
+                    if (
+                        !Number.isSafeInteger(numericProjectId) ||
+                        numericProjectId <= 0
+                    ) {
+                        throw new Error("The custom project ID is invalid.");
+                    }
+
                     const [
-                        { data: projectSubjectData, error: projectSubjectError },
-                        { data: customMarkData, error: customMarkError },
+                        projectSubjectData,
+                        studentData,
+                        studentSubjectData,
                     ] = await Promise.all([
-                        db
-                            .from("project_subjects")
-                            .select("id, subject_name, marks")
-                            .eq("project_id", projectId)
-                            .order("id", { ascending: true }),
-                        db
-                            .from("custom_student_subject")
-                            .select(
-                                "id, project_id, project_subjects_id, student_id, student_name, subject_name, marks, class_text, created_at"
-                            )
-                            .eq("project_id", projectId)
-                            .order("id", { ascending: true }),
+                        getProjectSubjects(numericProjectId),
+                        getCustomStudentSubjects(numericProjectId),
+                        getCustomStudentSubjectRecords(numericProjectId),
                     ]);
 
-                    if (projectSubjectError) throw projectSubjectError;
-                    if (customMarkError) throw customMarkError;
-
                     customSubjects = projectSubjectData ?? [];
-                    customStudentSubjectRecords = customMarkData ?? [];
+                    customStudentData = studentData;
+                    customStudentSubjectRecords = studentSubjectData;
                 }
 
                 // Fetch project students.
@@ -231,10 +242,40 @@ const {searching, setSearching} = useApp()
                         );
 
                         if (method === "CUSTOM") {
+                            const customStudent = customStudentData.find(
+                                (item) =>
+                                    String(item.student_id) ===
+                                    String(student.id)
+                            );
+                            const studentCustomSubjects = (
+                                customStudent?.subjects ?? []
+                            ).map((subject) => {
+                                const record =
+                                    customStudentSubjectRecords.find(
+                                        (item) =>
+                                            String(item.student_id) ===
+                                                String(student.id) &&
+                                            item.subject_name
+                                                .trim()
+                                                .toLowerCase() ===
+                                                subject.subject_name
+                                                    .trim()
+                                                    .toLowerCase()
+                                    );
+
+                                return {
+                                    ...subject,
+                                    class_text:
+                                        record?.class_text ??
+                                        customStudent?.class_text ??
+                                        "0",
+                                };
+                            });
+
                             return {
                                 ...student,
                                 jhs_student_data: studentInfo,
-                                custom_subjects: studentSubjects,
+                                custom_subjects: studentCustomSubjects,
                             };
                         }
 

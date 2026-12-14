@@ -134,24 +134,6 @@ function formatSubjectName(subject: string) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function hasCustomStudentSubjectMark(
-  records: CustomStudentSubjects[],
-  studentId: string | number,
-  subjectName: string
-) {
-  const student = records.find(
-    (record) => String(record.student_id) === String(studentId)
-  );
-
-  return (
-    student?.subjects?.some(
-      (subject) =>
-        subject.subject_name.trim().toLowerCase() ===
-        subjectName.trim().toLowerCase()
-    ) ?? false
-  );
-}
-
 function hasCustomSubjectStageMark(
   records: CustomStudentSubjectRecord[],
   rpcRecords: CustomStudentSubjects[],
@@ -169,22 +151,18 @@ function hasCustomSubjectStageMark(
   const studentRecord = rpcRecords.find(
     (item) => String(item.student_id) === String(studentId)
   );
-
-  if (stage === "class_text") {
-    return (
-      Number(record?.class_text) > 0 ||
-      Number(studentRecord?.class_text) > 0
-    );
-  }
-  if (!classTextEnabled) {
-    return hasCustomStudentSubjectMark(rpcRecords, studentId, subjectName);
-  }
-
   const rpcSubject = studentRecord?.subjects?.find(
     (subject) =>
       subject.subject_name.trim().toLowerCase() ===
       subjectName.trim().toLowerCase()
   );
+
+  if (stage === "class_text") {
+    return record !== undefined || rpcSubject !== undefined;
+  }
+  if (!classTextEnabled) {
+    return record !== undefined || rpcSubject !== undefined;
+  }
 
   return Number(record?.marks) > 0 || Number(rpcSubject?.marks) > 0;
 }
