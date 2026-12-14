@@ -19,6 +19,10 @@ import {
     AlertCircle,
 } from "lucide-react";
 import { getCompetitionRank } from "@/utils/ranking";
+import {
+    getCustomStudentSubjects,
+    getProjectSubjects as fetchProjectSubjects,
+} from "@/lib/projectSubjects";
 
 // ======================================================
 // SUBJECT CONFIGURATION
@@ -49,15 +53,33 @@ const PRIMARY_SUBJECTS = [
 
 type ReportDataRecord = Record<string, unknown>;
 
-function getProjectMethod(project: any): "PRIMARY" | "JHS" {
+function getProjectMethod(project: any): "PRIMARY" | "JHS" | "CUSTOM" {
     const method = String(
         project?.method ?? project?.project_method ?? "JHS"
     ).trim().toUpperCase();
 
+    if (method === "CUSTOM") return "CUSTOM";
     return method.includes("PRIMARY") ? "PRIMARY" : "JHS";
 }
 
-function getProjectSubjects(method: string) {
+function getProjectSubjects(method: string, project?: any) {
+    if (method === "CUSTOM") {
+        const customSubjects = Array.isArray(project?.custom_subjects)
+            ? project.custom_subjects
+            : [];
+
+        return customSubjects.map((subject: any) => {
+            const name = String(subject.subject_name ?? "").trim();
+            const key = normalizeSubjectKey(name);
+
+            return {
+                key,
+                name,
+                shortName: name.toUpperCase(),
+            };
+        }).filter((subject: any) => subject.key && subject.name);
+    }
+
     return method === "PRIMARY" ? PRIMARY_SUBJECTS : JHS_SUBJECTS;
 }
 
@@ -221,6 +243,7 @@ async function fetchReportProject(projectId: string) {
     if (!project) return null;
 
     const method = getProjectMethod(project);
+    const isCustomProject = method === "CUSTOM";
     const prefix = method === "PRIMARY" ? "primary" : "jhs";
     const studentTable = `${prefix}_students`;
     const studentDataTable = `${prefix}_student_data`;
@@ -251,29 +274,52 @@ async function fetchReportProject(projectId: string) {
     let studentData: ReportDataRecord[] = [];
     let subjects: ReportDataRecord[] = [];
     let classText: ReportDataRecord[] = [];
+    let customSubjects: ReportDataRecord[] = [];
+    let customStudentSubjects: Awaited<
+        ReturnType<typeof getCustomStudentSubjects>
+    > = [];
+
+    if (isCustomProject) {
+        const numericProjectId = Number(project.id);
+
+        if (!Number.isSafeInteger(numericProjectId) || numericProjectId <= 0) {
+            throw new Error("The custom project ID is invalid.");
+        }
+
+        const [projectSubjectRows, studentSubjectRows] = await Promise.all([
+            fetchProjectSubjects(numericProjectId),
+            getCustomStudentSubjects(numericProjectId),
+        ]);
+        customSubjects = projectSubjectRows;
+        customStudentSubjects = studentSubjectRows;
+
+        if (customSubjects.length === 0) {
+            throw new Error("No custom subjects are configured for this project.");
+        }
+    }
 
     if (studentIds.length > 0) {
-        const [
-            { data: studentDataRows, error: studentDataError },
-            { data: subjectRows, error: subjectError },
-        ] = await Promise.all([
-            supabase
+        const { data: studentDataRows, error: studentDataError } =
+            await supabase
                 .from(studentDataTable)
                 .select("*")
-                .in("student_id", studentIds),
-            supabase
-                .from(subjectTable)
-                .select("*")
-                .in("student_id", studentIds),
-        ]);
+                .in("student_id", studentIds);
 
         if (studentDataError) throw new Error(studentDataError.message);
-        if (subjectError) throw new Error(subjectError.message);
 
         studentData = (studentDataRows ?? []) as ReportDataRecord[];
-        subjects = (subjectRows ?? []) as ReportDataRecord[];
 
-        if (project.class_text === true) {
+        if (!isCustomProject) {
+            const { data: subjectRows, error: subjectError } = await supabase
+                .from(subjectTable)
+                .select("*")
+                .in("student_id", studentIds);
+
+            if (subjectError) throw new Error(subjectError.message);
+            subjects = (subjectRows ?? []) as ReportDataRecord[];
+        }
+
+        if (!isCustomProject && project.class_text === true) {
             const { data, error } = await supabase
                 .from(classTextTable)
                 .select("*")
@@ -287,6 +333,8 @@ async function fetchReportProject(projectId: string) {
     return {
         ...project,
         school_data: schoolRows?.[0] ?? null,
+        custom_subjects: customSubjects,
+        class_text: isCustomProject ? false : project.class_text,
         students: students.map((student) => ({
             ...student,
             [`${prefix}_student_data`]:
@@ -309,6 +357,16 @@ async function fetchReportProject(projectId: string) {
                               String(record.student_id) === String(student.id)
                       ),
                   }),
+            ...(isCustomProject
+                ? {
+                      custom_subjects:
+                          customStudentSubjects.find(
+                              (record) =>
+                                  String(record.student_id) ===
+                                  String(student.id)
+                          )?.subjects ?? [],
+                  }
+                : {}),
         })),
     };
 }
@@ -520,6 +578,17 @@ function getStudentSubjectMark(
     subjectKey: string,
     includeClassText: boolean
 ) {
+    if (method === "CUSTOM") {
+        const subject = Array.isArray(student.custom_subjects)
+            ? student.custom_subjects.find(
+                  (item: any) =>
+                      normalizeSubjectKey(item.subject_name) === subjectKey
+              )
+            : null;
+
+        return subject ? extractNumericMark(subject.marks) : null;
+    }
+
     const examMark = getSubjectMark(
         getStudentSubjectData(student, method),
         subjectKey
@@ -540,9 +609,10 @@ function getStudentSubjectMark(
 function getStudentSubjectMarks(
     student: any,
     method: string,
+    project: any,
     includeClassText = false
 ) {
-    return getProjectSubjects(method).map((subject) => ({
+    return getProjectSubjects(method, project).map((subject) => ({
         key: subject.key,
         name: subject.name,
         shortName: subject.shortName,
@@ -558,9 +628,15 @@ function getStudentSubjectMarks(
 function getStudentTotal(
     student: any,
     method: string,
+    project: any,
     includeClassText = false
 ) {
-    return getStudentSubjectMarks(student, method, includeClassText).reduce(
+    return getStudentSubjectMarks(
+        student,
+        method,
+        project,
+        includeClassText
+    ).reduce(
         (total, subject) => total + (subject.mark ?? 0),
         0
     );
@@ -573,11 +649,12 @@ function getStudentTotal(
 function getSubjectRankings(
     students: any[],
     method: string,
+    project: any,
     includeClassText = false
 ) {
     const rankings: Record<string, Map<any, number>> = {};
 
-    getProjectSubjects(method).forEach((subject) => {
+    getProjectSubjects(method, project).forEach((subject) => {
         const rankedStudents = students
             .map((student) => ({
                 student,
@@ -628,7 +705,12 @@ function buildReports(projects: any[]) {
         const rankedStudents = students
             .map((student) => ({
                 student,
-                total: getStudentTotal(student, method, includeClassText),
+                total: getStudentTotal(
+                    student,
+                    method,
+                    project,
+                    includeClassText
+                ),
             }))
             .sort((a, b) => b.total - a.total);
 
@@ -636,6 +718,7 @@ function buildReports(projects: any[]) {
         const subjectRankings = getSubjectRankings(
             students,
             method,
+            project,
             includeClassText
         );
 
@@ -644,6 +727,7 @@ function buildReports(projects: any[]) {
             const marks = getStudentSubjectMarks(
                 student,
                 method,
+                project,
                 includeClassText
             );
 
@@ -983,9 +1067,11 @@ function TerminalReportCard({
                             </div>
 
                             <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-slate-700">
-                                {method === "PRIMARY"
-                                    ? "Primary School"
-                                    : "Junior High School"}
+                                {method === "CUSTOM"
+                                    ? "Custom Subject Assessment"
+                                    : method === "PRIMARY"
+                                      ? "Primary School"
+                                      : "Junior High School"}
                             </p>
                         </div>
 
@@ -1323,7 +1409,7 @@ function ClassResultSheet({
     const method = getProjectMethod(project);
     const school = project.school_data ?? {};
     const passMark = getProjectPassMark(project);
-    const subjects = getProjectSubjects(method);
+    const subjects = getProjectSubjects(method, project);
 
     const schoolName =
         school.school_name ??
@@ -1419,7 +1505,11 @@ function ClassResultSheet({
                         <div className="shrink-0 text-right text-[7px]">
                             <p>
                                 <strong>Level:</strong>{" "}
-                                {method === "PRIMARY" ? "Primary" : "JHS"}
+                                {method === "CUSTOM"
+                                    ? "Custom"
+                                    : method === "PRIMARY"
+                                      ? "Primary"
+                                      : "JHS"}
                             </p>
 
                             <p className="mt-0.5">
@@ -1693,7 +1783,7 @@ export default function FetchStudentsSubject() {
                 project,
                 method,
                 reports: projectReports,
-                subjects: getProjectSubjects(method),
+                subjects: getProjectSubjects(method, project),
                 passMark: getProjectPassMark(project),
                 resultSheets: [projectReports],
             };
