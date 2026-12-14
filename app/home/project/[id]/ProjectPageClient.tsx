@@ -1422,7 +1422,7 @@ export default function ProjectPageClient({
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/30 px-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex animate-in items-center justify-center bg-slate-950/30 px-4 backdrop-blur-sm fade-in duration-300"
     >
       <div className="w-full max-w-sm animate-in fade-in zoom-in-95 rounded-2xl border border-white/70 bg-white p-6 text-center shadow-2xl duration-300">
         <Loader2
@@ -1433,7 +1433,7 @@ export default function ProjectPageClient({
           Switching to exams
         </p>
         <p className="mt-1 text-sm text-slate-500">
-          Class text is complete. Preparing your examination entry...
+          Class Scores are complete. Preparing your examination entry...
         </p>
       </div>
     </div>
@@ -1643,6 +1643,7 @@ export default function ProjectPageClient({
 
   return (
     <>
+      {transitionOverlay}
       {showArithmeticHint && (
         <div className="fixed top-5 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 animate-in fade-in slide-in-from-top-3 duration-200">
           <div className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-white p-4 text-blue-900 shadow-xl">

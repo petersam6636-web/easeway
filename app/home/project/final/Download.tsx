@@ -859,9 +859,9 @@ function buildReports(projects: any[]) {
                 total,
                 maximum,
                 average,
-                overallGrade:
+                overallRemark:
                     availableSubjects.length > 0
-                        ? getGrade(average)
+                        ? getNewRemark(average)
                         : "—",
                 overallPosition: getCompetitionRank(total, overallScores),
                 projectStudentCount: students.length,
@@ -1318,13 +1318,11 @@ function TerminalReportCard({
 
                     <div className="p-3">
                         <p className="text-[10px] font-semibold text-slate-500">
-                            {secondarySchool ? "OVERALL GRADE" : "OVERALL REMARK"}
+                            OVERALL REMARK
                         </p>
                         <p className="mt-1 text-base font-extrabold">
                             {subjects.some((item: any) => item.mark !== null)
-                                ? secondarySchool
-                                    ? getGrade(average)
-                                    : getNewRemark(average)
+                                ? getNewRemark(average)
                                 : "Not Graded"}
                         </p>
                     </div>

@@ -648,9 +648,7 @@ export default function CardClient({
             qualified: markedSubjects > 0 && total >= passMark,
             overallRemark:
                 markedSubjects > 0
-                    ? secondarySchool
-                        ? getGrade(average)
-                        : getNewRemark(average)
+                    ? getNewRemark(average)
                     : "Not Graded",
             school: project.school_data ?? {},
         };
@@ -1221,7 +1219,7 @@ export default function CardClient({
 
                         <div className="p-3">
                             <p className="text-[10px] font-semibold text-slate-500">
-                                {secondarySchool ? "OVERALL GRADE" : "OVERALL REMARK"}
+                                OVERALL REMARK
                             </p>
 
                             <p className="mt-1 text-base font-extrabold">
