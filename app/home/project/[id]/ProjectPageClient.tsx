@@ -1481,8 +1481,9 @@ export default function ProjectPageClient({
 
   if (isManualEntry && !manualSelectedSubject) {
     return (
-      <div className="min-h-[65vh] flex items-center justify-center px-2 py-8 sm:px-3 md:px-4">
-        <div className="w-full max-w-4xl">
+      <>
+        <div className="min-h-[65vh] flex items-center justify-center px-2 py-8 sm:px-3 md:px-4">
+          <div className="w-full max-w-4xl">
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
@@ -1582,8 +1583,10 @@ export default function ProjectPageClient({
               </p>
             </div>
           )}
+          </div>
         </div>
-      </div>
+        {transitionOverlay}
+      </>
     );
   }
 
