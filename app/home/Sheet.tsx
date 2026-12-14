@@ -24,12 +24,12 @@ import {
   ArrowRight,
   School,
   ChartNoAxesColumnIncreasing,
-  FileDown,
   MoreVertical,
   Trash2,
   Loader2,
   AlertTriangle,
   X,
+  Play,
 } from "lucide-react";
 
 // ==========================================
@@ -117,8 +117,8 @@ const ProjectCard = memo(function ProjectCard({
         badge: "bg-yellow-50 text-amber-800",
         title: "group-hover:text-amber-800",
         method: "text-amber-800",
-        passPanel: "border-yellow-200 bg-yellow-50 text-amber-900",
-        button: "bg-yellow-600 hover:bg-yellow-700 text-white",
+        classPanel: "border-yellow-200 bg-yellow-50",
+        logo: "bg-yellow-50 border-yellow-100 text-amber-700",
         arrow: "group-hover:bg-yellow-500",
         focus: "focus-visible:ring-yellow-500/20",
       }
@@ -128,8 +128,8 @@ const ProjectCard = memo(function ProjectCard({
         badge: "bg-blue-50 text-blue-700",
         title: "group-hover:text-blue-700",
         method: "text-blue-700",
-        passPanel: "border-blue-100 bg-blue-50 text-blue-900",
-        button: "bg-blue-700 hover:bg-blue-800 text-white",
+        classPanel: "border-blue-100 bg-blue-50",
+        logo: "bg-blue-50 border-blue-100 text-blue-600",
         arrow: "group-hover:bg-blue-600",
         focus: "focus-visible:ring-blue-500/20",
       }
@@ -138,8 +138,8 @@ const ProjectCard = memo(function ProjectCard({
           badge: "bg-green-50 text-green-700",
           title: "group-hover:text-green-700",
           method: "text-green-700",
-          passPanel: "border-green-100 bg-green-50 text-green-900",
-          button: "bg-green-700 hover:bg-green-800 text-white",
+          classPanel: "border-green-100 bg-green-50",
+          logo: "bg-green-50 border-green-100 text-green-700",
           arrow: "group-hover:bg-green-600",
           focus: "focus-visible:ring-green-500/20",
         };
@@ -151,9 +151,8 @@ const ProjectCard = memo(function ProjectCard({
   const handleOpenProject = useCallback(() => {
     if (deleting) return;
 
-    // Save the ID belonging to this particular card.
-    onSelectProject(project.id);
-  }, [deleting, onSelectProject, project.id]);
+    onDownloadReport(project.id);
+  }, [deleting, onDownloadReport, project.id]);
 
   const handleCardKeyDown = (
     e: KeyboardEvent<HTMLDivElement>
@@ -206,7 +205,7 @@ const ProjectCard = memo(function ProjectCard({
       <div
         role="link"
         tabIndex={0}
-        aria-label={`Open ${project.header || "project"}`}
+        aria-label={`Open report downloads for ${project.header || "project"}`}
         onClick={handleOpenProject}
         onKeyDown={handleCardKeyDown}
         className={`
@@ -283,6 +282,25 @@ const ProjectCard = memo(function ProjectCard({
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
+                  setMenuOpen(false);
+                  onSelectProject(project.id);
+                }}
+                className="
+                  mb-1 w-full flex items-center gap-3
+                  rounded-lg px-3 py-2.5
+                  text-sm font-medium text-blue-700
+                  hover:bg-blue-50
+                  transition-colors cursor-pointer
+                "
+              >
+                <Play size={16} />
+                Continue scoring
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
 
                   setMenuOpen(false);
                   setConfirmOpen(true);
@@ -334,15 +352,9 @@ const ProjectCard = memo(function ProjectCard({
               />
             ) : (
               <div
-                className="
-                  w-12 h-12 sm:w-14 sm:h-14
-                  rounded-full
-                  bg-gray-50
-                  border border-gray-200
-                  flex items-center justify-center
-                "
+                className={`flex h-12 w-12 items-center justify-center rounded-full border sm:h-14 sm:w-14 ${accent.logo}`}
               >
-                <School size={27} className="text-gray-400" />
+                <School size={27} />
               </div>
             )}
           </div>
@@ -393,13 +405,13 @@ const ProjectCard = memo(function ProjectCard({
               </span>
             </div>
 
-            <div className="mt-4 flex min-w-0 items-start gap-2.5 rounded-xl border border-gray-100 bg-gray-50/80 p-3">
-              <School size={16} className="mt-0.5 shrink-0 text-gray-500" />
+            <div className={`mt-4 flex min-w-0 items-start gap-2.5 rounded-xl border p-3 ${accent.classPanel}`}>
+              <School size={17} className={`mt-0.5 shrink-0 ${accent.method}`} />
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                <p className={`text-[10px] font-bold uppercase tracking-wider ${accent.method}`}>
                   Class
                 </p>
-                <p className="mt-0.5 break-words text-sm font-semibold text-gray-800">
+                <p className="mt-0.5 break-words text-base font-bold text-gray-900">
                   {project.description || "Class not specified"}
                 </p>
               </div>
@@ -422,8 +434,8 @@ const ProjectCard = memo(function ProjectCard({
         >
           {/* PASS MARK */}
 
-          <div className={`min-w-0 rounded-xl border p-3 ${accent.passPanel}`}>
-            <div className="flex items-center gap-2 opacity-70">
+          <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50 p-3">
+            <div className="flex items-center gap-2 text-gray-500">
               <ChartNoAxesColumnIncreasing
                 size={16}
                 className="shrink-0"
@@ -434,7 +446,7 @@ const ProjectCard = memo(function ProjectCard({
               </span>
             </div>
 
-            <p className="mt-1 text-2xl font-extrabold tabular-nums">
+            <p className="mt-1 text-lg font-bold tabular-nums text-gray-800">
               {project.passMark ?? 0}
             </p>
           </div>
@@ -477,21 +489,6 @@ const ProjectCard = memo(function ProjectCard({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            onDownloadReport(project.id);
-          }}
-          disabled={deleting}
-          className={`mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl text-xs font-bold shadow-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${accent.button}`}
-          aria-label={`Open report downloads for ${project.header || "project"}`}
-        >
-          <FileDown size={16} />
-          Download reports
-        </button>
-
         {/* BOTTOM SECTION */}
 
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
@@ -509,22 +506,18 @@ const ProjectCard = memo(function ProjectCard({
             </span>
           </div>
 
-          {/* ARROW */}
-
-          <div
-            className={`
-              w-8 h-8 shrink-0
-              rounded-full
-              flex items-center justify-center
-              bg-gray-50
-              text-gray-500
-              transition-all duration-300
-              group-hover:text-white
-              ${accent.arrow}
-              group-hover:translate-x-1
-            `}
-          >
-            <ArrowRight size={16} />
+          <div className={`flex shrink-0 items-center gap-2 text-xs font-bold ${accent.method}`}>
+            <span>Open reports</span>
+            <span
+              className={`
+                flex h-8 w-8 items-center justify-center
+                rounded-full bg-gray-50 text-gray-500
+                transition-all duration-300 group-hover:text-white
+                ${accent.arrow} group-hover:translate-x-1
+              `}
+            >
+              <ArrowRight size={16} />
+            </span>
           </div>
         </div>
       </div>

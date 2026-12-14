@@ -92,7 +92,7 @@ const ProjectCard = memo(function ProjectCard({
     ? {
         border: "border-l-yellow-500",
         badge: "bg-yellow-50 text-amber-800",
-        pass: "border-yellow-200 bg-yellow-50 text-amber-900",
+        classPanel: "border-yellow-200 bg-yellow-50",
         action: "text-amber-800",
         focus: "focus-visible:ring-yellow-500/20",
         logo: "bg-yellow-50 border-yellow-100 text-amber-700",
@@ -101,7 +101,7 @@ const ProjectCard = memo(function ProjectCard({
       ? {
           border: "border-l-blue-600",
           badge: "bg-blue-50 text-blue-700",
-          pass: "border-blue-100 bg-blue-50 text-blue-900",
+          classPanel: "border-blue-100 bg-blue-50",
           action: "text-blue-700",
           focus: "focus-visible:ring-blue-500/20",
           logo: "bg-blue-50 border-blue-100 text-blue-600",
@@ -109,7 +109,7 @@ const ProjectCard = memo(function ProjectCard({
       : {
           border: "border-l-green-600",
           badge: "bg-green-50 text-green-700",
-          pass: "border-green-100 bg-green-50 text-green-900",
+          classPanel: "border-green-100 bg-green-50",
           action: "text-green-700",
           focus: "focus-visible:ring-green-500/20",
           logo: "bg-green-50 border-green-100 text-green-700",
@@ -184,11 +184,11 @@ const ProjectCard = memo(function ProjectCard({
             </div>
           </div>
 
-          <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50/80 p-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+          <div className={`mt-4 rounded-xl border p-3 ${accent.classPanel}`}>
+            <p className={`text-[10px] font-bold uppercase tracking-wider ${accent.action}`}>
               Class
             </p>
-            <p className="mt-1 break-words text-sm font-semibold text-gray-800">
+            <p className="mt-1 break-words text-base font-bold text-gray-900">
               {project.description || "Class not specified"}
             </p>
             {project.class_text === true && (
@@ -205,18 +205,18 @@ const ProjectCard = memo(function ProjectCard({
                 <span className="text-xs font-semibold">Students</span>
               </div>
 
-              <p className="mt-1 text-2xl font-extrabold tabular-nums">
+              <p className="mt-1 text-xl font-bold tabular-nums text-gray-800">
                 {studentCount}
               </p>
             </div>
 
-            <div className={`rounded-xl border p-3 ${accent.pass}`}>
-              <div className="flex items-center gap-2 text-gray-400">
+            <div className="rounded-xl border border-gray-100 bg-gray-50 p-3">
+              <div className="flex items-center gap-2 text-gray-500">
                 <ChartNoAxesColumnIncreasing size={15} />
                 <span className="text-xs font-semibold">Pass Mark</span>
               </div>
 
-              <p className="mt-1 text-2xl font-extrabold tabular-nums">
+              <p className="mt-1 text-lg font-bold tabular-nums text-gray-800">
                 {project.passMark ?? 0}
               </p>
             </div>

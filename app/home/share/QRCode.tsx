@@ -117,7 +117,7 @@ export default function QRCodePage({
       ? {
           text: "text-amber-800",
           soft: "bg-yellow-50 border-yellow-100",
-          pass: "bg-yellow-50 border-yellow-200 text-amber-900",
+          classPanel: "bg-yellow-50 border-yellow-200",
           gradient: "from-amber-700 via-yellow-700 to-yellow-900",
           glow: "bg-yellow-400/10",
           linkButton: "bg-amber-700 hover:bg-amber-800",
@@ -128,7 +128,7 @@ export default function QRCodePage({
         ? {
             text: "text-green-700",
             soft: "bg-green-50 border-green-100",
-            pass: "bg-green-50 border-green-200 text-green-900",
+            classPanel: "bg-green-50 border-green-200",
             gradient: "from-green-700 via-green-800 to-green-950",
             glow: "bg-green-400/10",
             linkButton: "bg-green-700 hover:bg-green-800",
@@ -138,7 +138,7 @@ export default function QRCodePage({
         : {
             text: "text-blue-700",
             soft: "bg-blue-50 border-blue-100",
-            pass: "bg-blue-50 border-blue-200 text-blue-900",
+            classPanel: "bg-blue-50 border-blue-200",
             gradient: "from-blue-700 via-blue-800 to-blue-950",
             glow: "bg-blue-400/10",
             linkButton: "bg-blue-600 hover:bg-blue-700",
@@ -394,11 +394,11 @@ export default function QRCodePage({
             </div>
           </div>
 
-          <div className="mt-4 rounded-xl border border-gray-100 bg-gray-50/80 p-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+          <div className={`mt-4 rounded-xl border p-3 ${theme.classPanel}`}>
+            <p className={`text-[10px] font-bold uppercase tracking-wider ${theme.text}`}>
               Class
             </p>
-            <p className="mt-1 break-words text-sm font-semibold text-gray-800">
+            <p className="mt-1 break-words text-base font-bold text-gray-900">
               {project.description || "Class not specified"}
             </p>
             {project.class_text === true && (
@@ -431,12 +431,12 @@ export default function QRCodePage({
               </p>
             </div>
 
-            <div className={`rounded-2xl border p-4 ${theme.pass}`}>
+            <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
               <div className="flex items-center gap-2 opacity-70">
                 <GraduationCap size={17} />
                 <span className="text-xs font-semibold">Pass mark</span>
               </div>
-              <p className="mt-2 text-2xl font-extrabold tabular-nums">
+              <p className="mt-2 text-lg font-bold tabular-nums text-gray-800">
                 {project.passMark ?? 0}
               </p>
             </div>
