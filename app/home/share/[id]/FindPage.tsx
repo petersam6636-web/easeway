@@ -590,4 +590,11 @@ const {searching, setSearching} = useApp()
                                 className="mt-5 w-full cursor-pointer rounded-xl bg-blue-950 px-4 py-3 text-sm font-bold text-white transition hover:bg-blue-800"
                             >
                                 Try Again
-                            </button>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </main>
+    );
+}
