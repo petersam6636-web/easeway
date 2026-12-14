@@ -32,7 +32,7 @@ export default function CreateProjectPrompt({
         aria-modal="true"
         aria-labelledby={
           selectedEntryMethod
-            ? "create-project-class-text-title"
+            ? "create-project-class-scores-title"
             : "create-project-entry-title"
         }
         className="animate-modal-pop-in relative w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/10 sm:p-6"
@@ -63,13 +63,13 @@ export default function CreateProjectPrompt({
                 Project setup
               </p>
               <h2
-                id="create-project-class-text-title"
+                id="create-project-class-scores-title"
                 className="mt-1 text-xl font-bold tracking-tight text-slate-900"
               >
-                Include class text?
+                Include Class Scores?
               </h2>
               <p className="mt-1 text-sm leading-5 text-slate-500">
-                Choose whether this project should include class text.
+                Choose whether to record class assessments alongside examination scores.
               </p>
             </div>
 
@@ -83,7 +83,7 @@ export default function CreateProjectPrompt({
                   <Check size={18} />
                 </span>
                 <span className="min-w-0 flex-1 text-sm font-bold text-slate-900">
-                  Yes, include class text
+                  Yes, include Class Scores
                 </span>
                 <ArrowRight
                   size={16}
@@ -100,7 +100,7 @@ export default function CreateProjectPrompt({
                   <X size={18} />
                 </span>
                 <span className="min-w-0 flex-1 text-sm font-bold text-slate-900">
-                  No, skip class text
+                  No, skip Class Scores
                 </span>
                 <ArrowRight
                   size={16}

@@ -189,7 +189,7 @@ const ProjectCard = memo(function ProjectCard({
             </p>
             {project.class_text === true && (
               <span className="mt-2 inline-flex rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold text-gray-600 ring-1 ring-gray-200">
-                Class-text marks included
+                Class Scores included
               </span>
             )}
           </div>

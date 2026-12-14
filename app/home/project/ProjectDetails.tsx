@@ -32,6 +32,7 @@ type ProjectDetailsProps = {
 type ProjectDetailsState = {
   header: string;
   description: string;
+  level: string | null;
   passMark: number;
   index: number;
 };
@@ -110,6 +111,7 @@ export default function ProjectDetails({
       description: "",
       method: selectedMethod ?? "",
       entryMethod: "",
+      level: null,
       class_text: false,
       passMark: 0,
       index: 0,
@@ -158,7 +160,7 @@ export default function ProjectDetails({
 
   const handleChange = (
     field: keyof ProjectDetailsState,
-    value: string | number
+    value: string | number | null
   ) => {
     setProjectDetails((prev) => ({
       ...prev,
@@ -258,6 +260,7 @@ export default function ProjectDetails({
         .insert({
           header: projectDetails.header.trim(),
           description: projectDetails.description.trim(),
+          level: projectDetails.level || null,
           method: selectedMethod,
           entryMethod: projectDetails.entryMethod,
           class_text: projectDetails.class_text,
@@ -480,6 +483,34 @@ export default function ProjectDetails({
             </p>
           </div>
 
+          {/* School Level */}
+          <div>
+            <label
+              htmlFor="project-level"
+              className="block text-xs font-semibold text-gray-700 mb-2"
+            >
+              School Level
+            </label>
+
+            <select
+              id="project-level"
+              disabled={loading}
+              value={projectDetails.level ?? ""}
+              onChange={(event) =>
+                handleChange("level", event.target.value || null)
+              }
+              className="w-full h-11 rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+            >
+              <option value="">Select a school level</option>
+              <option value="Basic School">Basic School</option>
+              <option value="Secondary school">Secondary school</option>
+            </select>
+
+            <p className="mt-1.5 text-[11px] text-gray-400">
+              Choose the level used to format this project&apos;s report.
+            </p>
+          </div>
+
           {/* Pass Mark */}
           <div>
             <label
@@ -598,5 +629,4 @@ export default function ProjectDetails({
         </div>
       </form>
     </div>
-  );
-}
+  

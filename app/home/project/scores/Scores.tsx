@@ -1402,7 +1402,7 @@ export default function SubjectScores() {
                             <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
                                 {includeClassText
                                     ? scoreStage === "class_text"
-                                        ? "Class-text entry"
+                                        ? "Class Scores entry"
                                         : "Examination entry"
                                     : "Manual subject entry"}
                             </p>
@@ -1412,7 +1412,7 @@ export default function SubjectScores() {
                             <p className="mt-2 text-sm text-slate-500">
                                 {includeClassText
                                     ? scoreStage === "class_text"
-                                        ? "Enter each student's class assessment mark, including class tests, projects, and exercises."
+                                        ? "Enter each student's class assessment score, including class tests, projects, and exercises."
                                         : "Select a subject to enter examination marks for every student."
                                     : "Select a subject to enter marks for every student."}
                             </p>
@@ -1596,7 +1596,7 @@ export default function SubjectScores() {
                         <h2 className="text-2xl font-bold text-slate-800">
                             {includeClassText
                                 ? scoreStage === "class_text"
-                                    ? "Enter Class Text Marks"
+                                    ? "Enter Class Scores"
                                     : "Enter Examination Marks"
                                 : "Enter Student Marks"}
                         </h2>
@@ -1604,7 +1604,7 @@ export default function SubjectScores() {
                         <p className="text-sm text-slate-500 mt-2">
                             {includeClassText
                                 ? scoreStage === "class_text"
-                                    ? "Enter the class assessment total (class test, projects, exercises, and other class work)."
+                                    ? "Enter the class assessment total (class tests, projects, exercises, and other class work)."
                                     : "Record each student's examination marks."
                                 : "Record each student's marks for the selected subject."}
                         </p>

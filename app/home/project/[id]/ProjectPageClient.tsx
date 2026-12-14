@@ -1212,7 +1212,7 @@ export default function ProjectPageClient({
                 setFeedback({
                   type: "success",
                   message:
-                    "Class-text marks are complete. Choose a subject to enter examination marks.",
+                    "Class Scores are complete. Choose a subject to enter examination marks.",
                 });
                 return;
               }
@@ -1314,7 +1314,7 @@ export default function ProjectPageClient({
           setFeedback({
             type: "success",
             message:
-              "Class-text marks are complete. Examination entry is ready.",
+              "Class Scores are complete. Examination entry is ready.",
           });
           return;
         }
@@ -1462,7 +1462,7 @@ export default function ProjectPageClient({
               <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
                 {project.class_text === true
                   ? scoreStage === "class_text"
-                    ? "Class-text entry"
+                    ? "Class Scores entry"
                     : "Examination entry"
                   : "Manual subject entry"}
               </p>
@@ -1472,7 +1472,7 @@ export default function ProjectPageClient({
               <p className="mt-2 text-sm text-slate-500">
                 {project.class_text === true
                   ? scoreStage === "class_text"
-                    ? "Enter each student's class assessment mark before recording examination marks."
+                    ? "Enter each student's class assessment score before recording examination marks."
                     : "Select a subject to enter examination marks for every student."
                   : "Select a subject to enter marks for every student."}
               </p>
@@ -1649,7 +1649,7 @@ export default function ProjectPageClient({
             <h2 className="text-2xl font-bold text-slate-800">
               {project.class_text === true
                 ? scoreStage === "class_text"
-                  ? "Enter Class Text Marks"
+                  ? "Enter Class Scores"
                   : "Enter Examination Marks"
                 : "Enter Student Marks"}
             </h2>
@@ -1657,7 +1657,7 @@ export default function ProjectPageClient({
             <p className="text-sm text-slate-500 mt-2">
               {project.class_text === true
                 ? scoreStage === "class_text"
-                  ? "Enter the class assessment total (class test, projects, exercises, and other class work)."
+                  ? "Enter the class assessment total (class tests, projects, exercises, and other class work)."
                   : "Record each student's examination marks."
                 : "Record each student's marks for the selected subject."}
             </p>

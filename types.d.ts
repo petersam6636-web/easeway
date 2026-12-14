@@ -86,6 +86,7 @@ type SubjectType = {
   user_id: string;
   method: string;
   entryMethod: string;
+  level: string | null;
   class_text: boolean;
   passMark: number;
   index: number;
