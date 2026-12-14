@@ -22,7 +22,7 @@ import { getCompetitionRank } from "@/utils/ranking";
 import {
     getCustomStudentSubjects,
     getCustomStudentSubjectRecords,
-    getProjectSubjects as fetchProjectSubjects,
+    getProjectSubjectDefinitions,
 } from "@/lib/projectSubjects";
 
 // ======================================================
@@ -275,7 +275,7 @@ async function fetchReportProject(projectId: string) {
     let studentData: ReportDataRecord[] = [];
     let subjects: ReportDataRecord[] = [];
     let classText: ReportDataRecord[] = [];
-    let customSubjects: { subject_name: string; marks: number }[] = [];
+    let customSubjects: { subject_name: string }[] = [];
     let customStudentData: Awaited<
         ReturnType<typeof getCustomStudentSubjects>
     > = [];
@@ -295,11 +295,23 @@ async function fetchReportProject(projectId: string) {
             studentDataRows,
             studentSubjectRows,
         ] = await Promise.all([
-            fetchProjectSubjects(numericProjectId),
+            getProjectSubjectDefinitions(numericProjectId),
             getCustomStudentSubjects(numericProjectId),
             getCustomStudentSubjectRecords(numericProjectId),
         ]);
-        customSubjects = projectSubjectRows;
+        const subjectNameMap = new Map<string, string>();
+        [
+            ...projectSubjectRows.map((subject) => subject.subject_name),
+            ...studentDataRows.flatMap((student) =>
+                student.subjects.map((subject) => subject.subject_name)
+            ),
+        ].forEach((value) => {
+            const name = value.trim();
+            if (name) subjectNameMap.set(name.toLowerCase(), name);
+        });
+        customSubjects = Array.from(subjectNameMap.values()).map(
+            (subject_name) => ({ subject_name })
+        );
         customStudentData = studentDataRows;
         customStudentSubjects = studentSubjectRows;
 

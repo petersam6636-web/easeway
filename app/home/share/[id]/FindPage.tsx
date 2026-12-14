@@ -19,7 +19,7 @@ import ProjectLoading from "@/component/Loading";
 import {
     getCustomStudentSubjectRecords,
     getCustomStudentSubjects,
-    getProjectSubjects,
+    getProjectSubjectDefinitions,
 } from "@/lib/projectSubjects";
 
 type DataRecord = Record<string, any>;
@@ -120,9 +120,7 @@ const {searching, setSearching} = useApp()
                     method === "PRIMARY"
                         ? "primary_classText"
                         : "jhs_classText";
-                let customSubjects: Awaited<
-                    ReturnType<typeof getProjectSubjects>
-                > = [];
+                let customSubjects: { subject_name: string }[] = [];
                 let customStudentData: Awaited<
                     ReturnType<typeof getCustomStudentSubjects>
                 > = [];
@@ -145,14 +143,32 @@ const {searching, setSearching} = useApp()
                         studentData,
                         studentSubjectData,
                     ] = await Promise.all([
-                        getProjectSubjects(numericProjectId),
+                        getProjectSubjectDefinitions(numericProjectId),
                         getCustomStudentSubjects(numericProjectId),
                         getCustomStudentSubjectRecords(numericProjectId),
                     ]);
 
-                    customSubjects = projectSubjectData ?? [];
                     customStudentData = studentData;
                     customStudentSubjectRecords = studentSubjectData;
+                    const subjectNameMap = new Map<string, string>();
+                    [
+                        ...projectSubjectData.map(
+                            (subject) => subject.subject_name
+                        ),
+                        ...studentData.flatMap((student) =>
+                            student.subjects.map(
+                                (subject) => subject.subject_name
+                            )
+                        ),
+                    ].forEach((value) => {
+                        const name = value.trim();
+                        if (name) {
+                            subjectNameMap.set(name.toLowerCase(), name);
+                        }
+                    });
+                    customSubjects = Array.from(
+                        subjectNameMap.values()
+                    ).map((subject_name) => ({ subject_name }));
                 }
 
                 // Fetch project students.

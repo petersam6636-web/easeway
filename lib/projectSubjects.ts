@@ -5,8 +5,9 @@ export interface ProjectSubject {
   marks: number;
 }
 
-export interface ProjectSubjectDefinition extends ProjectSubject {
+export interface ProjectSubjectDefinition {
   id: number;
+  subject_name: string;
 }
 
 export interface CustomStudentSubject {
@@ -52,7 +53,7 @@ export async function getProjectSubjectDefinitions(
 ): Promise<ProjectSubjectDefinition[]> {
   const { data, error } = await supabase
     .from("project_subjects")
-    .select("id, subject_name, marks")
+    .select("id, subject_name")
     .eq("project_id", projectId)
     .order("id", { ascending: true });
 

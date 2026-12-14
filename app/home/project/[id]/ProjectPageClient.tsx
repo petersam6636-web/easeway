@@ -8,7 +8,6 @@ import { supabase } from "@/lib/supabase-client";
 import ProjectLoading from "@/component/Loading";
 import {
   getProjectSubjectDefinitions,
-  getProjectSubjects,
   getCustomStudentSubjects,
   getCustomStudentSubjectRecords,
   saveCustomStudentSubjectMark,
@@ -139,8 +138,7 @@ function hasCustomSubjectStageMark(
   rpcRecords: CustomStudentSubjects[],
   studentId: string | number,
   subjectName: string,
-  stage: ScoreStage,
-  classTextEnabled: boolean
+  stage: ScoreStage
 ) {
   const record = records.find(
     (item) =>
@@ -160,10 +158,6 @@ function hasCustomSubjectStageMark(
   if (stage === "class_text") {
     return record !== undefined || rpcSubject !== undefined;
   }
-  if (!classTextEnabled) {
-    return record !== undefined || rpcSubject !== undefined;
-  }
-
   return Number(record?.marks) > 0 || Number(rpcSubject?.marks) > 0;
 }
 
@@ -300,10 +294,6 @@ export default function ProjectPageClient({
       ? manualSelectedSubject || ""
       : projectSubjects[positionCounter] || ""
   ).trim();
-  const currentCustomSubject = customSubjectDetails.find(
-    (subject) =>
-      subject.subject_name.toLowerCase() === currentSubject.toLowerCase()
-  );
 
   const availableManualSubjects = projectSubjects.filter(
     (subject) =>
@@ -467,12 +457,10 @@ export default function ProjectPageClient({
         }
 
         const [
-          rpcSubjects,
           definitions,
           studentRecords,
           studentSubjectRecords,
         ] = await Promise.all([
-          getProjectSubjects(numericProjectId),
           getProjectSubjectDefinitions(numericProjectId),
           getCustomStudentSubjects(numericProjectId),
           getCustomStudentSubjectRecords(numericProjectId),
@@ -482,7 +470,7 @@ export default function ProjectPageClient({
         const subjectNames = Array.from(
           new Set(
             [
-              ...rpcSubjects.map((subject) => subject.subject_name),
+              ...definitions.map((subject) => subject.subject_name),
               ...studentRecords.flatMap((student) =>
                 student.subjects.map((subject) => subject.subject_name)
               ),
@@ -505,9 +493,8 @@ export default function ProjectPageClient({
           }
 
           return {
-            ...definition,
+            id: definition.id,
             subject_name: subjectName,
-            marks: Number(subject.marks),
           };
         });
         subjects = Array.from(
@@ -570,8 +557,7 @@ export default function ProjectPageClient({
                   customStudentRecords,
                   student.id,
                   subject,
-                  "class_text",
-                  true
+                  "class_text"
                 )
               )
             )
@@ -619,8 +605,7 @@ export default function ProjectPageClient({
                     customStudentRecords,
                     student.id,
                     subject,
-                    activeStage,
-                    classTextEnabled
+                    activeStage
                   )
                 )
             )
@@ -764,8 +749,7 @@ export default function ProjectPageClient({
                   customStudentRecords,
                   student.id,
                   subject,
-                  activeStage,
-                  classTextEnabled
+                  activeStage
                 )
             )
         );
@@ -781,8 +765,7 @@ export default function ProjectPageClient({
                     customStudentRecords,
                     student.id,
                     subjects[nextSubjectIndex],
-                    activeStage,
-                    classTextEnabled
+                    activeStage
                   )
               );
 
@@ -959,8 +942,7 @@ export default function ProjectPageClient({
                 customStudentSubjects,
                 student.id,
                 subject,
-                scoreStage,
-                project?.class_text === true
+                scoreStage
               )
           )
         : getStudentsWithoutSubjectMark(
@@ -1101,16 +1083,21 @@ export default function ProjectPageClient({
         const [
           refreshedStudentRecords,
           refreshedStudentSubjectRecords,
-          refreshedSubjects,
+          refreshedDefinitions,
         ] = await Promise.all([
           getCustomStudentSubjects(numericProjectId),
           getCustomStudentSubjectRecords(numericProjectId),
-          getProjectSubjects(numericProjectId),
+          getProjectSubjectDefinitions(numericProjectId),
         ]);
         const refreshedNames = Array.from(
           new Set(
-            refreshedSubjects
-              .map((subject) => subject.subject_name.trim())
+            [
+              ...refreshedDefinitions.map((subject) => subject.subject_name),
+              ...refreshedStudentRecords.flatMap((student) =>
+                student.subjects.map((subject) => subject.subject_name)
+              ),
+            ]
+              .map((subjectName) => subjectName.trim())
               .filter(Boolean)
           )
         );
@@ -1122,6 +1109,26 @@ export default function ProjectPageClient({
         setCustomStudentSubjects(refreshedStudentRecords);
         setCustomStudentSubjectRecords(refreshedStudentSubjectRecords);
         setProjectSubjects(refreshedNames);
+        setCustomSubjectDetails(
+          refreshedNames.map((subjectName) => {
+            const definition = refreshedDefinitions.find(
+              (subject) =>
+                subject.subject_name.trim().toLowerCase() ===
+                subjectName.toLowerCase()
+            );
+
+            if (!definition) {
+              throw new Error(
+                `The custom subject "${subjectName}" is missing from this project.`
+              );
+            }
+
+            return {
+              id: definition.id,
+              subject_name: subjectName,
+            };
+          })
+        );
 
         const refreshedStudentsLeft = originalStudents.filter(
           (student) =>
@@ -1130,8 +1137,7 @@ export default function ProjectPageClient({
               refreshedStudentRecords,
               student.id,
               currentSubject,
-              scoreStage,
-              project.class_text === true
+              scoreStage
             )
         );
 
@@ -1148,8 +1154,7 @@ export default function ProjectPageClient({
                   refreshedStudentRecords,
                   student.id,
                   subject,
-                  scoreStage,
-                  project.class_text === true
+                  scoreStage
                 )
               )
           );
@@ -1229,8 +1234,7 @@ export default function ProjectPageClient({
                   refreshedStudentRecords,
                   student.id,
                   subject,
-                  scoreStage,
-                  project.class_text === true
+                  scoreStage
                 )
             )
         );
@@ -1289,8 +1293,7 @@ export default function ProjectPageClient({
                 refreshedStudentRecords,
                 student.id,
                 refreshedNames[nextSubjectPosition],
-                scoreStage,
-                project.class_text === true
+                scoreStage
               )
           )
         );
@@ -1467,11 +1470,6 @@ export default function ProjectPageClient({
           {availableManualSubjects.length > 0 ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {availableManualSubjects.map((subject) => {
-                const customSubject = customSubjectDetails.find(
-                  (item) =>
-                    item.subject_name.toLowerCase() ===
-                    subject.toLowerCase()
-                );
                 const studentsRemaining = isCustomProject
                   ? originalStudents.filter(
                       (student) =>
@@ -1480,8 +1478,7 @@ export default function ProjectPageClient({
                           customStudentSubjects,
                           student.id,
                           subject,
-                          scoreStage,
-                          project.class_text === true
+                          scoreStage
                         )
                     ).length
                   : getStudentsWithoutSubjectMark(
@@ -1506,9 +1503,7 @@ export default function ProjectPageClient({
                         {formatSubjectName(subject)}
                       </span>
                       <span className="mt-1 block text-xs text-slate-500">
-                        {isCustomProject
-                          ? `${studentsRemaining} students left · default ${customSubject?.marks ?? 0}`
-                          : `${studentsRemaining} students left`}
+                        {studentsRemaining} students left
                       </span>
                     </span>
                     <ArrowRight
@@ -1735,11 +1730,6 @@ export default function ProjectPageClient({
                 <h3 className="text-lg font-bold text-blue-950 capitalize truncate">
                   {currentSubject}
                 </h3>
-                {isCustomProject && (
-                  <p className="mt-1 text-[11px] text-blue-700">
-                    Saved mark: {currentCustomSubject?.marks ?? 0}
-                  </p>
-                )}
               </div>
 
               <div className="ml-auto text-blue-600">
