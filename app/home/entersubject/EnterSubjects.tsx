@@ -223,14 +223,22 @@ export default function EnterSubjects() {
     try {
       const { data: savedRows, error: fetchError } = await supabase
         .from("project_subjects")
-        .select("subject_name")
+        .select("id, subject_name")
         .eq("project_id", projectId);
 
       if (fetchError) throw fetchError;
 
+      const selectedNames = new Set(
+        selectedSubjects.map((subject) => subject.toLowerCase())
+      );
       const savedNames = new Set(
         (savedRows ?? []).map((row) => row.subject_name.trim().toLowerCase())
       );
+      const removedIds = (savedRows ?? [])
+        .filter(
+          (row) => !selectedNames.has(row.subject_name.trim().toLowerCase())
+        )
+        .map((row) => row.id);
       const newSubjects = selectedSubjects
         .filter((subject) => !savedNames.has(subject.toLowerCase()))
         .map((subject) => ({
@@ -245,6 +253,15 @@ export default function EnterSubjects() {
           .insert(newSubjects);
 
         if (insertError) throw insertError;
+      }
+
+      if (removedIds.length > 0) {
+        const { error: deleteError } = await supabase
+          .from("project_subjects")
+          .delete()
+          .in("id", removedIds);
+
+        if (deleteError) throw deleteError;
       }
 
       setSubjectSteps(selectedSubjects);
