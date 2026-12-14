@@ -176,7 +176,13 @@ function getNewRemark(mark: number | null) {
 }
 
 function isSecondarySchool(project: any) {
-    return String(project?.level ?? "").trim().toLowerCase() === "secondary school";
+    return getSchoolLevel(project) === "Secondary school";
+}
+
+function getSchoolLevel(project: any) {
+    return String(project?.level ?? "").trim().toLowerCase() === "secondary school"
+        ? "Secondary school"
+        : "Basic School";
 }
 
 // ======================================================
@@ -653,6 +659,24 @@ function getStudentSubjectScores(
     };
 }
 
+function getStudentSubjectMark(
+    student: any,
+    method: string,
+    subjectKey: string,
+    includeClassScores: boolean
+) {
+    const { examMark, classMark } = getStudentSubjectScores(
+        student,
+        method,
+        subjectKey
+    );
+
+    if (!includeClassScores) return examMark;
+    return examMark === null && classMark === null
+        ? null
+        : (examMark ?? 0) + (classMark ?? 0);
+}
+
 function getStudentSubjectMarks(
     student: any,
     method: string,
@@ -803,8 +827,7 @@ function buildReports(projects: any[]) {
                 (subject) => subject.mark !== null
             );
 
-            const maximum =
-                availableSubjects.length * (includeClassText ? 200 : 100);
+            const maximum = availableSubjects.length * 100;
 
             const average =
                 availableSubjects.length > 0
@@ -1124,11 +1147,7 @@ function TerminalReportCard({
                             </div>
 
                             <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-slate-700">
-                                {method === "CUSTOM"
-                                    ? "Custom Subject Assessment"
-                                    : method === "PRIMARY"
-                                      ? "Primary School"
-                                      : "Junior High School"}
+                                {getSchoolLevel(project)}
                             </p>
                         </div>
 
@@ -1207,17 +1226,20 @@ function TerminalReportCard({
                     <table className="w-full table-fixed border-collapse text-[10px]">
                         <thead>
                             <tr className="bg-blue-950 text-white">
-                                <th className={`${includeClassText ? "w-[30%]" : "w-[38%]"} border border-blue-950 px-2 py-2 text-left`}>
+                                <th className={`${includeClassText ? "w-[23%]" : "w-[29%]"} border border-blue-950 px-2 py-2 text-left`}>
                                     Subject
                                 </th>
-                                <th className={`${includeClassText ? "w-[15%]" : "w-[20%]"} border border-blue-800 px-1 py-2 text-center`}>
+                                <th className={`${includeClassText ? "w-[12%]" : "w-[15%]"} border border-blue-800 px-1 py-2 text-center`}>
                                     Exams Score
                                 </th>
                                 {includeClassText && (
-                                    <th className="w-[15%] border border-blue-800 px-1 py-2 text-center">
+                                    <th className="w-[12%] border border-blue-800 px-1 py-2 text-center">
                                         Class Scores
                                     </th>
                                 )}
+                                <th className={`${includeClassText ? "w-[13%]" : "w-[16%]"} border border-blue-800 px-1 py-2 text-center`}>
+                                    Total (100%)
+                                </th>
                                 <th className="w-[12%] border border-blue-800 px-1 py-2 text-center">
                                     Position
                                 </th>
@@ -1243,6 +1265,10 @@ function TerminalReportCard({
                                             {item.classMark ?? "-"}
                                         </td>
                                     )}
+
+                                    <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
+                                        {item.mark ?? "-"}
+                                    </td>
 
                                     <td className="border border-slate-300 px-1 py-[7px] text-center text-slate-700">
                                         {item.position !== null
@@ -1276,8 +1302,7 @@ function TerminalReportCard({
                             AVERAGE
                         </p>
                         <p className="mt-1 text-lg font-extrabold">
-                            {average.toFixed(1)}
-                            {includeClassText ? "" : "%"}
+                            {average.toFixed(1)}%
                         </p>
                     </div>
 
@@ -1573,11 +1598,7 @@ function ClassResultSheet({
                         <div className="shrink-0 text-right text-[7px]">
                             <p>
                                 <strong>Level:</strong>{" "}
-                                {method === "CUSTOM"
-                                    ? "Custom"
-                                    : method === "PRIMARY"
-                                      ? "Primary"
-                                      : "JHS"}
+                                {getSchoolLevel(project)}
                             </p>
 
                             <p className="mt-0.5">

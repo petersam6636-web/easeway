@@ -58,12 +58,13 @@ function HeaderFallback() {
                 {/* WORKSPACE TITLE */}
 
                 <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25">
-                        <GraduationCap
-                            size={24}
-                            strokeWidth={2.2}
-                        />
-                    </div>
+                    <a
+                        href="/home"
+                        aria-label="Go to projects home"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25 transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30"
+                    >
+                        <GraduationCap size={24} strokeWidth={2.2} />
+                    </a>
 
                     <div className="min-w-0">
                         <h1 className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">
@@ -511,12 +512,14 @@ function HeaderContent() {
                     {/* WORKSPACE TITLE */}
 
                     <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25">
-                            <GraduationCap
-                                size={24}
-                                strokeWidth={2.2}
-                            />
-                        </div>
+                        <button
+                            type="button"
+                            onClick={() => router.push("/home")}
+                            aria-label="Go to projects home"
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-600/25 transition-colors hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30"
+                        >
+                            <GraduationCap size={24} strokeWidth={2.2} />
+                        </button>
 
                         <div className="min-w-0">
                             <h1 className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">

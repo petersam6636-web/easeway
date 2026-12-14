@@ -153,7 +153,13 @@ function getGrade(mark: number | null) {
 }
 
 function isSecondarySchool(project: DataRecord) {
-    return String(project.level ?? "").trim().toLowerCase() === "secondary school";
+    return getSchoolLevel(project) === "Secondary school";
+}
+
+function getSchoolLevel(project: DataRecord) {
+    return String(project.level ?? "").trim().toLowerCase() === "secondary school"
+        ? "Secondary school"
+        : "Basic School";
 }
 
 function getMethod(project: DataRecord): ReportMethod {
@@ -592,8 +598,7 @@ export default function CardClient({
             (item) => item.mark !== null
         ).length;
 
-        const maximum =
-            markedSubjects * (includeClassText ? 200 : 100);
+        const maximum = markedSubjects * 100;
 
         const average =
             markedSubjects > 0
@@ -1040,11 +1045,7 @@ export default function CardClient({
                                 </div>
 
                                 <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-slate-700">
-                                    {method === "CUSTOM"
-                                        ? "Custom Project"
-                                        : method === "PRIMARY"
-                                          ? "Primary School"
-                                          : "Junior High School"}
+                                    {getSchoolLevel(project)}
                                 </p>
                             </div>
 
@@ -1127,19 +1128,23 @@ export default function CardClient({
                         <table className="w-full table-fixed border-collapse text-[10px]">
                             <thead>
                                 <tr className="bg-blue-950 text-white">
-                                    <th className={`${includeClassText ? "w-[30%]" : "w-[38%]"} border border-blue-950 px-2 py-2 text-left`}>
+                                    <th className={`${includeClassText ? "w-[23%]" : "w-[29%]"} border border-blue-950 px-2 py-2 text-left`}>
                                         Subject
                                     </th>
 
-                                    <th className={`${includeClassText ? "w-[15%]" : "w-[20%]"} border border-blue-800 px-1 py-2 text-center`}>
+                                    <th className={`${includeClassText ? "w-[12%]" : "w-[15%]"} border border-blue-800 px-1 py-2 text-center`}>
                                         Exams Score
                                     </th>
 
                                     {includeClassText && (
-                                        <th className="w-[15%] border border-blue-800 px-1 py-2 text-center">
+                                        <th className="w-[12%] border border-blue-800 px-1 py-2 text-center">
                                             Class Scores
                                         </th>
                                     )}
+
+                                    <th className={`${includeClassText ? "w-[13%]" : "w-[16%]"} border border-blue-800 px-1 py-2 text-center`}>
+                                        Total (100%)
+                                    </th>
 
                                     <th className="w-[12%] border border-blue-800 px-1 py-2 text-center">
                                         Position
@@ -1167,6 +1172,10 @@ export default function CardClient({
                                                 {item.classMark ?? "—"}
                                             </td>
                                         )}
+
+                                        <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
+                                            {item.mark ?? "—"}
+                                        </td>
 
                                         <td className="border border-slate-300 px-1 py-[7px] text-center text-slate-700">
                                             {item.position !== null
@@ -1202,8 +1211,7 @@ export default function CardClient({
                             </p>
 
                             <p className="mt-1 text-lg font-extrabold">
-                                {average.toFixed(1)}
-                                {includeClassText ? "" : "%"}
+                                {average.toFixed(1)}%
                             </p>
                         </div>
 

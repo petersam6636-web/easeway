@@ -209,6 +209,14 @@ export default function ProjectDetails({
       return;
     }
 
+    if (
+      projectDetails.level !== "Basic School" &&
+      projectDetails.level !== "Secondary school"
+    ) {
+      showError("Please select a school level.");
+      return;
+    }
+
     if (!selectedMethod) {
       showError("Please select an academic method.");
       return;
@@ -494,6 +502,7 @@ export default function ProjectDetails({
 
             <select
               id="project-level"
+              required
               disabled={loading}
               value={projectDetails.level ?? ""}
               onChange={(event) =>
