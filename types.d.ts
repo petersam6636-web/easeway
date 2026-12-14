@@ -114,6 +114,7 @@ type ProjectWithStudents = SubjectType & {
   description: string;
   method: string;
   entryMethod: string;
+   level: string | null;
   class_text: boolean;
   passMark: number;
   index: number;
