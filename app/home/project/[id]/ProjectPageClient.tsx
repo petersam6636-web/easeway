@@ -293,7 +293,7 @@ export default function ProjectPageClient({
       transitionTimeoutRef.current = setTimeout(() => {
         transitionTimeoutRef.current = null;
         resolve();
-      }, 3000);
+      }, 700);
     });
     setIsSwitchingToExamination(false);
   };
