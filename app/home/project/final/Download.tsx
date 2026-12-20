@@ -1512,14 +1512,14 @@ function TerminalReportCard({
                     </span>
                 </section>
 
-                <section className="mt-4 rounded-xl border border-slate-300 bg-slate-50/50 p-4">
-                    <h3 className="mb-3 text-center text-sm font-extrabold uppercase tracking-wider text-blue-950">
+                <section className="mt-3 rounded-xl border border-slate-300 bg-slate-50/50 p-3">
+                    <h3 className="mb-2 text-center text-xs font-extrabold uppercase tracking-wider text-blue-950">
                         Other Areas of Assessment
                     </h3>
 
-                    <div className="grid grid-cols-1 gap-3 text-[11px] sm:grid-cols-2">
-                        <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3">
-                            <p className="font-bold uppercase text-slate-500">
+                    <div className="grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-2">
+                        <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
+                            <p className="text-[10px] font-bold uppercase text-slate-500">
                                 Attendance
                             </p>
                             <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 font-extrabold text-blue-950">
@@ -1533,8 +1533,8 @@ function TerminalReportCard({
                             </p>
                         </div>
 
-                        <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3">
-                            <p className="font-bold uppercase text-slate-500">
+                        <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
+                            <p className="text-[10px] font-bold uppercase text-slate-500">
                                 Conduct
                             </p>
                             <p className="mt-1 break-words whitespace-pre-wrap text-sm font-semibold text-slate-800">
@@ -1542,8 +1542,8 @@ function TerminalReportCard({
                             </p>
                         </div>
 
-                        <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3">
-                            <p className="font-bold uppercase text-slate-500">
+                        <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
+                            <p className="text-[10px] font-bold uppercase text-slate-500">
                                 Interest
                             </p>
                             <p className="mt-1 break-words whitespace-pre-wrap font-semibold text-slate-800">
@@ -1551,8 +1551,8 @@ function TerminalReportCard({
                             </p>
                         </div>
 
-                        <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3">
-                            <p className="font-bold uppercase text-slate-500">
+                        <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
+                            <p className="text-[10px] font-bold uppercase text-slate-500">
                                 Vacation Date
                             </p>
                             <p className="mt-1 break-words font-semibold text-slate-800">
@@ -1562,22 +1562,22 @@ function TerminalReportCard({
                     </div>
                 </section>
 
-                <section className="mt-3 rounded-xl border border-slate-300 p-4">
-                    <h3 className="mb-3 text-center text-sm font-extrabold uppercase tracking-wider text-blue-950">
+                <section className="mt-2 rounded-xl border border-slate-300 p-2">
+                    <h3 className="mb-1 text-center text-xs font-extrabold uppercase tracking-wide text-blue-950">
                         Grading Key
                     </h3>
 
                     <div className="overflow-hidden rounded-lg border border-slate-300">
-                        <table className="w-full table-fixed border-collapse text-[10px]">
+                        <table className="w-full table-fixed border-collapse text-[9px] leading-tight">
                             <thead>
                                 <tr className="bg-blue-950 text-white">
-                                    <th className="w-[35%] border border-blue-800 px-2 py-2 text-left">
+                                    <th className="w-[35%] border border-blue-800 px-2 py-1 text-left">
                                         Marks
                                     </th>
-                                    <th className="w-[15%] border border-blue-800 px-2 py-2 text-center">
+                                    <th className="w-[15%] border border-blue-800 px-2 py-1 text-center">
                                         Grade
                                     </th>
-                                    <th className="w-[50%] border border-blue-800 px-2 py-2 text-left">
+                                    <th className="w-[50%] border border-blue-800 px-2 py-1 text-left">
                                         Grade Description
                                     </th>
                                 </tr>
@@ -1585,13 +1585,13 @@ function TerminalReportCard({
                             <tbody>
                                 {gradingKeyRows.map((item) => (
                                     <tr key={`${item.marks}-${item.grade}`}>
-                                        <td className="break-words border border-slate-300 px-2 py-2 font-semibold text-slate-800">
+                                        <td className="break-words border border-slate-300 px-2 py-1 font-semibold text-slate-800">
                                             {item.marks}
                                         </td>
-                                        <td className="border border-slate-300 px-2 py-2 text-center font-extrabold text-blue-950">
+                                        <td className="border border-slate-300 px-2 py-1 text-center font-extrabold text-blue-950">
                                             {item.grade}
                                         </td>
-                                        <td className="break-words border border-slate-300 px-2 py-2 font-semibold text-slate-700">
+                                        <td className="break-words border border-slate-300 px-2 py-1 font-semibold text-slate-700">
                                             {item.description}
                                         </td>
                                     </tr>
