@@ -70,23 +70,20 @@ const GRADE_SCALE = [
 const BASIC_GRADE_SCALE = [
     {
         min: 80,
-        max: Number.POSITIVE_INFINITY,
         range: "80+",
         grade: "A",
         description: "Advanced",
     },
-    { min: 75, max: 79, range: "75–79", grade: "P", description: "Proficient" },
+    { min: 75, range: "75–79", grade: "P", description: "Proficient" },
     {
         min: 70,
-        max: 74,
         range: "70–74",
         grade: "AP",
         description: "Approaching Proficiency",
     },
-    { min: 65, max: 69, range: "65–69", grade: "D", description: "Developing" },
+    { min: 65, range: "65–69", grade: "D", description: "Developing" },
     {
         min: Number.NEGATIVE_INFINITY,
-        max: 64,
         range: "64 and below",
         grade: "B",
         description: "Beginning",
@@ -166,7 +163,7 @@ function getBasicGradeRemark(mark: number | null) {
     }
 
     const result = BASIC_GRADE_SCALE.find(
-        (item) => mark >= item.min && mark <= item.max
+        (item) => mark >= item.min
     );
 
     return result

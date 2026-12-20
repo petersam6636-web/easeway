@@ -340,13 +340,16 @@ export default function AddStudent() {
       } = await supabase.auth.getUser();
 
       if (userError) throw userError;
-      if (!user) throw new Error("Please log in before uploading a student image.");
+      if (!user) {
+        throw new Error("Please log in before uploading a student image.");
+      }
 
       const fileExtension =
         file.name.split(".").pop()?.toLowerCase() || "png";
-      const filePath = `${user.id}/student-profiles/${Date.now()}-${Math.random()
+      const uniqueFileName = `${Date.now()}-${Math.random()
         .toString(36)
-        .slice(2)}.${fileExtension}`;
+        .slice(2)}`;
+      const filePath = `${user.id}/student-profiles/${uniqueFileName}.${fileExtension}`;
 
       const { data, error } = await supabase.storage
         .from("school-logos")
@@ -1092,16 +1095,16 @@ export default function AddStudent() {
                         )
                     )}
                     {profileImage && (
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={profileImage}
-                            alt={`${fullName.trim()} profile`}
-                            className="h-12 w-12 rounded-full border border-slate-200 object-cover"
-                          />
-                          <p className="text-xs font-semibold text-slate-600">
-                            Student profile image
-                          </p>
-                        </div>
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={profileImage}
+                          alt={`${fullName.trim()} profile`}
+                          className="h-12 w-12 rounded-full border border-slate-200 object-cover"
+                        />
+                        <p className="text-xs font-semibold text-slate-600">
+                          Student profile image
+                        </p>
+                      </div>
                     )}
                   </div>
                 ) : (
