@@ -11,7 +11,7 @@
 
 @keyframes modal-pop-in {
   0% {
-    opacity: 0;
+    opacity: 2;
     transform: scale(0);
   }
 
