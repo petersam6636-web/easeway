@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase-client";
+import { uploadImageToCloudinary } from "@/lib/uploadImageToCloudinary";
 import useApp from "@/lib/useApp";
 import SchoolLogoUpload from "../schoolData/SchoolLogoUpload";
 
@@ -334,38 +335,11 @@ export default function AddStudent() {
       setIsUploadingProfileImage(true);
       setProfileImageUploadError("");
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-      if (!user) {
-        throw new Error("Please log in before uploading a student image.");
-      }
-
-      const fileExtension =
-        file.name.split(".").pop()?.toLowerCase() || "png";
-      const uniqueFileName = `${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2)}`;
-      const filePath = `${user.id}/student-profiles/${uniqueFileName}.${fileExtension}`;
-
-      const { data, error } = await supabase.storage
-        .from("school-logos")
-        .upload(filePath, file, {
-          contentType: file.type,
-          cacheControl: "3600",
-          upsert: false,
-        });
-
-      if (error) throw error;
-
-      const { data: publicData } = supabase.storage
-        .from("school-logos")
-        .getPublicUrl(data.path);
-
-      setProfileImage(publicData.publicUrl);
+      const imageUrl = await uploadImageToCloudinary(
+        file,
+        "student-profile"
+      );
+      setProfileImage(imageUrl);
     } catch (uploadError: unknown) {
       console.error("Student profile image upload error:", uploadError);
       setProfileImageUploadError(

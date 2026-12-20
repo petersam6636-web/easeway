@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import useApp from "@/lib/useApp";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase-client";
+import { uploadImageToCloudinary } from "@/lib/uploadImageToCloudinary";
 import ProjectLoading from "@/component/Loading";
 import SchoolLogoUpload from "./SchoolLogoUpload";
 
@@ -260,39 +261,8 @@ export default function SchoolData() {
         clearTimeout(uploadFeedbackTimer.current);
       }
 
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) throw userError;
-
-      if (!user) {
-        throw new Error(
-          "Please log in before uploading your logo."
-        );
-      }
-
-      const fileExtension =
-        file.name.split(".").pop()?.toLowerCase() || "png";
-
-      const filePath = `${user.id}/${Date.now()}.${fileExtension}`;
-
-      const { data, error } = await supabase.storage
-        .from("school-logos")
-        .upload(filePath, file, {
-          contentType: file.type,
-          cacheControl: "3600",
-          upsert: false,
-        });
-
-      if (error) throw error;
-
-      const { data: publicData } = supabase.storage
-        .from("school-logos")
-        .getPublicUrl(data.path);
-
-      updateLogo(publicData.publicUrl);
+      const imageUrl = await uploadImageToCloudinary(file, "school-logo");
+      updateLogo(imageUrl);
 
       showUploadFeedback("success", "Logo uploaded successfully.");
 

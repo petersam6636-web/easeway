@@ -210,7 +210,7 @@ export default function SchoolLogoUpload({
 
           {!isUploading && (
             <p className="mt-3 text-[11px] text-slate-400">
-              PNG, JPG, JPEG or WEBP · Maximum 5MB
+              PNG, JPG, JPEG, WEBP or GIF · Maximum 5MB
             </p>
           )}
         </div>
