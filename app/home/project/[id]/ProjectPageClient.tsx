@@ -1852,7 +1852,7 @@ export default function ProjectPageClient({
 
                   <input
                     type="text"
-                    inputMode="decimal"
+                    inputMode="text"
                     ref={marksInputRef}
                     value={marks}
                     onChange={(e) => {

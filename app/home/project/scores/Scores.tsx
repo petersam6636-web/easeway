@@ -1776,7 +1776,7 @@ export default function SubjectScores() {
 
                                     <input
                                         type="text"
-                                        inputMode="decimal"
+                                        inputMode="text"
                                         ref={marksInputRef}
                                         value={marks}
                                         onChange={(e) => {
