@@ -841,10 +841,8 @@ export default function CardClient({
     const attendanceValue = studentInfo.attendance;
     const attendance = getNumericAttendance(attendanceValue);
     const totalAttendance = getNumericAttendance(project.total_attendance);
-    const attitude =
-        studentInfo.conduct ??
-        studentInfo.attitude ??
-        studentInfo.behaviour;
+    const conduct = studentInfo.conduct ?? studentInfo.behaviour;
+    const attitude = studentInfo.attitude;
     const profileImage = String(
         studentInfo.profile_image ?? student.profile_image ?? ""
     ).trim();
@@ -904,12 +902,37 @@ export default function CardClient({
             String(attendanceValue).trim()
           ? String(attendanceValue)
           : "Not recorded";
-    const conductText = Array.isArray(attitude)
+    const conductText = Array.isArray(conduct)
+        ? conduct.join(", ")
+        : String(conduct ?? "Not recorded");
+    const attitudeText = Array.isArray(attitude)
         ? attitude.join(", ")
         : String(attitude ?? "Not recorded");
     const interestText = Array.isArray(interest)
         ? interest.join(", ")
         : String(interest ?? "Not recorded");
+    const assessmentRows = [
+        {
+            label: "Attendance",
+            value: `${attendanceCount} out of ${
+                totalAttendance?.number ?? "Not recorded"
+            }`,
+            prominent: false,
+        },
+        { label: "Conduct", value: conductText, prominent: true },
+        { label: "Attitude", value: attitudeText, prominent: false },
+        { label: "Interest", value: interestText, prominent: false },
+        {
+            label: "Class Teacher's Remark",
+            value: teacherRemark || "Not recorded",
+            prominent: false,
+        },
+        {
+            label: "Vacation Date",
+            value: formatDate(vacationDate),
+            prominent: false,
+        },
+    ];
 
     return (
         <main className="min-h-screen bg-slate-50 px-2 py-1.5 sm:px-3 sm:py-2 md:px-2 lg:px-5 lg:py-5">
@@ -1388,48 +1411,27 @@ export default function CardClient({
                             Other Areas of Assessment
                         </h3>
 
-                        <div className="grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-2">
-                            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
-                                <p className="text-[10px] font-bold uppercase text-slate-500">
-                                    Attendance
-                                </p>
-                                <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 font-extrabold text-blue-950">
-                                    <span>{attendanceCount}</span>
-                                    <span className="font-medium text-slate-500">
-                                        out of
+                        <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white px-3 text-[11px]">
+                            {assessmentRows.map((row) => (
+                                <div
+                                    key={row.label}
+                                    className="grid grid-cols-[150px_8px_minmax(0,1fr)] items-start gap-x-1 py-2"
+                                >
+                                    <span className="whitespace-nowrap font-bold uppercase text-slate-500">
+                                        {row.label}
                                     </span>
-                                    <span>
-                                        {totalAttendance?.number ?? "Not recorded"}
-                                    </span>
-                                </p>
-                            </div>
-
-                            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
-                                <p className="text-[10px] font-bold uppercase text-slate-500">
-                                    Conduct
-                                </p>
-                                <p className="mt-1 break-words whitespace-pre-wrap text-sm font-semibold text-slate-800">
-                                    {conductText}
-                                </p>
-                            </div>
-
-                            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
-                                <p className="text-[10px] font-bold uppercase text-slate-500">
-                                    Interest
-                                </p>
-                                <p className="mt-1 break-words whitespace-pre-wrap font-semibold text-slate-800">
-                                    {interestText}
-                                </p>
-                            </div>
-
-                            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-2">
-                                <p className="text-[10px] font-bold uppercase text-slate-500">
-                                    Vacation Date
-                                </p>
-                                <p className="mt-1 break-words font-semibold text-slate-800">
-                                    {formatDate(vacationDate)}
-                                </p>
-                            </div>
+                                    <span className="text-slate-400">:</span>
+                                    <p
+                                        className={`min-w-0 break-words whitespace-pre-wrap ${
+                                            row.prominent
+                                                ? "text-sm font-semibold text-slate-800"
+                                                : "font-medium text-slate-700"
+                                        }`}
+                                    >
+                                        {row.value}
+                                    </p>
+                                </div>
+                            ))}
                         </div>
                     </section>
 
@@ -1494,25 +1496,14 @@ export default function CardClient({
                         </section>
                     )}
 
-                    {(teacherRemark || headTeacherRemark) && (
-                        <section className="mt-4 grid grid-cols-1 gap-3 text-[10px] sm:grid-cols-2">
-                            <div className="rounded-xl border border-slate-300 p-3">
-                                <p className="mb-1 font-bold uppercase text-blue-950">
-                                    Class Teacher&apos;s Remark
-                                </p>
-                                <p className="min-h-[28px]">
-                                    {teacherRemark || " "}
-                                </p>
-                            </div>
-
-                            <div className="rounded-xl border border-slate-300 p-3">
-                                <p className="mb-1 font-bold uppercase text-blue-950">
-                                    Head Teacher&apos;s Remark
-                                </p>
-                                <p className="min-h-[28px]">
-                                    {headTeacherRemark || " "}
-                                </p>
-                            </div>
+                    {headTeacherRemark && (
+                        <section className="mt-4 rounded-xl border border-slate-300 p-3 text-[10px]">
+                            <p className="mb-1 font-bold uppercase text-blue-950">
+                                Head Teacher&apos;s Remark
+                            </p>
+                            <p className="min-h-[28px] break-words whitespace-pre-wrap">
+                                {headTeacherRemark}
+                            </p>
                         </section>
                     )}
 
