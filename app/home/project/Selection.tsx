@@ -41,7 +41,7 @@ export default function SchoolDatas() {
     "English",
     "Mathematics",
     "Science",
-    "History",
+    "Social Studies",
     "Computing",
     "Creative Arts",
     "Career Technology",
@@ -198,7 +198,7 @@ export default function SchoolDatas() {
 
                 <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">
                   Set up your JHS academic records with all nine subjects,
-                  including Career Technology and History.
+                  including Career Technology and Social Studies.
                 </p>
               </div>
 

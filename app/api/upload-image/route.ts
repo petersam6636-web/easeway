@@ -1,8 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import { supabase } from "@/lib/supabase-client";
 
-export const runtime = "nodejs";
-
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const MAX_REQUEST_SIZE_BYTES = MAX_FILE_SIZE_BYTES + 64 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set([
