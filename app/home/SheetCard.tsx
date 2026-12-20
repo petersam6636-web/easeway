@@ -19,6 +19,7 @@ export default function ProjectsPage() {
   ) => {
     setProjectDetails((previous) => ({
       ...previous,
+      total_attendance: "",
       entryMethod,
       level: null,
       class_text: classText,

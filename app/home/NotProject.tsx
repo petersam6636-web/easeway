@@ -15,6 +15,7 @@ export default function NotProject() {
   ) => {
     setProjectDetails((previous) => ({
       ...previous,
+      total_attendance: "",
       entryMethod,
       class_text: classText,
     }));

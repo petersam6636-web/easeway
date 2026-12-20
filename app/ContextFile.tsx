@@ -41,6 +41,7 @@ const [studentsSubjectLoading, setStudentsSubjectLoading] =
   const [projectDetails, setProjectDetails] = useState<ProjectDetailsType>({
     header: "",
     description: "",
+    total_attendance: "",
     method: "",
     entryMethod: "",
     level: null,

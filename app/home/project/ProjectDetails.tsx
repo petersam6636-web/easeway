@@ -32,6 +32,7 @@ type ProjectDetailsProps = {
 type ProjectDetailsState = {
   header: string;
   description: string;
+  total_attendance: string;
   level: string | null;
   passMark: number;
   index: number;
@@ -109,6 +110,7 @@ export default function ProjectDetails({
     setProjectDetails({
       header: "",
       description: "",
+      total_attendance: "",
       method: selectedMethod ?? "",
       entryMethod: "",
       level: null,
@@ -238,6 +240,19 @@ export default function ProjectDetails({
       return;
     }
 
+    const totalAttendance = String(
+      projectDetails.total_attendance ?? ""
+    ).trim();
+
+    if (
+      totalAttendance &&
+      (!Number.isInteger(Number(totalAttendance)) ||
+        Number(totalAttendance) <= 0)
+    ) {
+      showError("Total attendance must be a whole number greater than 0.");
+      return;
+    }
+
     if (!anotherOne?.id) {
       showError("User information is missing. Please log in again.");
       return;
@@ -268,6 +283,7 @@ export default function ProjectDetails({
         .insert({
           header: projectDetails.header.trim(),
           description: projectDetails.description.trim(),
+          total_attendance: totalAttendance || null,
           level: projectDetails.level || null,
           method: selectedMethod,
           entryMethod: projectDetails.entryMethod,
@@ -488,6 +504,38 @@ export default function ProjectDetails({
 
             <p className="mt-1.5 text-[11px] text-gray-400">
               Enter the class this project is for.
+            </p>
+          </div>
+
+          {/* Total Attendance */}
+          <div>
+            <label
+              htmlFor="project-total-attendance"
+              className="block text-xs font-semibold text-gray-700 mb-2"
+            >
+              Total Attendance
+              <span className="ml-1 font-normal text-gray-400">
+                (Optional)
+              </span>
+            </label>
+
+            <input
+              id="project-total-attendance"
+              name="total_attendance"
+              type="number"
+              min="1"
+              step="1"
+              disabled={loading}
+              value={String(projectDetails.total_attendance ?? "")}
+              onChange={(event) =>
+                handleChange("total_attendance", event.target.value)
+              }
+              placeholder="e.g. 90"
+              className="w-full h-11 rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm text-gray-700 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:opacity-60"
+            />
+
+            <p className="mt-1.5 text-[11px] text-gray-400">
+              Enter the total number of attendance days for this project.
             </p>
           </div>
 

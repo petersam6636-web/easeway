@@ -95,7 +95,7 @@ type SubjectType = {
   index: number;
   deleted: string;
   created_at: string;
-  total_attendance?: string | number | null;
+  total_attendance?: string | null;
   user_id: string
 };
 
@@ -121,7 +121,7 @@ type ProjectWithStudents = SubjectType & {
    level: string | null;
   class_text: boolean;
   passMark: number;
-  total_attendance?: string | number | null;
+  total_attendance?: string | null;
   index: number;
   user_id: string;
   deleted: string;

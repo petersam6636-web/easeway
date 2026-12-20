@@ -157,17 +157,27 @@ function getNewRemark(mark: number | null) {
     return "Emerging";
 }
 
-function getBasicGradeRemark(mark: number | null) {
+function getBasicGradeInfo(mark: number | null) {
     if (mark === null || !Number.isFinite(mark)) {
-        return "Not Graded";
+        return null;
     }
 
-    const result = BASIC_GRADE_SCALE.find(
-        (item) => mark >= item.min
-    );
+    return BASIC_GRADE_SCALE.find((item) => mark >= item.min) ?? null;
+}
 
-    return result
-        ? `${result.grade} - ${result.description}`
+function getBasicGrade(mark: number | null) {
+    return getBasicGradeInfo(mark)?.grade ?? "—";
+}
+
+function getBasicRemark(mark: number | null) {
+    return getBasicGradeInfo(mark)?.description ?? "Not Graded";
+}
+
+function getBasicGradeRemark(mark: number | null) {
+    const grade = getBasicGradeInfo(mark);
+
+    return grade
+        ? `${grade.grade} - ${grade.description}`
         : "Not Graded";
 }
 
@@ -797,9 +807,7 @@ export default function CardClient({
 
     const attendanceValue = studentInfo.attendance;
     const attendance = getNumericAttendance(attendanceValue);
-    const totalAttendance = getNumericAttendance(
-        project.total_attendance ?? school.total_attendance
-    );
+    const totalAttendance = getNumericAttendance(project.total_attendance);
     const attitude =
         studentInfo.conduct ??
         studentInfo.attitude ??
@@ -1212,8 +1220,16 @@ export default function CardClient({
                                         Position
                                     </th>
 
-                                    <th className={`${includeClassText ? "w-[28%]" : "w-[30%]"} border border-blue-800 px-1 py-2 text-center`}>
-                                        {secondarySchool ? "Grade" : "Grade / Remark"}
+                                    {!secondarySchool && (
+                                        <th className={`${includeClassText ? "w-[9%]" : "w-[10%]"} border border-blue-800 px-1 py-2 text-center`}>
+                                            Grade
+                                        </th>
+                                    )}
+                                    <th className={`${secondarySchool
+                                        ? includeClassText ? "w-[28%]" : "w-[30%]"
+                                        : includeClassText ? "w-[19%]" : "w-[20%]"
+                                    } border border-blue-800 px-1 py-2 text-center`}>
+                                        {secondarySchool ? "Grade" : "Remark"}
                                     </th>
                                 </tr>
                             </thead>
@@ -1247,10 +1263,16 @@ export default function CardClient({
                                                 : "-"}
                                         </td>
 
+                                        {!secondarySchool && (
+                                            <td className="border border-slate-300 px-1 py-[7px] text-center font-semibold text-slate-700">
+                                                {getBasicGrade(item.mark)}
+                                            </td>
+                                        )}
+
                                         <td className="break-words border border-slate-300 px-1 py-[7px] text-center font-semibold text-slate-700">
                                             {secondarySchool
                                                 ? getGrade(item.mark)
-                                                : getBasicGradeRemark(item.mark)}
+                                                : getBasicRemark(item.mark)}
                                         </td>
                                     </tr>
                                 ))}
