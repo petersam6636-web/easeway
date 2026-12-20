@@ -1399,34 +1399,34 @@ function TerminalReportCard({
                     <table className="w-full table-fixed border-collapse text-[10px]">
                         <thead>
                             <tr className="bg-blue-950 text-white">
-                                <th className={`${includeClassText ? "w-[23%]" : "w-[35%]"} border border-blue-950 px-2 py-2 text-left`}>
+                                <th className={`${includeClassText ? "w-[23%]" : "w-[35%]"} border border-blue-950 px-2 py-1.5 text-left`}>
                                     Subject
                                 </th>
-                                <th className={`${includeClassText ? "w-[12%]" : "w-[20%]"} border border-blue-800 px-1 py-2 text-center`}>
+                                <th className={`${includeClassText ? "w-[12%]" : "w-[20%]"} border border-blue-800 px-1 py-1.5 text-center`}>
                                     Exams Score
                                 </th>
                                 {includeClassText && (
-                                    <th className="w-[12%] border border-blue-800 px-1 py-2 text-center">
+                                    <th className="w-[12%] border border-blue-800 px-1 py-1.5 text-center">
                                         Class Scores
                                     </th>
                                 )}
                                 {includeClassText && (
-                                    <th className="w-[13%] border border-blue-800 px-1 py-2 text-center">
+                                    <th className="w-[13%] border border-blue-800 px-1 py-1.5 text-center">
                                         Total (100%)
                                     </th>
                                 )}
-                                <th className={`${includeClassText ? "w-[12%]" : "w-[15%]"} border border-blue-800 px-1 py-2 text-center`}>
+                                <th className={`${includeClassText ? "w-[12%]" : "w-[15%]"} border border-blue-800 px-1 py-1.5 text-center`}>
                                     Position
                                 </th>
                                 {!secondarySchool && (
-                                    <th className={`${includeClassText ? "w-[9%]" : "w-[10%]"} border border-blue-800 px-1 py-2 text-center`}>
+                                    <th className={`${includeClassText ? "w-[9%]" : "w-[10%]"} border border-blue-800 px-1 py-1.5 text-center`}>
                                         Grade
                                     </th>
                                 )}
                                 <th className={`${secondarySchool
                                     ? includeClassText ? "w-[28%]" : "w-[30%]"
                                     : includeClassText ? "w-[19%]" : "w-[20%]"
-                                } border border-blue-800 px-1 py-2 text-center`}>
+                                } border border-blue-800 px-1 py-1.5 text-center`}>
                                     {secondarySchool ? "Grade" : "Remark"}
                                 </th>
                             </tr>
@@ -1435,39 +1435,39 @@ function TerminalReportCard({
                         <tbody>
                             {subjects.map((item: any) => (
                                 <tr key={item.key}>
-                                    <td className="break-words border border-slate-300 px-2 py-2 font-semibold text-slate-800">
+                                    <td className="break-words border border-slate-300 px-2 py-1.5 font-semibold text-slate-800">
                                         {item.name}
                                     </td>
 
-                                    <td className="border border-slate-300 px-1 py-2 text-center font-bold text-slate-900">
+                                    <td className="border border-slate-300 px-1 py-1.5 text-center font-bold text-slate-900">
                                         {item.examMark ?? "-"}
                                     </td>
 
                                     {includeClassText && (
-                                        <td className="border border-slate-300 px-1 py-2 text-center font-bold text-slate-900">
+                                        <td className="border border-slate-300 px-1 py-1.5 text-center font-bold text-slate-900">
                                             {item.classMark ?? "-"}
                                         </td>
                                     )}
 
                                     {includeClassText && (
-                                        <td className="border border-slate-300 px-1 py-2 text-center font-bold text-slate-900">
+                                        <td className="border border-slate-300 px-1 py-1.5 text-center font-bold text-slate-900">
                                             {item.mark ?? "-"}
                                         </td>
                                     )}
 
-                                    <td className="border border-slate-300 px-1 py-2 text-center text-slate-700">
+                                    <td className="border border-slate-300 px-1 py-1.5 text-center text-slate-700">
                                         {item.position !== null
                                             ? ordinal(item.position)
                                             : "-"}
                                     </td>
 
                                     {!secondarySchool && (
-                                        <td className="border border-slate-300 px-1 py-2 text-center font-semibold text-slate-700">
+                                        <td className="border border-slate-300 px-1 py-1.5 text-center font-semibold text-slate-700">
                                             {getBasicGrade(item.mark)}
                                         </td>
                                     )}
 
-                                    <td className="break-words border border-slate-300 px-1 py-2 text-center font-semibold text-slate-700">
+                                    <td className="break-words border border-slate-300 px-1 py-1.5 text-center font-semibold text-slate-700">
                                         {secondarySchool
                                             ? item.grade
                                             : getBasicRemark(item.mark)}
@@ -1506,7 +1506,7 @@ function TerminalReportCard({
                         {assessmentRows.map((row) => (
                             <div
                                 key={row.label}
-                                className="grid grid-cols-[150px_8px_minmax(0,1fr)] items-start gap-x-1 py-1.5"
+                                className="grid grid-cols-[150px_8px_minmax(0,1fr)] items-start gap-x-1 py-1"
                             >
                                 <span className="whitespace-nowrap font-bold uppercase text-slate-500">
                                     {row.label}
@@ -1526,44 +1526,46 @@ function TerminalReportCard({
                     </div>
                 </section>
 
-                <section className="mt-2 rounded-xl border border-slate-300 p-2">
-                    <h3 className="mb-1 text-center text-xs font-extrabold uppercase tracking-wide text-blue-950">
-                        Grading Key
-                    </h3>
+                {!secondarySchool && (
+                    <section className="mt-2 rounded-xl border border-slate-300 p-2">
+                        <h3 className="mb-1 text-center text-xs font-extrabold uppercase tracking-wide text-blue-950">
+                            Grading Key
+                        </h3>
 
-                    <div className="overflow-hidden rounded-lg border border-slate-300">
-                        <table className="w-full table-fixed border-collapse text-[9px] leading-tight">
-                            <thead>
-                                <tr className="bg-blue-950 text-white">
-                                    <th className="w-[35%] border border-blue-800 px-2 py-1 text-left">
-                                        Marks
-                                    </th>
-                                    <th className="w-[15%] border border-blue-800 px-2 py-1 text-center">
-                                        Grade
-                                    </th>
-                                    <th className="w-[50%] border border-blue-800 px-2 py-1 text-left">
-                                        Grade Description
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {gradingKeyRows.map((item) => (
-                                    <tr key={`${item.marks}-${item.grade}`}>
-                                        <td className="break-words border border-slate-300 px-2 py-1 font-semibold text-slate-800">
-                                            {item.marks}
-                                        </td>
-                                        <td className="border border-slate-300 px-2 py-1 text-center font-extrabold text-blue-950">
-                                            {item.grade}
-                                        </td>
-                                        <td className="break-words border border-slate-300 px-2 py-1 font-semibold text-slate-700">
-                                            {item.description}
-                                        </td>
+                        <div className="overflow-hidden rounded-lg border border-slate-300">
+                            <table className="w-full table-fixed border-collapse text-[9px] leading-tight">
+                                <thead>
+                                    <tr className="bg-blue-950 text-white">
+                                        <th className="w-[35%] border border-blue-800 px-2 py-1 text-left">
+                                            Marks
+                                        </th>
+                                        <th className="w-[15%] border border-blue-800 px-2 py-1 text-center">
+                                            Grade
+                                        </th>
+                                        <th className="w-[50%] border border-blue-800 px-2 py-1 text-left">
+                                            Grade Description
+                                        </th>
                                     </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
+                                </thead>
+                                <tbody>
+                                    {gradingKeyRows.map((item) => (
+                                        <tr key={`${item.marks}-${item.grade}`}>
+                                            <td className="break-words border border-slate-300 px-2 py-1 font-semibold text-slate-800">
+                                                {item.marks}
+                                            </td>
+                                            <td className="border border-slate-300 px-2 py-1 text-center font-extrabold text-blue-950">
+                                                {item.grade}
+                                            </td>
+                                            <td className="break-words border border-slate-300 px-2 py-1 font-semibold text-slate-700">
+                                                {item.description}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                )}
 
                 {profileDetails.length > 0 && (
                     <section className="mt-4 rounded-xl border border-slate-300 p-3">
