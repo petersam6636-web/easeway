@@ -1245,11 +1245,6 @@ function TerminalReportCard({
             value: teacherRemark || "Not recorded",
             prominent: false,
         },
-        {
-            label: "Vacation Date",
-            value: formatDate(vacationDate),
-            prominent: false,
-        },
     ];
 
     return (
@@ -1389,9 +1384,9 @@ function TerminalReportCard({
                     </div>
 
                     <div>
-                        <p className="text-slate-500">Assessment</p>
-                        <p className="mt-1 font-bold text-slate-900">
-                            Terminal Assessment
+                        <p className="text-slate-500">Total Score</p>
+                        <p className="mt-1 font-extrabold text-blue-950">
+                            {total}/{maximum}
                         </p>
                     </div>
                 </section>
@@ -1483,39 +1478,6 @@ function TerminalReportCard({
                     </table>
                 </section>
 
-                <section className="mt-4 grid grid-cols-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-center">
-                    <div className="border-r border-slate-200 p-3">
-                        <p className="text-[10px] font-semibold text-slate-500">
-                            TOTAL SCORE
-                        </p>
-                        <p className="mt-1 text-lg font-extrabold">
-                            {total}/{maximum}
-                        </p>
-                    </div>
-
-                    <div className="border-r border-slate-200 p-3">
-                        <p className="text-[10px] font-semibold text-slate-500">
-                            AVERAGE
-                        </p>
-                        <p className="mt-1 text-lg font-extrabold">
-                            {average.toFixed(1)}%
-                        </p>
-                    </div>
-
-                    <div className="p-3">
-                        <p className="text-[10px] font-semibold text-slate-500">
-                            OVERALL REMARK
-                        </p>
-                        <p className="mt-1 text-base font-extrabold">
-                            {subjects.some((item: any) => item.mark !== null)
-                                ? secondarySchool
-                                    ? getNewRemark(average)
-                                    : getBasicGradeRemark(average)
-                                : "Not Graded"}
-                        </p>
-                    </div>
-                </section>
-
                 <section className="mt-3 flex items-center justify-between rounded-xl border-2 border-blue-950 p-3 text-[11px]">
                     <div>
                         <p className="font-bold uppercase text-blue-950">
@@ -1544,7 +1506,7 @@ function TerminalReportCard({
                         {assessmentRows.map((row) => (
                             <div
                                 key={row.label}
-                                className="grid grid-cols-[150px_8px_minmax(0,1fr)] items-start gap-x-1 py-2"
+                                className="grid grid-cols-[150px_8px_minmax(0,1fr)] items-start gap-x-1 py-1.5"
                             >
                                 <span className="whitespace-nowrap font-bold uppercase text-slate-500">
                                     {row.label}
