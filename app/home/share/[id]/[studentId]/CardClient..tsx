@@ -90,6 +90,30 @@ const BASIC_GRADE_SCALE = [
     },
 ];
 
+function getGradingKeyRows(secondarySchool: boolean) {
+    if (secondarySchool) {
+        return GRADE_SCALE.map((item) => ({
+            marks:
+                item.max === 100
+                    ? `${item.min}% and above`
+                    : `${item.min}–${item.max}%`,
+            grade: item.grade,
+            description: item.description,
+        }));
+    }
+
+    return BASIC_GRADE_SCALE.map((item) => ({
+        marks:
+            item.range === "80+"
+                ? "80% and above"
+                : item.range === "64 and below"
+                  ? "64% and below"
+                  : `${item.range}%`,
+        grade: item.grade,
+        description: item.description,
+    }));
+}
+
 const SUBJECT_ALIASES: Record<string, string[]> = {
     English: ["english", "english language"],
     Mathematics: ["mathematics", "maths", "math"],
@@ -780,6 +804,15 @@ export default function CardClient({
     );
 
     const studentName = getStudentName(student);
+    const studentClass =
+        student.class_name ??
+        student.class ??
+        student.current_class ??
+        student.grade ??
+        studentInfo.class_name ??
+        studentInfo.class ??
+        project.description ??
+        "Not specified";
 
     const term =
         project.term ??
@@ -863,6 +896,20 @@ export default function CardClient({
             item.value !== undefined &&
             item.value !== ""
     );
+    const gradingKeyRows = getGradingKeyRows(secondarySchool);
+    const attendanceCount = attendance
+        ? `${attendance.number}${attendance.isPercentage ? "%" : ""}`
+        : attendanceValue !== null &&
+            attendanceValue !== undefined &&
+            String(attendanceValue).trim()
+          ? String(attendanceValue)
+          : "Not recorded";
+    const conductText = Array.isArray(attitude)
+        ? attitude.join(", ")
+        : String(attitude ?? "Not recorded");
+    const interestText = Array.isArray(interest)
+        ? interest.join(", ")
+        : String(interest ?? "Not recorded");
 
     return (
         <main className="min-h-screen bg-slate-50 px-2 py-1.5 sm:px-3 sm:py-2 md:px-2 lg:px-5 lg:py-5">
@@ -946,7 +993,7 @@ export default function CardClient({
                         padding: 5mm !important;
 
                         border: none !important;
-                        border-radius: 0 !important;
+                        border-radius: 4mm !important;
                         box-shadow: none !important;
 
                         overflow: hidden !important;
@@ -1049,14 +1096,14 @@ export default function CardClient({
             <article
                 id="report-print-card"
                 aria-hidden="true"
-                className="report-paper relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden bg-white p-[5mm] text-slate-900"
+                className="report-paper relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-[5mm] text-slate-900 shadow-sm"
                 style={{
                     fontFamily: "Arial, sans-serif",
                     printColorAdjust: "exact",
                     WebkitPrintColorAdjust: "exact",
                 }}
             >
-                <div className="pointer-events-none absolute inset-[3mm] border-2 border-blue-950/80" />
+                <div className="pointer-events-none absolute inset-[3mm] rounded-xl border-2 border-blue-950/80" />
 
                 {logo && (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -1155,8 +1202,8 @@ export default function CardClient({
                         </div>
                     </section>
 
-                    <section className="mt-4 grid grid-cols-4 gap-3 rounded-lg border border-slate-300 p-3 text-[11px]">
-                        <div className="col-span-2">
+                    <section className="mt-4 grid grid-cols-4 gap-3 rounded-xl border border-slate-300 p-3 text-[11px]">
+                        <div className="col-span-2 min-w-0">
                             <p className="text-slate-500">Student Name</p>
                             <div className="mt-1 flex items-center gap-3">
                                 {profileImage && (
@@ -1167,9 +1214,14 @@ export default function CardClient({
                                         className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover"
                                     />
                                 )}
-                                <p className="font-extrabold uppercase text-slate-950">
-                                    {studentName}
-                                </p>
+                                <div className="min-w-0">
+                                    <p className="break-words font-extrabold uppercase text-slate-950">
+                                        {studentName}
+                                    </p>
+                                    <p className="mt-1 break-words font-semibold text-slate-700">
+                                        Class: {studentClass}
+                                    </p>
+                                </div>
                             </div>
                         </div>
 
@@ -1188,8 +1240,8 @@ export default function CardClient({
                         </div>
                     </section>
 
-                    <section className="mt-5 shrink-0">
-                        <h3 className="mb-2 text-center text-sm font-extrabold uppercase tracking-wider text-blue-950">
+                    <section className="mt-5 shrink-0 overflow-hidden rounded-xl border border-slate-300">
+                        <h3 className="mb-2 px-3 pt-3 text-center text-sm font-extrabold uppercase tracking-wider text-blue-950">
                             Academic Performance
                         </h3>
 
@@ -1237,39 +1289,39 @@ export default function CardClient({
                             <tbody>
                                 {results.map((item) => (
                                     <tr key={item.name}>
-                                        <td className="break-words border border-slate-300 px-2 py-[7px] font-semibold text-slate-800">
+                                        <td className="break-words border border-slate-300 px-2 py-2 font-semibold text-slate-800">
                                             {item.name}
                                         </td>
 
-                                        <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
+                                        <td className="border border-slate-300 px-1 py-2 text-center font-bold text-slate-900">
                                             {item.examMark ?? "—"}
                                         </td>
 
                                         {includeClassText && (
-                                            <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
+                                            <td className="border border-slate-300 px-1 py-2 text-center font-bold text-slate-900">
                                                 {item.classMark ?? "—"}
                                             </td>
                                         )}
 
                                         {includeClassText && (
-                                            <td className="border border-slate-300 px-1 py-[7px] text-center font-bold text-slate-900">
+                                            <td className="border border-slate-300 px-1 py-2 text-center font-bold text-slate-900">
                                                 {item.mark ?? "—"}
                                             </td>
                                         )}
 
-                                        <td className="border border-slate-300 px-1 py-[7px] text-center text-slate-700">
+                                        <td className="border border-slate-300 px-1 py-2 text-center text-slate-700">
                                             {item.position !== null
                                                 ? ordinal(item.position)
                                                 : "-"}
                                         </td>
 
                                         {!secondarySchool && (
-                                            <td className="border border-slate-300 px-1 py-[7px] text-center font-semibold text-slate-700">
+                                            <td className="border border-slate-300 px-1 py-2 text-center font-semibold text-slate-700">
                                                 {getBasicGrade(item.mark)}
                                             </td>
                                         )}
 
-                                        <td className="break-words border border-slate-300 px-1 py-[7px] text-center font-semibold text-slate-700">
+                                        <td className="break-words border border-slate-300 px-1 py-2 text-center font-semibold text-slate-700">
                                             {secondarySchool
                                                 ? getGrade(item.mark)
                                                 : getBasicRemark(item.mark)}
@@ -1280,7 +1332,7 @@ export default function CardClient({
                         </table>
                     </section>
 
-                    <section className="mt-4 grid grid-cols-3 overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-center">
+                    <section className="mt-4 grid grid-cols-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-center">
                         <div className="border-r border-slate-200 p-3">
                             <p className="text-[10px] font-semibold text-slate-500">
                                 TOTAL SCORE
@@ -1312,7 +1364,7 @@ export default function CardClient({
                         </div>
                     </section>
 
-                    <section className="mt-3 flex items-center justify-between rounded-lg border-2 border-blue-950 p-3 text-[11px]">
+                    <section className="mt-3 flex items-center justify-between rounded-xl border-2 border-blue-950 p-3 text-[11px]">
                         <div>
                             <p className="font-bold uppercase text-blue-950">
                                 Project Qualification
@@ -1331,98 +1383,97 @@ export default function CardClient({
                         </span>
                     </section>
 
-                    <section className="mt-4 grid grid-cols-2 gap-4">
-                        <div className="rounded-lg border border-slate-300 p-3">
-                            <h3 className="mb-2 inline-block rounded bg-blue-950 px-3 py-1 text-[10px] font-bold uppercase text-white">
-                                Grading Key
-                            </h3>
+                    <section className="mt-4 rounded-xl border border-slate-300 bg-slate-50/50 p-4">
+                        <h3 className="mb-3 text-center text-sm font-extrabold uppercase tracking-wider text-blue-950">
+                            Other Areas of Assessment
+                        </h3>
 
-                            <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-[10px]">
-                                {(secondarySchool
-                                    ? GRADE_SCALE.map((item) => ({
-                                          range: `${item.min}–${item.max}`,
-                                          description: `${item.grade} - ${item.description}`,
-                                      }))
-                                    : BASIC_GRADE_SCALE.map((item) => ({
-                                          range: item.range,
-                                          description: `${item.grade} - ${item.description}`,
-                                      }))
-                                ).map((item) => (
-                                    <div
-                                        key={item.range}
-                                        className="flex justify-between gap-2 border-b border-slate-100 py-1"
-                                    >
-                                        <span>{item.range}</span>
-                                        <span className="font-semibold">{item.description}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="rounded-lg border border-slate-300 p-3">
-                            <h3 className="mb-2 inline-block rounded bg-blue-950 px-3 py-1 text-[10px] font-bold uppercase text-white">
-                                Other Areas of Assessment
-                            </h3>
-
-                            <div className="space-y-2 text-[10px]">
-                                <div className="grid grid-cols-[125px_10px_1fr]">
-                                    <span className="font-semibold uppercase">
-                                        Attendance
+                        <div className="grid grid-cols-1 gap-3 text-[11px] sm:grid-cols-2">
+                            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3">
+                                <p className="font-bold uppercase text-slate-500">
+                                    Attendance
+                                </p>
+                                <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 font-extrabold text-blue-950">
+                                    <span>{attendanceCount}</span>
+                                    <span className="font-medium text-slate-500">
+                                        out of
                                     </span>
-                                    <span>:</span>
                                     <span>
-                                        {attendance
-                                            ? `${attendance.number}${
-                                                  attendance.isPercentage
-                                                      ? "%"
-                                                      : totalAttendance &&
-                                                          !totalAttendance.isPercentage
-                                                        ? ` / ${totalAttendance.number}`
-                                                        : ""
-                                              }`
-                                            : attendanceValue !== null &&
-                                                attendanceValue !== undefined &&
-                                                String(attendanceValue).trim()
-                                              ? attendanceValue
-                                              : "Not recorded"}
+                                        {totalAttendance?.number ?? "Not recorded"}
                                     </span>
-                                </div>
+                                </p>
+                            </div>
 
-                                <div className="grid grid-cols-[125px_10px_1fr]">
-                                    <span className="font-semibold uppercase">
-                                        Conduct / Attitude
-                                    </span>
-                                    <span>:</span>
-                                    <span className="uppercase">
-                                        {attitude ?? "Not recorded"}
-                                    </span>
-                                </div>
+                            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3">
+                                <p className="font-bold uppercase text-slate-500">
+                                    Conduct
+                                </p>
+                                <p className="mt-1 break-words whitespace-pre-wrap text-sm font-semibold text-slate-800">
+                                    {conductText}
+                                </p>
+                            </div>
 
-                                <div className="grid grid-cols-[125px_10px_1fr]">
-                                    <span className="font-semibold uppercase">
-                                        Interest
-                                    </span>
-                                    <span>:</span>
-                                    <span className="uppercase">
-                                        {Array.isArray(interest)
-                                            ? interest.join(", ")
-                                            : interest ?? "Not recorded"}
-                                    </span>
-                                </div>
+                            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3">
+                                <p className="font-bold uppercase text-slate-500">
+                                    Interest
+                                </p>
+                                <p className="mt-1 break-words whitespace-pre-wrap font-semibold text-slate-800">
+                                    {interestText}
+                                </p>
+                            </div>
 
-                                <div className="grid grid-cols-[125px_10px_1fr]">
-                                    <span className="font-semibold uppercase">
-                                        Vacation Date
-                                    </span>
-                                    <span>:</span>
-                                    <span>{formatDate(vacationDate)}</span>
-                                </div>
+                            <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3">
+                                <p className="font-bold uppercase text-slate-500">
+                                    Vacation Date
+                                </p>
+                                <p className="mt-1 break-words font-semibold text-slate-800">
+                                    {formatDate(vacationDate)}
+                                </p>
                             </div>
                         </div>
                     </section>
 
+                    <section className="mt-3 rounded-xl border border-slate-300 p-4">
+                        <h3 className="mb-3 text-center text-sm font-extrabold uppercase tracking-wider text-blue-950">
+                            Grading Key
+                        </h3>
+
+                        <div className="overflow-hidden rounded-lg border border-slate-300">
+                            <table className="w-full table-fixed border-collapse text-[10px]">
+                                <thead>
+                                    <tr className="bg-blue-950 text-white">
+                                        <th className="w-[35%] border border-blue-800 px-2 py-2 text-left">
+                                            Marks
+                                        </th>
+                                        <th className="w-[15%] border border-blue-800 px-2 py-2 text-center">
+                                            Grade
+                                        </th>
+                                        <th className="w-[50%] border border-blue-800 px-2 py-2 text-left">
+                                            Grade Description
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {gradingKeyRows.map((item) => (
+                                        <tr key={`${item.marks}-${item.grade}`}>
+                                            <td className="break-words border border-slate-300 px-2 py-2 font-semibold text-slate-800">
+                                                {item.marks}
+                                            </td>
+                                            <td className="border border-slate-300 px-2 py-2 text-center font-extrabold text-blue-950">
+                                                {item.grade}
+                                            </td>
+                                            <td className="break-words border border-slate-300 px-2 py-2 font-semibold text-slate-700">
+                                                {item.description}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
                     {profileFields.length > 0 && (
-                        <section className="mt-4 rounded-lg border border-slate-300 p-3">
+                        <section className="mt-4 rounded-xl border border-slate-300 p-3">
                             <h3 className="mb-2 text-[10px] font-extrabold uppercase text-blue-950">
                                 Student Information
                             </h3>
@@ -1444,8 +1495,8 @@ export default function CardClient({
                     )}
 
                     {(teacherRemark || headTeacherRemark) && (
-                        <section className="mt-4 grid grid-cols-2 gap-3 text-[10px]">
-                            <div className="rounded-lg border border-slate-300 p-3">
+                        <section className="mt-4 grid grid-cols-1 gap-3 text-[10px] sm:grid-cols-2">
+                            <div className="rounded-xl border border-slate-300 p-3">
                                 <p className="mb-1 font-bold uppercase text-blue-950">
                                     Class Teacher&apos;s Remark
                                 </p>
@@ -1454,7 +1505,7 @@ export default function CardClient({
                                 </p>
                             </div>
 
-                            <div className="rounded-lg border border-slate-300 p-3">
+                            <div className="rounded-xl border border-slate-300 p-3">
                                 <p className="mb-1 font-bold uppercase text-blue-950">
                                     Head Teacher&apos;s Remark
                                 </p>
