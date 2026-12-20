@@ -8,6 +8,7 @@
   --duration-500: 200ms;
 }
 
+
 @keyframes modal-pop-in {
   0% {
     opacity: 0;
