@@ -524,8 +524,6 @@ export default function AddStudent() {
 
       const newStudentId = student.id;
 
-      console.log("New student ID:", newStudentId);
-
       // STEP 2: INSERT OPTIONAL ASSESSMENT
       if (hasAssessment) {
         const { error: assessmentError } = await supabase

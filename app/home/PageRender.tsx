@@ -27,19 +27,14 @@ async function fetchProjectData(userId: string): Promise<any[]> {
   const existingRequest = projectFetchRequests.get(userId);
 
   if (existingRequest) {
-    console.log("Reusing existing project fetch for:", userId);
     return existingRequest;
   }
 
   const request = (async () => {
     try {
-      console.group("EASEWAY PROJECT FETCHING");
-
       // ==========================================
       // STEP 1: FETCH THE USER'S PROJECTS
       // ==========================================
-
-      console.log("Fetching projects for:", userId);
 
       const {
         data: projects,
@@ -56,19 +51,13 @@ async function fetchProjectData(userId: string): Promise<any[]> {
 
       const projectRows = projects ?? [];
 
-      console.log("Fetched projects:", projectRows);
-      console.log("Number of projects:", projectRows.length);
-
       if (projectRows.length === 0) {
-        console.log("This user has no projects.");
         return [];
       }
 
       const projectIds = projectRows.map(
         (project) => project.id
       );
-
-      console.log("Project IDs:", projectIds);
 
       // ==========================================
       // STEP 2: FETCH SCHOOL DATA AND STUDENTS
@@ -113,10 +102,6 @@ async function fetchProjectData(userId: string): Promise<any[]> {
       const jhsStudentRows = jhsStudents ?? [];
       const primaryStudentRows = primaryStudents ?? [];
 
-      console.log("School data:", schoolData);
-      console.log("JHS students:", jhsStudentRows);
-      console.log("Primary students:", primaryStudentRows);
-
       // ==========================================
       // STEP 3: COMBINE STUDENTS
       // ==========================================
@@ -135,9 +120,6 @@ async function fetchProjectData(userId: string): Promise<any[]> {
       const primaryStudentIds = primaryStudentRows.map(
         (student) => student.id
       );
-
-      console.log("All student IDs:", studentIds);
-      console.log("Total students:", allStudents.length);
 
       // ==========================================
       // STEP 4: FETCH STUDENT DATA AND SUBJECTS
@@ -261,8 +243,6 @@ async function fetchProjectData(userId: string): Promise<any[]> {
         }
       );
 
-      console.log("Updated JHS students:", updatedJhsStudents);
-
       // ==========================================
       // STEP 6: ATTACH DATA TO EACH PRIMARY STUDENT
       // ==========================================
@@ -299,8 +279,6 @@ async function fetchProjectData(userId: string): Promise<any[]> {
         ...updatedPrimaryStudents,
       ];
 
-      console.log("Combined students:", combinedStudents);
-
       // ==========================================
       // STEP 8: ATTACH SCHOOL DATA AND STUDENTS
       // TO EACH PROJECT
@@ -327,23 +305,6 @@ async function fetchProjectData(userId: string): Promise<any[]> {
       // STEP 9: RETURN COMPLETE PROJECT DATA
       // ==========================================
 
-      console.log("FINAL PROJECT DATA:", combinedData);
-
-      console.log(
-        "FINAL PROJECT COUNT:",
-        combinedData.length
-      );
-
-      console.log(
-        "FINAL STUDENT COUNT:",
-        combinedData.reduce(
-          (total, project) => total + project.students.length,
-          0
-        )
-      );
-
-      console.log("Project data fetched successfully.");
-
       return combinedData;
 
     } catch (error) {
@@ -362,9 +323,6 @@ async function fetchProjectData(userId: string): Promise<any[]> {
       }
 
       throw error;
-
-    } finally {
-      console.groupEnd();
     }
   })();
 
@@ -403,6 +361,8 @@ export default function PageRender() {
       studentsSubjectCache.userId !== anotherOne.id ||
       studentsSubjectCache.fetchedAt <= 0
   );
+  const [loadError, setLoadError] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
   const projectFetchRequestRef = useRef(0);
 
   // ==========================================
@@ -415,6 +375,7 @@ export default function PageRender() {
 
     async function loadProjects() {
       const userId = anotherOne?.id;
+      setLoadError(false);
 
       if (!authInitialized) {
         setStudentsSubjectLoading(true);
@@ -423,8 +384,6 @@ export default function PageRender() {
       }
 
       if (!userId) {
-        console.log("No logged-in user found.");
-
         setStudentsSubject([]);
         setStudentsSubjectCache({ userId: "", fetchedAt: 0 });
         if (requestId === projectFetchRequestRef.current) {
@@ -489,14 +448,12 @@ export default function PageRender() {
           userId,
           fetchedAt: Date.now(),
         });
-
-        console.log("Global project data updated successfully.");
-
       } catch (error) {
         console.error("Unable to load project data:", error);
 
         if (isMounted) {
           setStudentsSubject([]);
+          setLoadError(true);
         }
 
       } finally {
@@ -522,6 +479,7 @@ export default function PageRender() {
     setStudentsSubjectLoading,
     studentsSubjectCache.fetchedAt,
     studentsSubjectCache.userId,
+    retryCount,
   ]);
 
   // ==========================================
@@ -544,6 +502,29 @@ export default function PageRender() {
 
   if (!authInitialized || loading) {
     return <ProjectLoading />;
+  }
+
+  if (loadError) {
+    return (
+      <div
+        role="alert"
+        className="mx-auto max-w-lg rounded-2xl border border-red-100 bg-white p-8 text-center shadow-sm"
+      >
+        <h1 className="text-lg font-semibold text-slate-900">
+          We couldn&apos;t load your projects
+        </h1>
+        <p className="mt-2 text-sm text-slate-600">
+          An error occurred. Please try again in a moment.
+        </p>
+        <button
+          type="button"
+          onClick={() => setRetryCount((count) => count + 1)}
+          className="mt-5 rounded-lg bg-blue-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
+        >
+          Try again
+        </button>
+      </div>
+    );
   }
 
   // Show Project only when active projects exist.
