@@ -97,7 +97,9 @@ const ProjectCard = memo(function ProjectCard({
 
   const normalizedMethod = project.method?.trim().toLowerCase();
   const isJHS = normalizedMethod === "jhs";
+  const isPrimary = normalizedMethod === "primary";
   const isCustom = normalizedMethod === "custom";
+  const canResumeProject = isCustom || isJHS || isPrimary;
 
   const school = project.school_data;
   const logoUrl = school?.logo_image;
@@ -143,13 +145,19 @@ const ProjectCard = memo(function ProjectCard({
   const handleOpenProject = useCallback(() => {
     if (deleting) return;
 
-    if (isCustom) {
+    if (canResumeProject) {
       onResumeProject(project.id);
       return;
     }
 
     onDownloadReport(project.id);
-  }, [deleting, isCustom, onDownloadReport, onResumeProject, project.id]);
+  }, [
+    canResumeProject,
+    deleting,
+    onDownloadReport,
+    onResumeProject,
+    project.id,
+  ]);
 
   const handleCardKeyDown = (
     e: KeyboardEvent<HTMLDivElement>
@@ -203,8 +211,8 @@ const ProjectCard = memo(function ProjectCard({
         role="link"
         tabIndex={0}
         aria-label={
-          isCustom
-            ? `Resume ${project.header || "custom project"}`
+          canResumeProject
+            ? `Continue ${project.header || "project"}`
             : `Open report downloads for ${project.header || "project"}`
         }
         onClick={handleOpenProject}
@@ -438,7 +446,9 @@ const ProjectCard = memo(function ProjectCard({
           </div>
 
           <div className={`flex shrink-0 items-center gap-2 text-xs font-bold ${accent.method}`}>
-            <span>{isCustom ? "Continue project" : "Open reports"}</span>
+            <span>
+              {canResumeProject ? "Continue project" : "Open reports"}
+            </span>
             <span
               className={`
                 flex h-8 w-8 items-center justify-center
