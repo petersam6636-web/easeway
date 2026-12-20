@@ -10,6 +10,7 @@ interface SchoolLogoUploadProps {
   onRemove: () => void;
   isUploading: boolean;
   uploadError: string;
+  imageLabel?: string;
 }
 
 export default function SchoolLogoUpload({
@@ -18,6 +19,7 @@ export default function SchoolLogoUpload({
   onRemove,
   isUploading,
   uploadError,
+  imageLabel = "School Logo",
 }: SchoolLogoUploadProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -71,7 +73,7 @@ export default function SchoolLogoUpload({
     <div className="w-full space-y-3">
       <div className="flex items-center justify-between">
         <label className="text-sm font-semibold text-slate-700">
-          School Logo
+          {imageLabel}
           <span className="ml-1 font-normal text-slate-400">
             (Optional)
           </span>
@@ -104,18 +106,18 @@ export default function SchoolLogoUpload({
           <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-100 bg-slate-50">
             <img
               src={value}
-              alt="School logo preview"
+              alt={`${imageLabel} preview`}
               className="h-full w-full rounded-full object-contain"
             />
           </div>
 
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-slate-800">
-              School logo
+              {imageLabel}
             </p>
 
             <p className="mt-1 text-xs text-slate-500">
-              Your logo is ready to use.
+              Your {imageLabel.toLowerCase()} is ready to use.
             </p>
 
             <button
@@ -167,7 +169,7 @@ export default function SchoolLogoUpload({
           }}
           role="button"
           tabIndex={isUploading ? -1 : 0}
-          aria-label="Upload school logo by clicking or dragging an image here"
+          aria-label={`Upload ${imageLabel.toLowerCase()} by clicking or dragging an image here`}
           className={`group flex min-h-40 w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-7 text-center outline-none transition-all duration-300 ease-out ${
             isUploading
               ? "cursor-wait border-blue-300 bg-blue-50/50"
@@ -192,10 +194,10 @@ export default function SchoolLogoUpload({
 
           <p className="text-sm font-semibold text-slate-800">
             {isUploading
-              ? "Uploading your school logo..."
+              ? `Uploading your ${imageLabel.toLowerCase()}...`
               : isDragging
-                ? "Drop your logo here"
-                : "Drag and drop your logo"}
+                ? `Drop your ${imageLabel.toLowerCase()} here`
+                : `Drag and drop your ${imageLabel.toLowerCase()}`}
           </p>
 
           <p className="mt-1.5 text-xs text-slate-500">

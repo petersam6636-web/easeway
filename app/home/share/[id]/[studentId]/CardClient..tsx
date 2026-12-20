@@ -67,12 +67,30 @@ const GRADE_SCALE = [
     { min: 0, max: 34, grade: "F", description: "FAIL" },
 ];
 
-const NEW_REMARK_SCALE = [
-    { min: 80, max: 100, description: "Highly Proficient" },
-    { min: 68, max: 79, description: "Proficient" },
-    { min: 54, max: 67, description: "Approaching Proficient" },
-    { min: 40, max: 53, description: "Developing" },
-    { min: 0, max: 39, description: "Emerging" },
+const BASIC_GRADE_SCALE = [
+    {
+        min: 80,
+        max: Number.POSITIVE_INFINITY,
+        range: "80+",
+        grade: "A",
+        description: "Advanced",
+    },
+    { min: 75, max: 79, range: "75–79", grade: "P", description: "Proficient" },
+    {
+        min: 70,
+        max: 74,
+        range: "70–74",
+        grade: "AP",
+        description: "Approaching Proficiency",
+    },
+    { min: 65, max: 69, range: "65–69", grade: "D", description: "Developing" },
+    {
+        min: Number.NEGATIVE_INFINITY,
+        max: 64,
+        range: "64 and below",
+        grade: "B",
+        description: "Beginning",
+    },
 ];
 
 const SUBJECT_ALIASES: Record<string, string[]> = {
@@ -140,6 +158,20 @@ function getNewRemark(mark: number | null) {
     if (mark >= 40) return "Developing";
 
     return "Emerging";
+}
+
+function getBasicGradeRemark(mark: number | null) {
+    if (mark === null || !Number.isFinite(mark)) {
+        return "Not Graded";
+    }
+
+    const result = BASIC_GRADE_SCALE.find(
+        (item) => mark >= item.min && mark <= item.max
+    );
+
+    return result
+        ? `${result.grade} - ${result.description}`
+        : "Not Graded";
 }
 
 function getGrade(mark: number | null) {
@@ -432,6 +464,18 @@ function formatDate(value: unknown) {
     });
 }
 
+function getNumericAttendance(value: unknown) {
+    if (value === null || value === undefined || value === "") return null;
+
+    const text = String(value).trim();
+    if (!text) return null;
+
+    const isPercentage = text.endsWith("%");
+    const number = Number(isPercentage ? text.slice(0, -1).trim() : text);
+
+    return Number.isFinite(number) ? { number, isPercentage } : null;
+}
+
 function ordinal(value: number | null) {
     if (!value) return "N/A";
 
@@ -648,7 +692,9 @@ export default function CardClient({
             qualified: markedSubjects > 0 && total >= passMark,
             overallRemark:
                 markedSubjects > 0
-                    ? getNewRemark(average)
+                    ? isSecondarySchool(project)
+                        ? getNewRemark(average)
+                        : getBasicGradeRemark(average)
                     : "Not Graded",
             school: project.school_data ?? {},
         };
@@ -752,14 +798,23 @@ export default function CardClient({
     const region =
         school.location ?? project.location ?? "Not specified";
 
-    const attendance = studentInfo.attendance;
+    const attendanceValue = studentInfo.attendance;
+    const attendance = getNumericAttendance(attendanceValue);
+    const totalAttendance = getNumericAttendance(
+        project.total_attendance ?? school.total_attendance
+    );
     const attitude =
-        studentInfo.attitude ?? studentInfo.behaviour;
+        studentInfo.conduct ??
+        studentInfo.attitude ??
+        studentInfo.behaviour;
+    const profileImage = String(
+        studentInfo.profile_image ?? student.profile_image ?? ""
+    ).trim();
     const interest = studentInfo.interest;
 
     const teacherRemark =
-        studentInfo.teacher_remark ??
         studentInfo.class_teacher_remark ??
+        studentInfo.teacher_remark ??
         studentInfo.remarks ??
         student.teacher_remark ??
         "";
@@ -1098,9 +1153,19 @@ export default function CardClient({
                     <section className="mt-4 grid grid-cols-4 gap-3 rounded-lg border border-slate-300 p-3 text-[11px]">
                         <div className="col-span-2">
                             <p className="text-slate-500">Student Name</p>
-                            <p className="mt-1 font-extrabold uppercase text-slate-950">
-                                {studentName}
-                            </p>
+                            <div className="mt-1 flex items-center gap-3">
+                                {profileImage && (
+                                    <img
+                                        src={profileImage}
+                                        alt={studentName}
+                                        crossOrigin="anonymous"
+                                        className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover"
+                                    />
+                                )}
+                                <p className="font-extrabold uppercase text-slate-950">
+                                    {studentName}
+                                </p>
+                            </div>
                         </div>
 
                         <div>
@@ -1151,7 +1216,7 @@ export default function CardClient({
                                     </th>
 
                                     <th className={`${includeClassText ? "w-[28%]" : "w-[30%]"} border border-blue-800 px-1 py-2 text-center`}>
-                                        {secondarySchool ? "Grade" : "Remarks"}
+                                        {secondarySchool ? "Grade" : "Grade / Remark"}
                                     </th>
                                 </tr>
                             </thead>
@@ -1188,7 +1253,7 @@ export default function CardClient({
                                         <td className="break-words border border-slate-300 px-1 py-[7px] text-center font-semibold text-slate-700">
                                             {secondarySchool
                                                 ? getGrade(item.mark)
-                                                : getNewRemark(item.mark)}
+                                                : getBasicGradeRemark(item.mark)}
                                         </td>
                                     </tr>
                                 ))}
@@ -1256,19 +1321,19 @@ export default function CardClient({
                             <div className="grid grid-cols-2 gap-x-5 gap-y-1 text-[10px]">
                                 {(secondarySchool
                                     ? GRADE_SCALE.map((item) => ({
-                                          min: item.min,
-                                          max: item.max,
+                                          range: `${item.min}–${item.max}`,
                                           description: `${item.grade} - ${item.description}`,
                                       }))
-                                    : NEW_REMARK_SCALE
+                                    : BASIC_GRADE_SCALE.map((item) => ({
+                                          range: item.range,
+                                          description: `${item.grade} - ${item.description}`,
+                                      }))
                                 ).map((item) => (
                                     <div
-                                        key={`${item.min}-${item.max}`}
+                                        key={item.range}
                                         className="flex justify-between gap-2 border-b border-slate-100 py-1"
                                     >
-                                        <span>
-                                            {item.min}–{item.max}
-                                        </span>
+                                        <span>{item.range}</span>
                                         <span className="font-semibold">{item.description}</span>
                                     </div>
                                 ))}
@@ -1287,18 +1352,26 @@ export default function CardClient({
                                     </span>
                                     <span>:</span>
                                     <span>
-                                        {attendance ?? "Not recorded"}
-                                        {attendance !== null &&
-                                        attendance !== undefined &&
-                                        !String(attendance).includes("%")
-                                            ? "%"
-                                            : ""}
+                                        {attendance
+                                            ? `${attendance.number}${
+                                                  attendance.isPercentage
+                                                      ? "%"
+                                                      : totalAttendance &&
+                                                          !totalAttendance.isPercentage
+                                                        ? ` / ${totalAttendance.number}`
+                                                        : ""
+                                              }`
+                                            : attendanceValue !== null &&
+                                                attendanceValue !== undefined &&
+                                                String(attendanceValue).trim()
+                                              ? attendanceValue
+                                              : "Not recorded"}
                                     </span>
                                 </div>
 
                                 <div className="grid grid-cols-[125px_10px_1fr]">
                                     <span className="font-semibold uppercase">
-                                        Attitude / Behaviour
+                                        Conduct / Attitude
                                     </span>
                                     <span>:</span>
                                     <span className="uppercase">

@@ -22,11 +22,14 @@ import {
 
 import { supabase } from "@/lib/supabase-client";
 import useApp from "@/lib/useApp";
+import SchoolLogoUpload from "../schoolData/SchoolLogoUpload";
 
 type AssessmentValues = {
   attendance: string;
   attitude: string;
+  conduct: string;
   interest: string;
+  class_teacher_remark: string;
 };
 
 type Student = {
@@ -43,7 +46,9 @@ type Project = {
 const initialAssessments: AssessmentValues = {
   attendance: "",
   attitude: "",
+  conduct: "",
   interest: "",
+  class_teacher_remark: "",
 };
 
 export default function AddStudent() {
@@ -94,6 +99,10 @@ export default function AddStudent() {
   const [assessments, setAssessments] =
     useState<AssessmentValues>(initialAssessments);
 
+  const [profileImage, setProfileImage] = useState("");
+  const [isUploadingProfileImage, setIsUploadingProfileImage] = useState(false);
+  const [profileImageUploadError, setProfileImageUploadError] = useState("");
+
   const [duplicate, setDuplicate] = useState(false);
 
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -118,7 +127,9 @@ export default function AddStudent() {
 
   // TEXTAREA REFERENCES
   const attitudeRef = useRef<HTMLTextAreaElement>(null);
+  const conductRef = useRef<HTMLTextAreaElement>(null);
   const interestRef = useRef<HTMLTextAreaElement>(null);
+  const classTeacherRemarkRef = useRef<HTMLTextAreaElement>(null);
 
   // NORMALIZE STUDENT NAMES
   const normalizeName = (name: string): string => {
@@ -248,9 +259,9 @@ export default function AddStudent() {
   }, []);
 
   // CHECK OPTIONAL ASSESSMENT
-  const hasAssessment = Object.values(assessments).some(
-    (value) => value.trim() !== ""
-  );
+  const hasAssessment =
+    Object.values(assessments).some((value) => value.trim() !== "") ||
+    Boolean(profileImage);
 
   // EXTRACT SUPABASE ERRORS
   const getErrorMessage = (err: unknown): string => {
@@ -318,6 +329,52 @@ export default function AddStudent() {
     }));
   };
 
+  const uploadStudentProfileImage = async (file: File) => {
+    try {
+      setIsUploadingProfileImage(true);
+      setProfileImageUploadError("");
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError) throw userError;
+      if (!user) throw new Error("Please log in before uploading a student image.");
+
+      const fileExtension =
+        file.name.split(".").pop()?.toLowerCase() || "png";
+      const filePath = `${user.id}/student-profiles/${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2)}.${fileExtension}`;
+
+      const { data, error } = await supabase.storage
+        .from("school-logos")
+        .upload(filePath, file, {
+          contentType: file.type,
+          cacheControl: "3600",
+          upsert: false,
+        });
+
+      if (error) throw error;
+
+      const { data: publicData } = supabase.storage
+        .from("school-logos")
+        .getPublicUrl(data.path);
+
+      setProfileImage(publicData.publicUrl);
+    } catch (uploadError: unknown) {
+      console.error("Student profile image upload error:", uploadError);
+      setProfileImageUploadError(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "Unable to upload the student image. Please try again."
+      );
+    } finally {
+      setIsUploadingProfileImage(false);
+    }
+  };
+
   // CHECK DUPLICATE STUDENT NAMES
   const checkDuplicate = (
     nameToCheck: string,
@@ -341,6 +398,11 @@ export default function AddStudent() {
     e.preventDefault();
 
     if (loading) return;
+
+    if (isUploadingProfileImage) {
+      setError("Please wait for the student image upload to finish.");
+      return;
+    }
 
     clearSuccessTimeout();
 
@@ -413,6 +475,11 @@ export default function AddStudent() {
   // SAVE STUDENT AND OPTIONAL ASSESSMENT
   const saveStudent = async () => {
     if (loading) return;
+
+    if (isUploadingProfileImage) {
+      setError("Please wait for the student image upload to finish.");
+      return;
+    }
 
     if (!projectId || !anotherOne?.id) {
       setError("Project or user information is missing.");
@@ -490,7 +557,11 @@ export default function AddStudent() {
             student_id: newStudentId,
             attendance: assessments.attendance.trim() || null,
             attitude: assessments.attitude.trim() || null,
+            conduct: assessments.conduct.trim() || null,
             interest: assessments.interest.trim() || null,
+            class_teacher_remark:
+              assessments.class_teacher_remark.trim() || null,
+            profile_image: profileImage || null,
           });
 
         // STEP 3: ROLLBACK STUDENT IF ASSESSMENT FAILS
@@ -545,6 +616,8 @@ export default function AddStudent() {
       // STEP 6: RESET FORM
       setFullName("");
       setAssessments({ ...initialAssessments });
+      setProfileImage("");
+      setProfileImageUploadError("");
 
       setDuplicate(false);
       setError("");
@@ -555,8 +628,16 @@ export default function AddStudent() {
         attitudeRef.current.style.height = "auto";
       }
 
+      if (conductRef.current) {
+        conductRef.current.style.height = "auto";
+      }
+
       if (interestRef.current) {
         interestRef.current.style.height = "auto";
+      }
+
+      if (classTeacherRemarkRef.current) {
+        classTeacherRemarkRef.current.style.height = "auto";
       }
     } catch (err) {
       console.error("Student save error:", err);
@@ -755,8 +836,33 @@ export default function AddStudent() {
               />
             </div>
 
+            {/* CONDUCT */}
+            <div className="mb-6">
+              <label
+                htmlFor="conduct"
+                className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"
+              >
+                <Heart size={17} className="text-blue-700" />
+                Conduct
+              </label>
+
+              <textarea
+                ref={conductRef}
+                id="conduct"
+                value={assessments.conduct}
+                onChange={(e) => {
+                  handleAssessment("conduct", e.target.value);
+                  resizeTextarea(e.currentTarget);
+                }}
+                placeholder="Describe the student's conduct..."
+                rows={3}
+                disabled={loading}
+                className="w-full resize-none overflow-hidden min-h-20 p-3.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all disabled:opacity-60"
+              />
+            </div>
+
             {/* INTEREST */}
-            <div>
+            <div className="mb-6">
               <label
                 htmlFor="interest"
                 className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"
@@ -779,6 +885,43 @@ export default function AddStudent() {
                 className="w-full resize-none overflow-hidden min-h-20 p-3.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all disabled:opacity-60"
               />
             </div>
+
+            {/* CLASS TEACHER REMARK */}
+            <div className="mb-6">
+              <label
+                htmlFor="class-teacher-remark"
+                className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2"
+              >
+                <ClipboardList size={17} className="text-blue-700" />
+                Class Teacher&apos;s Remark
+              </label>
+
+              <textarea
+                ref={classTeacherRemarkRef}
+                id="class-teacher-remark"
+                value={assessments.class_teacher_remark}
+                onChange={(e) => {
+                  handleAssessment("class_teacher_remark", e.target.value);
+                  resizeTextarea(e.currentTarget);
+                }}
+                placeholder="Enter an optional class teacher's remark..."
+                rows={3}
+                disabled={loading}
+                className="w-full resize-none overflow-hidden min-h-20 p-3.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition-all disabled:opacity-60"
+              />
+            </div>
+
+            <SchoolLogoUpload
+              value={profileImage}
+              onUpload={uploadStudentProfileImage}
+              onRemove={() => {
+                setProfileImage("");
+                setProfileImageUploadError("");
+              }}
+              isUploading={isUploadingProfileImage}
+              uploadError={profileImageUploadError}
+              imageLabel="Student Profile Image"
+            />
           </div>
 
           {/* SUCCESS MESSAGE */}
@@ -825,6 +968,7 @@ export default function AddStudent() {
               type="submit"
               disabled={
                 loading ||
+                isUploadingProfileImage ||
                 countLoading ||
                 !fullName.trim() ||
                 !studentTable ||
@@ -854,7 +998,7 @@ export default function AddStudent() {
             <button
               type="button"
               onClick={handleContinue}
-              disabled={loading}
+              disabled={loading || isUploadingProfileImage}
               className="w-full h-12 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 active:scale-[0.99] text-blue-700 font-semibold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               Continue
@@ -893,7 +1037,7 @@ export default function AddStudent() {
               <button
                 type="button"
                 onClick={closeConfirmation}
-                disabled={loading}
+                disabled={loading || isUploadingProfileImage}
                 className="w-9 h-9 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer"
               >
                 <X size={19} />
@@ -938,7 +1082,7 @@ export default function AddStudent() {
                         assessments[key].trim() && (
                           <div key={key}>
                             <p className="text-xs font-semibold text-slate-600 capitalize">
-                              {key}
+                              {key.replace(/_/g, " ")}
                             </p>
 
                             <p className="text-xs text-slate-500 mt-1 whitespace-pre-wrap break-words">
@@ -946,6 +1090,18 @@ export default function AddStudent() {
                             </p>
                           </div>
                         )
+                    )}
+                    {profileImage && (
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={profileImage}
+                            alt={`${fullName.trim()} profile`}
+                            className="h-12 w-12 rounded-full border border-slate-200 object-cover"
+                          />
+                          <p className="text-xs font-semibold text-slate-600">
+                            Student profile image
+                          </p>
+                        </div>
                     )}
                   </div>
                 ) : (
@@ -962,7 +1118,7 @@ export default function AddStudent() {
               <button
                 type="button"
                 onClick={closeConfirmation}
-                disabled={loading}
+                disabled={loading || isUploadingProfileImage}
                 className="order-2 sm:order-1 w-full h-11 rounded-xl border border-slate-200 text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors cursor-pointer"
               >
                 Go Back
@@ -971,7 +1127,7 @@ export default function AddStudent() {
               <button
                 type="button"
                 onClick={saveStudent}
-                disabled={loading}
+                disabled={loading || isUploadingProfileImage}
                 className="order-1 sm:order-2 w-full h-11 rounded-xl bg-blue-700 text-white font-semibold text-sm hover:bg-blue-800 flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
               >
                 {loading ? (

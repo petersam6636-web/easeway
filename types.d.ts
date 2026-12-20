@@ -5,6 +5,9 @@ type StudentOtherInfo = {
   attendance: string;
   attitude: string;
   interest: string;
+  conduct?: string | null;
+  class_teacher_remark?: string | null;
+  profile_image?: string | null;
   created_at: string;
 };
 
@@ -92,6 +95,7 @@ type SubjectType = {
   index: number;
   deleted: string;
   created_at: string;
+  total_attendance?: string | number | null;
   user_id: string
 };
 
@@ -117,6 +121,7 @@ type ProjectWithStudents = SubjectType & {
    level: string | null;
   class_text: boolean;
   passMark: number;
+  total_attendance?: string | number | null;
   index: number;
   user_id: string;
   deleted: string;
