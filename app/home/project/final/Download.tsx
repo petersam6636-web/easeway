@@ -1322,65 +1322,58 @@ function TerminalReportCard({
                     </div>
                 </header>
 
-                <section className="mt-3 grid grid-cols-4 gap-3 border-b border-slate-300 pb-2 text-[11px]">
-                    <div>
-                        <p className="text-slate-500">Term</p>
-                        <p className="font-bold text-slate-900">{term}</p>
-                    </div>
-
-                    <div>
-                        <p className="text-slate-500">Academic Year</p>
-                        <p className="font-bold text-slate-900">
-                            {academicYear ||
-                                (vacationDate
-                                    ? new Date(String(vacationDate)).getFullYear()
-                                    : "Not specified")}
-                        </p>
-                    </div>
-
-                    <div>
-                        <p className="text-slate-500">Reopening Date</p>
-                        <p className="font-bold text-slate-900">
-                            {formatDate(reopeningDate)}
-                        </p>
-                    </div>
-
-                    <div>
-                        <p className="text-slate-500">Vacation Date</p>
-                        <p className="font-bold text-slate-900">
-                            {formatDate(vacationDate)}
-                        </p>
-                    </div>
-                </section>
-
-                <section className="mt-4 flex items-center justify-center py-3 text-[11px]">
-                    <div className="flex w-[42%] items-center justify-end border-r border-slate-300 pr-4">
+                <section className="mt-4 grid grid-cols-[22%_33%_45%] items-center rounded-xl border border-slate-300 p-3 text-[11px]">
+                    <div className="flex items-center justify-center">
                         {profileImage && (
                             <img
                                 src={profileImage}
                                 alt={studentName}
                                 crossOrigin="anonymous"
-                                className="h-[33mm] w-[33mm] shrink-0 rounded-lg border border-slate-200 object-cover"
+                                className="h-[33mm] w-[33mm] shrink-0 rounded-full border border-slate-200 object-cover"
                             />
                         )}
                     </div>
 
-                    <div className="flex w-[58%] items-center justify-start gap-5 pl-4 text-left">
-                        <div className="min-w-0">
-                            <p className="mt-1 break-words font-extrabold uppercase text-slate-950">
-                                {studentName}
-                            </p>
-                            <p className="mt-1 break-words font-semibold text-slate-700">
-                                Class: {studentClass}
-                            </p>
-                                             <p className="whitespace-nowrap font-extrabold text-blue-950">
+                    <div className="min-w-0 text-center">
+                        <p className="break-words font-extrabold uppercase text-slate-950">
+                            {studentName}
+                        </p>
+                        <p className="mt-1 break-words font-semibold text-slate-700">
+                            Class: {studentClass}
+                        </p>
+                        <p className="mt-2 whitespace-nowrap font-extrabold text-blue-950">
                             {ordinal(overallPosition)} of {projectStudentCount}
                             <span className="mx-2 text-slate-400">|</span>
                             {total}/{maximum}
                         </p>
-                        </div>
+                    </div>
 
-    
+                    <div className="grid grid-cols-4 items-center gap-2 text-center">
+                        <div>
+                            <p className="text-slate-500">Term</p>
+                            <p className="mt-1 font-bold text-slate-900">{term}</p>
+                        </div>
+                        <div>
+                            <p className="text-slate-500">Academic Year</p>
+                            <p className="mt-1 font-bold text-slate-900">
+                                {academicYear ||
+                                    (vacationDate
+                                        ? new Date(String(vacationDate)).getFullYear()
+                                        : "Not specified")}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-slate-500">Reopening Date</p>
+                            <p className="mt-1 font-bold text-slate-900">
+                                {formatDate(reopeningDate)}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-slate-500">Vacation Date</p>
+                            <p className="mt-1 font-bold text-slate-900">
+                                {formatDate(vacationDate)}
+                            </p>
+                        </div>
                     </div>
                 </section>
 
