@@ -18,7 +18,7 @@ import {
     X,
     AlertCircle,
 } from "lucide-react";
-import { getCompetitionRank } from "@/utils/ranking";
+import { formatOrdinal, getCompetitionRank } from "@/utils/ranking";
 import {
     getCustomStudentSubjects,
     getCustomStudentSubjectRecords,
@@ -275,23 +275,6 @@ function getNumericAttendance(value: any) {
     const number = Number(isPercentage ? text.slice(0, -1).trim() : text);
 
     return Number.isFinite(number) ? { number, isPercentage } : null;
-}
-
-function ordinal(value: number) {
-    const remainder = value % 100;
-
-    if (remainder >= 11 && remainder <= 13) return `${value}th`;
-
-    switch (value % 10) {
-        case 1:
-            return `${value}st`;
-        case 2:
-            return `${value}nd`;
-        case 3:
-            return `${value}rd`;
-        default:
-            return `${value}th`;
-    }
 }
 
 function getStudentIdentity(student: any, index = 0) {
@@ -1343,7 +1326,7 @@ function TerminalReportCard({
                         </p>
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                             <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-extrabold text-blue-950">
-                                {ordinal(overallPosition)} / {projectStudentCount}
+                                {formatOrdinal(overallPosition)} / {projectStudentCount}
                             </span>
                             <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-extrabold text-blue-950">
                                 {total}/{maximum}
@@ -1446,7 +1429,7 @@ function TerminalReportCard({
 
                                     <td className="border border-slate-300 px-1 py-1.5 text-center text-slate-700">
                                         {item.position !== null
-                                            ? ordinal(item.position)
+                                            ? formatOrdinal(item.position)
                                             : "-"}
                                     </td>
 
@@ -1800,7 +1783,7 @@ function ClassResultSheet({
                                         <td className="border border-slate-300 px-0.5 py-1.5 text-center font-bold">
                                             {report.overallPosition !== null &&
                                             report.overallPosition !== undefined
-                                                ? ordinal(report.overallPosition)
+                                                ? formatOrdinal(report.overallPosition)
                                                 : "—"}
                                         </td>
 
