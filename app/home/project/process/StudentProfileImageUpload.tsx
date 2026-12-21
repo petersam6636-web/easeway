@@ -14,7 +14,7 @@ interface StudentProfileImageUploadProps {
   imageLabel?: string;
 }
 
-const CROP_SIZE = 288;
+const CROP_SIZE = 256;
 const OUTPUT_SIZE = 512;
 
 export default function StudentProfileImageUpload({
@@ -39,7 +39,6 @@ export default function StudentProfileImageUpload({
   const [sourceFile, setSourceFile] = useState<File | null>(null);
   const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState(1);
-  const [rotation, setRotation] = useState(0);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isSaving, setIsSaving] = useState(false);
 
@@ -54,7 +53,6 @@ export default function StudentProfileImageUpload({
     setSourceFile(null);
     setImageSize({ width: 0, height: 0 });
     setZoom(1);
-    setRotation(0);
     setOffset({ x: 0, y: 0 });
     setError("");
   };
@@ -78,7 +76,6 @@ export default function StudentProfileImageUpload({
     setSourceUrl(URL.createObjectURL(file));
     setImageSize({ width: 0, height: 0 });
     setZoom(1);
-    setRotation(0);
     setOffset({ x: 0, y: 0 });
   };
 
@@ -88,40 +85,17 @@ export default function StudentProfileImageUpload({
     openEditor(event.dataTransfer.files?.[0]);
   };
 
-  const angleRadians = (rotation * Math.PI) / 180;
-  const rotatedWidth =
-    Math.abs(imageSize.width * Math.cos(angleRadians)) +
-    Math.abs(imageSize.height * Math.sin(angleRadians));
-  const rotatedHeight =
-    Math.abs(imageSize.width * Math.sin(angleRadians)) +
-    Math.abs(imageSize.height * Math.cos(angleRadians));
   const baseScale =
-    rotatedWidth && rotatedHeight
-      ? CROP_SIZE / Math.max(rotatedWidth, rotatedHeight)
+    imageSize.width && imageSize.height
+      ? CROP_SIZE / Math.max(imageSize.width, imageSize.height)
       : 0;
   const renderedWidth = imageSize.width * baseScale * zoom;
   const renderedHeight = imageSize.height * baseScale * zoom;
 
-  const clampOffset = (
-    x: number,
-    y: number,
-    currentZoom = zoom,
-    currentRotation = rotation
-  ) => {
-    const radians = (currentRotation * Math.PI) / 180;
-    const currentRotatedWidth =
-      Math.abs(imageSize.width * Math.cos(radians)) +
-      Math.abs(imageSize.height * Math.sin(radians));
-    const currentRotatedHeight =
-      Math.abs(imageSize.width * Math.sin(radians)) +
-      Math.abs(imageSize.height * Math.cos(radians));
-    const scale =
-      currentRotatedWidth && currentRotatedHeight
-        ? (CROP_SIZE / Math.max(currentRotatedWidth, currentRotatedHeight)) *
-          currentZoom
-        : 0;
-    const maxX = Math.max(0, (currentRotatedWidth * scale - CROP_SIZE) / 2);
-    const maxY = Math.max(0, (currentRotatedHeight * scale - CROP_SIZE) / 2);
+  const clampOffset = (x: number, y: number, currentZoom = zoom) => {
+    const scale = baseScale * currentZoom;
+    const maxX = Math.max(0, (imageSize.width * scale - CROP_SIZE) / 2);
+    const maxY = Math.max(0, (imageSize.height * scale - CROP_SIZE) / 2);
 
     return {
       x: Math.max(-maxX, Math.min(x, maxX)),
@@ -176,7 +150,6 @@ export default function StudentProfileImageUpload({
         OUTPUT_SIZE / 2 + offset.x * outputScale,
         OUTPUT_SIZE / 2 + offset.y * outputScale
       );
-      context.rotate(angleRadians);
       context.scale(baseScale * zoom * outputScale, baseScale * zoom * outputScale);
       context.drawImage(
         image,
@@ -363,14 +336,14 @@ export default function StudentProfileImageUpload({
       {sourceUrl &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="fixed inset-0 z-[9999] flex min-h-[100dvh] flex-col bg-white">
+          <div className="fixed inset-0 z-[9999] flex min-h-[100dvh] items-center justify-center bg-slate-950/50 p-3 sm:p-6">
             <section
               role="dialog"
               aria-modal="true"
               aria-labelledby="student-image-crop-title"
-              className="flex min-h-0 flex-1 flex-col"
+              className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100dvh-3rem)]"
             >
-              <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3 sm:px-8">
+              <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3">
                 <div>
                   <h2
                     id="student-image-crop-title"
@@ -379,7 +352,7 @@ export default function StudentProfileImageUpload({
                     Adjust student photo
                   </h2>
                   <p className="mt-0.5 text-sm text-slate-500">
-                    Drag to position, zoom, and rotate your photo.
+                    Drag to position and zoom your photo.
                   </p>
                 </div>
                 <button
@@ -393,9 +366,9 @@ export default function StudentProfileImageUpload({
                 </button>
               </header>
 
-              <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-4 py-5 sm:gap-7 sm:px-8">
+              <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 overflow-y-auto px-4 py-4">
                 <div
-                  className="relative h-72 w-72 shrink-0 touch-none cursor-grab overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200 active:cursor-grabbing"
+                  className="relative h-64 w-64 shrink-0 touch-none cursor-grab overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-200 active:cursor-grabbing"
                   onPointerDown={handlePointerDown}
                   onPointerMove={handlePointerMove}
                   onPointerUp={() => {
@@ -425,7 +398,7 @@ export default function StudentProfileImageUpload({
                     style={{
                       width: renderedWidth || CROP_SIZE,
                       height: renderedHeight || CROP_SIZE,
-                      transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px)) rotate(${rotation}deg)`,
+                      transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
                     }}
                   />
                 </div>
@@ -460,40 +433,6 @@ export default function StudentProfileImageUpload({
                     />
                   </div>
 
-                  <div>
-                    <label
-                      htmlFor="student-profile-rotation"
-                      className="flex items-center justify-between text-sm font-semibold text-slate-700"
-                    >
-                      Angle
-                      <span className="font-normal text-slate-500">
-                        {rotation}&deg;
-                      </span>
-                    </label>
-                    <input
-                      id="student-profile-rotation"
-                      type="range"
-                      min="-180"
-                      max="180"
-                      step="1"
-                      value={rotation}
-                      onChange={(event) => {
-                        const nextRotation = Number(event.target.value);
-                        setRotation(nextRotation);
-                        setOffset((current) =>
-                          clampOffset(
-                            current.x,
-                            current.y,
-                            zoom,
-                            nextRotation
-                          )
-                        );
-                      }}
-                      disabled={!imageSize.width || isSaving}
-                      className="mt-2 w-full accent-blue-700"
-                    />
-                  </div>
-
                   {error && (
                     <p role="alert" className="text-sm text-red-600">
                       {error}
@@ -502,7 +441,7 @@ export default function StudentProfileImageUpload({
                 </div>
               </main>
 
-              <footer className="grid shrink-0 grid-cols-2 gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:px-8">
+              <footer className="grid shrink-0 grid-cols-2 gap-3 border-t border-slate-200 bg-white px-4 py-3">
                 <button
                   type="button"
                   onClick={closeEditor}

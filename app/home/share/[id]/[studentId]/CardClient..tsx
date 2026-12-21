@@ -1228,7 +1228,7 @@ export default function CardClient({
                                         src={profileImage}
                                         alt={studentName}
                                         crossOrigin="anonymous"
-                                        className="h-[22mm] w-[22mm] shrink-0 rounded-full border border-slate-200 object-cover"
+                                        className="h-[33mm] w-[33mm] shrink-0 rounded-full border border-slate-200 object-cover"
                                     />
                                 )}
                                 <div className="min-w-0">
