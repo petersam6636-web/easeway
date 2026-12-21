@@ -1353,8 +1353,8 @@ function TerminalReportCard({
                     </div>
                 </section>
 
-                <section className="mt-4 flex items-center justify-center rounded-xl border border-slate-300 p-3 text-[11px]">
-                    <div className="flex w-[42%] items-center justify-center border-r border-slate-300 pr-4">
+                <section className="mt-4 flex items-center justify-center py-3 text-[11px]">
+                    <div className="flex w-[42%] items-center justify-end border-r border-slate-300 pr-4">
                         {profileImage && (
                             <img
                                 src={profileImage}
@@ -1365,32 +1365,21 @@ function TerminalReportCard({
                         )}
                     </div>
 
-                    <div className="grid w-[58%] grid-cols-2 items-center gap-4 pl-4 text-center">
+                    <div className="flex w-[58%] items-center justify-start gap-5 pl-4 text-left">
                         <div className="min-w-0">
-                            <p className="text-slate-500">Student Name</p>
                             <p className="mt-1 break-words font-extrabold uppercase text-slate-950">
                                 {studentName}
                             </p>
-                            <p className="mt-2 break-words font-semibold text-slate-700">
-                                <span className="text-slate-500">Class:</span> {studentClass}
+                            <p className="mt-1 break-words font-semibold text-slate-700">
+                                Class: {studentClass}
                             </p>
                         </div>
 
-                        <div className="grid gap-3">
-                            <div>
-                                <p className="text-slate-500">Overall Position</p>
-                                <p className="mt-1 font-extrabold text-blue-950">
-                                    {ordinal(overallPosition)} of {projectStudentCount}
-                                </p>
-                            </div>
-
-                            <div>
-                                <p className="text-slate-500">Total Score</p>
-                                <p className="mt-1 font-extrabold text-blue-950">
-                                    {total}/{maximum}
-                                </p>
-                            </div>
-                        </div>
+                        <p className="whitespace-nowrap font-extrabold text-blue-950">
+                            {ordinal(overallPosition)} of {projectStudentCount}
+                            <span className="mx-2 text-slate-400">|</span>
+                            {total}/{maximum}
+                        </p>
                     </div>
                 </section>
 
