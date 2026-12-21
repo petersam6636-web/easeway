@@ -1322,7 +1322,7 @@ function TerminalReportCard({
                     </div>
                 </header>
 
-                <section className="mt-4 grid grid-cols-[22%_33%_45%] items-center rounded-xl border border-slate-300 p-3 text-[11px]">
+                <section className="mt-4 grid grid-cols-[18%_32%_50%] items-center gap-3 rounded-xl border border-slate-300 p-4 text-[11px]">
                     <div className="flex items-center justify-center">
                         {profileImage && (
                             <img
@@ -1334,43 +1334,46 @@ function TerminalReportCard({
                         )}
                     </div>
 
-                    <div className="min-w-0 text-center">
+                    <div className="min-w-0 pl-4 text-left">
                         <p className="break-words font-extrabold uppercase text-slate-950">
                             {studentName}
                         </p>
-                        <p className="mt-1 break-words font-semibold text-slate-700">
+                        <p className="mt-1.5 break-words font-semibold text-slate-600">
                             Class: {studentClass}
                         </p>
-                        <p className="mt-2 whitespace-nowrap font-extrabold text-blue-950">
-                            {ordinal(overallPosition)} of {projectStudentCount}
-                            <span className="mx-2 text-slate-400">|</span>
-                            {total}/{maximum}
-                        </p>
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-extrabold text-blue-950">
+                                {ordinal(overallPosition)} / {projectStudentCount}
+                            </span>
+                            <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-extrabold text-blue-950">
+                                {total}/{maximum}
+                            </span>
+                        </div>
                     </div>
 
-                    <div className="grid grid-cols-4 items-center gap-2 text-center">
-                        <div>
-                            <p className="text-slate-500">Term</p>
-                            <p className="mt-1 font-bold text-slate-900">{term}</p>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-slate-50 px-4 py-3">
+                        <div className="min-w-0">
+                            <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Term</p>
+                            <p className="mt-1 truncate font-bold text-slate-900">{term}</p>
                         </div>
-                        <div>
-                            <p className="text-slate-500">Academic Year</p>
-                            <p className="mt-1 font-bold text-slate-900">
+                        <div className="min-w-0">
+                            <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Academic Year</p>
+                            <p className="mt-1 truncate font-bold text-slate-900">
                                 {academicYear ||
                                     (vacationDate
                                         ? new Date(String(vacationDate)).getFullYear()
                                         : "Not specified")}
                             </p>
                         </div>
-                        <div>
-                            <p className="text-slate-500">Reopening Date</p>
-                            <p className="mt-1 font-bold text-slate-900">
+                        <div className="min-w-0">
+                            <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Reopening Date</p>
+                            <p className="mt-1 truncate font-bold text-slate-900">
                                 {formatDate(reopeningDate)}
                             </p>
                         </div>
-                        <div>
-                            <p className="text-slate-500">Vacation Date</p>
-                            <p className="mt-1 font-bold text-slate-900">
+                        <div className="min-w-0">
+                            <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Vacation Date</p>
+                            <p className="mt-1 truncate font-bold text-slate-900">
                                 {formatDate(vacationDate)}
                             </p>
                         </div>
