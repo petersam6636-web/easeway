@@ -347,6 +347,7 @@ export default function AddStudent() {
           ? uploadError.message
           : "Unable to upload the student image. Please try again."
       );
+      throw uploadError;
     } finally {
       setIsUploadingProfileImage(false);
     }
