@@ -1066,17 +1066,7 @@ export default function CardClient({
                 }
             `}</style>
 
-            {/* Navigation and print controls */}
-            <div className="no-print mx-auto flex w-full max-w-[850px] items-center">
-                <Link
-                    href={`/home/share/${encodeURIComponent(projectId)}`}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                    <ArrowLeft size={17} />
-                    Back
-                </Link>
-            </div>
-
+            {/* Print controls */}
             <section className="no-print mx-auto flex min-h-[70vh] w-full max-w-[560px] items-center justify-center">
                 <div className="w-full rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl sm:p-8 lg:p-10">
                     <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-900">
@@ -1219,41 +1209,44 @@ export default function CardClient({
                         </div>
                     </section>
 
-                    <section className="mt-4 grid grid-cols-4 gap-3 rounded-xl border border-slate-300 p-3 text-[11px]">
-                        <div className="col-span-2 min-w-0">
-                            <p className="text-slate-500">Student Name</p>
-                            <div className="mt-1 flex items-center gap-3">
-                                {profileImage && (
-                                    <img
-                                        src={profileImage}
-                                        alt={studentName}
-                                        crossOrigin="anonymous"
-                                        className="h-[33mm] w-[33mm] shrink-0 rounded-full border border-slate-200 object-cover"
-                                    />
-                                )}
-                                <div className="min-w-0">
-                                    <p className="break-words font-extrabold uppercase text-slate-950">
-                                        {studentName}
+                    <section className="mt-4 flex items-center justify-center rounded-xl border border-slate-300 p-3 text-[11px]">
+                        <div className="flex w-[42%] items-center justify-center border-r border-slate-300 pr-4">
+                            {profileImage && (
+                                <img
+                                    src={profileImage}
+                                    alt={studentName}
+                                    crossOrigin="anonymous"
+                                    className="h-[33mm] w-[33mm] shrink-0 rounded-lg border border-slate-200 object-cover"
+                                />
+                            )}
+                        </div>
+
+                        <div className="grid w-[58%] grid-cols-2 items-center gap-4 pl-4 text-center">
+                            <div className="min-w-0">
+                                <p className="text-slate-500">Student Name</p>
+                                <p className="mt-1 break-words font-extrabold uppercase text-slate-950">
+                                    {studentName}
+                                </p>
+                                <p className="mt-2 break-words font-semibold text-slate-700">
+                                    <span className="text-slate-500">Class:</span> {studentClass}
+                                </p>
+                            </div>
+
+                            <div className="grid gap-3">
+                                <div>
+                                    <p className="text-slate-500">Overall Position</p>
+                                    <p className="mt-1 font-extrabold text-blue-950">
+                                        {ordinal(overallPosition)} of {projectStudentCount}
                                     </p>
-                                    <p className="mt-1 break-words font-semibold text-slate-700">
-                                        Class: {studentClass}
+                                </div>
+
+                                <div>
+                                    <p className="text-slate-500">Total Score</p>
+                                    <p className="mt-1 font-extrabold text-blue-950">
+                                        {total}/{maximum}
                                     </p>
                                 </div>
                             </div>
-                        </div>
-
-                        <div>
-                            <p className="text-slate-500">Overall Position</p>
-                            <p className="mt-1 font-extrabold text-blue-950">
-                                {ordinal(overallPosition)} of {projectStudentCount}
-                            </p>
-                        </div>
-
-                        <div>
-                            <p className="text-slate-500">Total Score</p>
-                            <p className="mt-1 font-extrabold text-blue-950">
-                                {total}/{maximum}
-                            </p>
                         </div>
                     </section>
 
