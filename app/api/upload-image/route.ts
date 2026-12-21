@@ -71,12 +71,18 @@ function uploadImage(
           return;
         }
 
-        if (!result?.secure_url) {
-          reject(new Error("Cloudinary did not return a secure image URL."));
+        if (!result?.public_id) {
+          reject(new Error("Cloudinary did not return an image public ID."));
           return;
         }
 
-        resolve(result.secure_url);
+        resolve(
+          cloudinary.url(result.public_id, {
+            secure: true,
+            fetch_format: "auto",
+            quality: "auto",
+          })
+        );
       }
     );
 
