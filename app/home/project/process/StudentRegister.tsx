@@ -23,7 +23,7 @@ import {
 import { supabase } from "@/lib/supabase-client";
 import { uploadImageToCloudinary } from "@/lib/uploadImageToCloudinary";
 import useApp from "@/lib/useApp";
-import SchoolLogoUpload from "../schoolData/SchoolLogoUpload";
+import StudentProfileImageUpload from "./StudentProfileImageUpload";
 
 type AssessmentValues = {
   attendance: string;
@@ -886,7 +886,7 @@ export default function AddStudent() {
               />
             </div>
 
-            <SchoolLogoUpload
+            <StudentProfileImageUpload
               value={profileImage}
               onUpload={uploadStudentProfileImage}
               onRemove={() => {
@@ -1002,7 +1002,7 @@ export default function AddStudent() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirmation-title"
-            className="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:p-7"
           >
             <div className="flex justify-between items-center">
               <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">

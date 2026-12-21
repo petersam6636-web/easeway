@@ -1322,7 +1322,7 @@ function TerminalReportCard({
                     </div>
                 </header>
 
-                <section className="mt-4 grid grid-cols-4 gap-3 border-b border-slate-300 pb-3 text-[11px]">
+                <section className="mt-3 grid grid-cols-4 gap-3 border-b border-slate-300 pb-2 text-[11px]">
                     <div>
                         <p className="text-slate-500">Term</p>
                         <p className="font-bold text-slate-900">{term}</p>
@@ -1362,7 +1362,7 @@ function TerminalReportCard({
                                     src={profileImage}
                                     alt={studentName}
                                     crossOrigin="anonymous"
-                                    className="h-12 w-12 shrink-0 rounded-full border border-slate-200 object-cover"
+                                    className="h-[63px] w-[63px] shrink-0 rounded-full border border-slate-200 object-cover"
                                 />
                             )}
                             <div className="min-w-0">
