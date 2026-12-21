@@ -1373,13 +1373,14 @@ function TerminalReportCard({
                             <p className="mt-1 break-words font-semibold text-slate-700">
                                 Class: {studentClass}
                             </p>
-                        </div>
-
-                        <p className="whitespace-nowrap font-extrabold text-blue-950">
+                                             <p className="whitespace-nowrap font-extrabold text-blue-950">
                             {ordinal(overallPosition)} of {projectStudentCount}
                             <span className="mx-2 text-slate-400">|</span>
                             {total}/{maximum}
                         </p>
+                        </div>
+
+    
                     </div>
                 </section>
 
