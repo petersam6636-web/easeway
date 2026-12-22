@@ -383,25 +383,27 @@ export default function ProjectPageClient({
   };
 
   // Restore the exact project and its saved progress.
-  const restoreProject = useCallback(async () => {
-    setIsRestoringProgress(true);
-    setIsSwitchingToExamination(false);
-    setProject(null);
-    setProjectSubjects([]);
-    setCustomSubjectDetails([]);
-    setCustomStudentSubjects([]);
-    setCustomStudentSubjectRecords([]);
-    setSubjectRecords([]);
-    setCompletedSubjects([]);
-    setScoreStage("examination");
-    setShowScoreStageChoice(false);
-    setClassTextRecords([]);
-    setExaminationRecords([]);
-    setManualSelectedSubject(null);
-    setPositionCounter(0);
-    setOriginalStudents([]);
-    setAllStudents([]);
-    setFeedback(null);
+  const restoreProject = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsRestoringProgress(true);
+      setIsSwitchingToExamination(false);
+      setProject(null);
+      setProjectSubjects([]);
+      setCustomSubjectDetails([]);
+      setCustomStudentSubjects([]);
+      setCustomStudentSubjectRecords([]);
+      setSubjectRecords([]);
+      setCompletedSubjects([]);
+      setScoreStage("examination");
+      setShowScoreStageChoice(false);
+      setClassTextRecords([]);
+      setExaminationRecords([]);
+      setManualSelectedSubject(null);
+      setPositionCounter(0);
+      setOriginalStudents([]);
+      setAllStudents([]);
+      setFeedback(null);
+    }
 
     try {
       if (!activeProjectId) {
@@ -961,7 +963,9 @@ export default function ProjectPageClient({
             : "Could not restore your project.",
       });
     } finally {
-      setIsRestoringProgress(false);
+      if (!silent) {
+        setIsRestoringProgress(false);
+      }
     }
   }, [activeProjectId, router]);
 
@@ -985,7 +989,7 @@ export default function ProjectPageClient({
     const refreshSharedProgress = () => {
       if (refreshTimeout) clearTimeout(refreshTimeout);
       refreshTimeout = setTimeout(() => {
-        void restoreProject();
+        void restoreProject(true);
       }, 120);
     };
 
