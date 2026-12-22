@@ -962,14 +962,7 @@ export default function CardClient({
                     }
 
                     /*
-                     * One-page A4 layout.
-                     *
-                     * 244.2mm x 345.35mm is scaled by 0.86,
-                     * giving an effective size of approximately
-                     * 210mm x 297mm.
-                     *
-                     * This gives the card more layout room before
-                     * scaling it down to the physical A4 page.
+                     * One-page A4 portrait layout.
                      */
                     .report-paper {
                         display: block !important;
@@ -977,8 +970,8 @@ export default function CardClient({
                         top: 0 !important;
                         left: 0 !important;
 
-                        width: 244.2mm !important;
-                        height: 345.35mm !important;
+                        width: 210mm !important;
+                        height: 297mm !important;
 
                         max-width: none !important;
                         min-width: 0 !important;
@@ -1082,14 +1075,14 @@ export default function CardClient({
             <article
                 id="report-print-card"
                 aria-hidden="true"
-                className="report-paper relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden bg-white p-[14mm] text-slate-900"
+                className="report-paper relative mx-auto box-border flex h-[297mm] w-[210mm] flex-col overflow-hidden bg-white p-[12mm] text-slate-900"
                 style={{
                     fontFamily: "Arial, sans-serif",
                     printColorAdjust: "exact",
                     WebkitPrintColorAdjust: "exact",
                 }}
             >
-                <div className="pointer-events-none absolute inset-[8mm] rounded-xl border-2 border-blue-950/80" />
+                <div className="pointer-events-none absolute inset-[7mm] rounded-xl border-2 border-blue-950/80" />
 
                 {logo && (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -1153,7 +1146,7 @@ export default function CardClient({
                         </div>
                     </header>
 
-                    <section className="mt-4 grid grid-cols-[18%_32%_50%] items-center gap-3 rounded-xl border border-slate-300 p-4 text-[11px]">
+                    <section className="mt-4 grid min-w-0 grid-cols-[16%_30%_54%] items-center gap-2 rounded-xl border border-slate-300 p-3 text-[11px]">
                         <div className="flex items-center justify-center">
                             {profileImage && (
                                 <img
