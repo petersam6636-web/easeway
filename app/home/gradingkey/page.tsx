@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -41,7 +41,6 @@ export default function GradingKeyPage() {
     grade: "",
     description: "",
   });
-  const gradeListRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!projectId) {
@@ -246,12 +245,6 @@ export default function GradingKeyPage() {
     setRows(candidates);
     setGradeModalError("");
     setShowGradeModal(false);
-    requestAnimationFrame(() => {
-      gradeListRef.current?.scrollIntoView({
-        block: "nearest",
-        behavior: "smooth",
-      });
-    });
   };
 
   return (
@@ -393,7 +386,7 @@ export default function GradingKeyPage() {
                   )}
                 </div>
 
-                <div ref={gradeListRef} className="space-y-2">
+                <div className="space-y-2">
                   {rows.map((row, index) => (
                     <div
                       key={`${row.grade}-${index}`}
