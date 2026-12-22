@@ -19,8 +19,7 @@ type DashboardStats = {
   people: number;
   projects: number;
   authAccounts: number;
-  databaseLimitMb: number;
-  databaseEstimateMb: number;
+  databaseSizeMb: number;
 };
 
 export default function AdminDashboard({ requestedId }: { requestedId: string }) {
@@ -58,41 +57,28 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
 
         if (mounted) setEmail(authData.user.email ?? adminIdentity.email);
 
-        const [
-          projectsResult,
-          primaryResult,
-          jhsResult,
-        ] = await Promise.all([
-          supabase.from("projects").select("id,user_id", { count: "exact", head: false }),
-          supabase.from("primary_students").select("id", { count: "exact", head: true }),
-          supabase.from("jhs_students").select("id", { count: "exact", head: true }),
-        ]);
+        const { data: rpcData, error: rpcError } =
+          await supabase.rpc("get_admin_dashboard_stats");
 
-        const failed = [projectsResult, primaryResult, jhsResult].find(
-          (result) => result.error
-        );
-        if (failed?.error) throw failed.error;
+        if (rpcError) throw rpcError;
 
-        const projects = (projectsResult.data ?? []) as Array<{ user_id?: string }>;
-        const projectCount = projectsResult.count ?? projects.length;
-        const peopleCount =
-          (primaryResult.count ?? 0) + (jhsResult.count ?? 0);
-        const authAccounts = new Set(
-          projects
-            .map((project) => String(project.user_id ?? "").trim())
-            .filter(Boolean)
-        ).size;
-        const limit = Number(process.env.NEXT_PUBLIC_SUPABASE_DATABASE_LIMIT_MB ?? "500");
-        const estimatedRows = peopleCount + projectCount + projects.length;
+        const rpcStats = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+        if (!rpcStats) {
+          throw new Error("Supabase did not return administrator database statistics.");
+        }
+
+        const projectCount = Number(rpcStats.projects ?? 0);
+        const peopleCount = Number(rpcStats.people ?? 0);
+        const authAccounts = Number(rpcStats.auth_accounts ?? 0);
+        const databaseSizeBytes = Number(rpcStats.database_size_bytes ?? 0);
 
         if (mounted) {
           setStats({
             people: peopleCount,
             projects: projectCount,
             authAccounts,
-            databaseLimitMb: Number.isFinite(limit) ? limit : 500,
-            databaseEstimateMb: Number(
-              ((estimatedRows * 2) / 1024).toFixed(2)
+            databaseSizeMb: Number(
+              (databaseSizeBytes / (1024 * 1024)).toFixed(2)
             ),
           });
         }
@@ -154,7 +140,7 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
     { label: "People / Students", value: stats?.people ?? 0, icon: Users, color: "bg-blue-50 text-blue-700" },
     { label: "Active Auth Accounts", value: stats?.authAccounts ?? 0, icon: ShieldCheck, color: "bg-violet-50 text-violet-700" },
     { label: "Projects", value: stats?.projects ?? 0, icon: UserRound, color: "bg-emerald-50 text-emerald-700" },
-    { label: "Database Estimate", value: `${stats?.databaseEstimateMb ?? 0} MB`, icon: Database, color: "bg-amber-50 text-amber-700" },
+    { label: "Database Size", value: `${stats?.databaseSizeMb ?? 0} MB`, icon: Database, color: "bg-amber-50 text-amber-700" },
   ];
 
   return (
@@ -208,19 +194,12 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
 
           <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="text-lg font-bold text-slate-900">Database Status</h2>
-            <p className="mt-1 text-sm text-slate-500">Estimated usage based on available project and student records.</p>
-            <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-blue-600"
-                style={{
-                  width: `${Math.min(100, (((stats?.databaseEstimateMb ?? 0) / (stats?.databaseLimitMb ?? 500)) * 100))}%`,
-                }}
-              />
-            </div>
-            <div className="mt-2 flex justify-between text-xs font-semibold text-slate-500">
-              <span>{stats?.databaseEstimateMb ?? 0} MB estimated</span>
-              <span>{stats?.databaseLimitMb ?? 500} MB limit</span>
-            </div>
+            <p className="mt-1 text-sm text-slate-500">
+              Live database size reported directly by Supabase.
+            </p>
+            <p className="mt-5 text-3xl font-black text-slate-950">
+              {stats?.databaseSizeMb ?? 0} MB
+            </p>
           </article>
         </section>
       </div>
