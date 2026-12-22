@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -40,6 +40,7 @@ export default function GradingKeyPage() {
     grade: "",
     description: "",
   });
+  const gradeListRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!projectId) {
@@ -131,17 +132,12 @@ export default function GradingKeyPage() {
         if (row.max >= previous.min) {
           return "Grading ranges must not overlap.";
         }
+        if (row.max + 1 !== previous.min) {
+          return "Grading ranges must be continuous. Enter the missing mark range.";
+        }
       }
     }
 
-    const covered = sorted.every((row, index) => {
-      if (index === sorted.length - 1) return row.min === 0;
-      return row.min === sorted[index + 1].max + 1;
-    });
-    if (!covered) {
-      return "All mark ranges from 0 to 100 must be covered.";
-    }
-    if (sorted[0].max !== 100) return "The highest range must end at 100.";
     return "";
   };
 
@@ -174,7 +170,7 @@ export default function GradingKeyPage() {
     try {
       const scale =
         choice === "configured"
-          ? rows
+          ? [...rows].sort((a, b) => b.min - a.min)
           : level === "Secondary school"
             ? STANDARD_SECONDARY_GRADING
             : STANDARD_BASIC_GRADING;
@@ -221,17 +217,38 @@ export default function GradingKeyPage() {
       return;
     }
 
-    setRows((current) => [
-      ...current,
-      {
-        min: gradeDraft.min,
-        max: gradeDraft.max,
-        grade: gradeDraft.grade.trim().toUpperCase(),
-        description: gradeDraft.description.trim(),
-      },
-    ]);
+    const candidate: GradingRow = {
+      min: gradeDraft.min,
+      max: gradeDraft.max,
+      grade: gradeDraft.grade.trim().toUpperCase(),
+      description: gradeDraft.description.trim(),
+    };
+    const candidates = [...rows, candidate].sort((a, b) => b.min - a.min);
+
+    for (let index = 1; index < candidates.length; index += 1) {
+      const higher = candidates[index - 1];
+      const lower = candidates[index];
+      if (lower.max >= higher.min) {
+        setError("Grading ranges must not overlap.");
+        return;
+      }
+      if (lower.max + 1 !== higher.min) {
+        setError(
+          `Mark ${lower.max + 1} is missing. Make the ranges continuous.`
+        );
+        return;
+      }
+    }
+
+    setRows(candidates);
     setError("");
     setShowGradeModal(false);
+    requestAnimationFrame(() => {
+      gradeListRef.current?.scrollIntoView({
+        block: "nearest",
+        behavior: "smooth",
+      });
+    });
   };
 
   return (
@@ -373,7 +390,7 @@ export default function GradingKeyPage() {
                   )}
                 </div>
 
-                <div className="space-y-2">
+                <div ref={gradeListRef} className="space-y-2">
                   {rows.map((row, index) => (
                     <div
                       key={`${row.grade}-${index}`}
