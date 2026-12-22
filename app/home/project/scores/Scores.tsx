@@ -273,7 +273,9 @@ export default function SubjectScores() {
         }
 
         setIsSwitchingToClass(true)
-        await Promise.resolve()
+        await new Promise<void>((resolve) => {
+            window.setTimeout(resolve, 3000)
+        })
         setIsSwitchingToClass(false)
         setScoreStage("class_text")
         setSavedSubjectRecords(records)
@@ -330,7 +332,9 @@ export default function SubjectScores() {
         if (resetError) throw resetError
 
         setIsSwitchingToExamination(true)
-        await Promise.resolve()
+        await new Promise<void>((resolve) => {
+            window.setTimeout(resolve, 3000)
+        })
         setIsSwitchingToExamination(false)
 
         const completedSubjects = validSubjectSteps.filter((subject) => {

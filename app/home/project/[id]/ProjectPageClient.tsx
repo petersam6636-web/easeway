@@ -291,10 +291,17 @@ export default function ProjectPageClient({
   const arithmeticHintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const marksInputRef = useRef<HTMLInputElement>(null);
 
-  const showStageTransition = async (nextStage: ScoreStage) => {
+  const showStageTransition = async (
+    nextStage: ScoreStage,
+    showDelay = true
+  ) => {
     setTransitionNextStage(nextStage);
     setIsSwitchingToExamination(true);
-    await Promise.resolve();
+    if (showDelay) {
+      await new Promise<void>((resolve) => {
+        window.setTimeout(resolve, 3000);
+      });
+    }
     setIsSwitchingToExamination(false);
   };
 
@@ -1051,7 +1058,7 @@ export default function ProjectPageClient({
   ]);
 
   const handleScoreStageChoice = async (stage: ScoreStage) => {
-    await showStageTransition(stage);
+    await showStageTransition(stage, false);
 
     const activeRecords =
       stage === "class_text" ? classTextRecords : examinationRecords;
