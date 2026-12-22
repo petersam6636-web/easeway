@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase-client"
 import useApp from "@/lib/useApp"
 import { getSupabaseErrorMessage } from "@/lib/supabaseErrors"
+import { normalizeSubjectColumn } from "@/lib/subjectNames"
 
 import {
     UserRound,
@@ -195,8 +196,8 @@ export default function SubjectScores() {
             (subject) =>
                 !completedManualSubjects.some(
                     (completedSubject) =>
-                        completedSubject.toLowerCase() ===
-                        String(subject).trim().toLowerCase()
+                        normalizeSubjectColumn(completedSubject) ===
+                        normalizeSubjectColumn(subject)
                 )
         )
     }, [validSubjectSteps, completedManualSubjects])
@@ -269,7 +270,7 @@ export default function SubjectScores() {
         return (
             originalStudents.length > 0 &&
             validSubjectSteps.every((subject) => {
-                const subjectColumn = String(subject).trim().toLowerCase()
+                const subjectColumn = normalizeSubjectColumn(subject)
 
                 return originalStudents.every((student) => {
                     const record = records.find(
@@ -373,7 +374,7 @@ export default function SubjectScores() {
         saveScoreStage(projectId, "examination")
 
         const completedSubjects = validSubjectSteps.filter((subject) => {
-            const subjectColumn = String(subject).trim().toLowerCase()
+            const subjectColumn = normalizeSubjectColumn(subject)
 
             return (
                 originalStudents.length > 0 &&
@@ -394,7 +395,7 @@ export default function SubjectScores() {
         setSavedSubjectRecords(records)
         setCompletedManualSubjects(
             completedSubjects.map((subject) =>
-                String(subject).trim().toLowerCase()
+                normalizeSubjectColumn(subject)
             )
         )
         setAllStudents(originalStudents)
@@ -506,7 +507,7 @@ export default function SubjectScores() {
                                 )
 
                                 return !isEnteredMark(
-                                    record?.[String(subject).trim().toLowerCase()]
+                                    record?.[normalizeSubjectColumn(subject)]
                                 )
                             })
                         )
@@ -591,7 +592,7 @@ export default function SubjectScores() {
                             String(item.student_id) === String(student.id)
                     )
 
-                    return !isEnteredMark(record?.[nextSubject.toLowerCase()])
+                    return !isEnteredMark(record?.[normalizeSubjectColumn(nextSubject)])
                 }
             )
 
@@ -897,7 +898,7 @@ export default function SubjectScores() {
 
                     setCompletedManualSubjects(
                         completedSubjects.map((subject) =>
-                            String(subject).trim().toLowerCase()
+                            normalizeSubjectColumn(subject)
                         )
                     )
                     setManualSubject(null)
@@ -1000,7 +1001,7 @@ export default function SubjectScores() {
                 if (cancelled) return
 
                 const nextPosition = validSubjectSteps.findIndex((subject) => {
-                    const subjectColumn = String(subject).trim().toLowerCase()
+                    const subjectColumn = normalizeSubjectColumn(subject)
 
                     return originalStudents.some((student) => {
                         const record = activeRecords.find(
@@ -1022,7 +1023,7 @@ export default function SubjectScores() {
                 const nextSubject = String(
                     validSubjectSteps[Math.max(nextPosition, 0)] ?? ""
                 ).trim()
-                const nextSubjectColumn = nextSubject.toLowerCase()
+                const nextSubjectColumn = normalizeSubjectColumn(nextSubject)
                 const remainingStudents = originalStudents.filter((student) => {
                     const record = activeRecords.find(
                         (item) =>
@@ -1188,7 +1189,7 @@ export default function SubjectScores() {
             setPositionCounter(0)
 
             const completedSubjects = validSubjectSteps.filter((subject) => {
-                const subjectColumn = String(subject).trim().toLowerCase()
+                const subjectColumn = normalizeSubjectColumn(subject)
                 return (
                     originalStudents.length > 0 &&
                     originalStudents.every((student) => {
@@ -1201,7 +1202,7 @@ export default function SubjectScores() {
             })
             setCompletedManualSubjects(
                 completedSubjects.map((subject) =>
-                    String(subject).trim().toLowerCase()
+                    normalizeSubjectColumn(subject)
                 )
             )
             setAllStudents(originalStudents)
@@ -1228,7 +1229,7 @@ export default function SubjectScores() {
         const subjectIndex = validSubjectSteps.findIndex(
             (item) =>
                 String(item).trim().toLowerCase() ===
-                subject.trim().toLowerCase()
+                normalizeSubjectColumn(subject)
         )
 
         if (subjectIndex < 0) {
@@ -1239,7 +1240,7 @@ export default function SubjectScores() {
             return
         }
 
-        const subjectColumn = subject.trim().toLowerCase()
+        const subjectColumn = normalizeSubjectColumn(subject)
         const completedStudentIds = new Set(
             savedSubjectRecords
                 .filter((record) => isEnteredMark(record[subjectColumn]))
@@ -1398,7 +1399,7 @@ export default function SubjectScores() {
             return
         }
 
-        const subjectColumn = currentSubject.toLowerCase()
+        const subjectColumn = normalizeSubjectColumn(currentSubject)
 
         const matchedStudent = allStudents.find(
             (student) =>
@@ -1579,12 +1580,12 @@ export default function SubjectScores() {
                 })
 
                 if (subjectCompleted) {
-                    const normalizedSubject = currentSubject.toLowerCase()
+                    const normalizedSubject = normalizeSubjectColumn(currentSubject)
 
                     setCompletedManualSubjects((previous) =>
                         previous.some(
                             (subject) =>
-                                subject.toLowerCase() === normalizedSubject
+                                normalizeSubjectColumn(subject) === normalizedSubject
                         )
                             ? previous
                             : [...previous, normalizedSubject]
@@ -1593,12 +1594,12 @@ export default function SubjectScores() {
 
                     const allSubjectsCompleted = validSubjectSteps.every(
                         (subject) =>
-                            String(subject).trim().toLowerCase() ===
+                            normalizeSubjectColumn(subject) ===
                                 normalizedSubject ||
                             completedManualSubjects.some(
                                 (completedSubject) =>
-                                    completedSubject.toLowerCase() ===
-                                    String(subject).trim().toLowerCase()
+                                    normalizeSubjectColumn(completedSubject) ===
+                                    normalizeSubjectColumn(subject)
                             )
                     )
 

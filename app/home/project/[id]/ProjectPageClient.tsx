@@ -16,6 +16,7 @@ import {
   type CustomStudentSubjects,
   type ProjectSubjectDefinition,
 } from "@/lib/projectSubjects";
+import { normalizeSubjectColumn } from "@/lib/subjectNames";
 
 import {
   UserRound,
@@ -126,7 +127,7 @@ const fallbackSubjectsByMethod: Record<string, string[]> = {
     "creative_arts",
     "career_technology",
     "rme",
-    "fante/twi",
+    "fante_twi",
   ],
   primary: [
     "english",
@@ -136,7 +137,7 @@ const fallbackSubjectsByMethod: Record<string, string[]> = {
     "creative_arts",
     "rme",
     "history",
-    "fante/twi",
+    "fante_twi",
   ],
 };
 
@@ -147,7 +148,7 @@ function getStudentsWithoutSubjectMark(
 ) {
   const completedIds = new Set(
     records
-      .filter((record) => isEnteredMark(record[subject.toLowerCase()]))
+      .filter((record) => isEnteredMark(record[normalizeSubjectColumn(subject)]))
       .map((record) => String(record.student_id))
   );
 
@@ -169,7 +170,7 @@ function areAllStudentsComplete(
           (item) => String(item.student_id) === String(student.id)
         );
 
-        return isEnteredMark(record?.[subject.toLowerCase()]);
+        return isEnteredMark(record?.[normalizeSubjectColumn(subject)]);
       })
     )
   );
@@ -191,16 +192,16 @@ function hasCustomSubjectStageMark(
   const record = records.find(
     (item) =>
       String(item.student_id) === String(studentId) &&
-      item.subject_name.trim().toLowerCase() ===
-        subjectName.trim().toLowerCase()
+      normalizeSubjectColumn(item.subject_name) ===
+        normalizeSubjectColumn(subjectName)
   );
   const studentRecord = rpcRecords.find(
     (item) => String(item.student_id) === String(studentId)
   );
   const rpcSubject = studentRecord?.subjects?.find(
     (subject) =>
-      subject.subject_name.trim().toLowerCase() ===
-      subjectName.trim().toLowerCase()
+      normalizeSubjectColumn(subject.subject_name) ===
+      normalizeSubjectColumn(subjectName)
   );
 
   if (stage === "class_text") {
@@ -348,7 +349,7 @@ export default function ProjectPageClient({
     (subject) =>
       !completedSubjects.some(
         (completedSubject) =>
-          completedSubject.toLowerCase() === subject.toLowerCase()
+          normalizeSubjectColumn(completedSubject) === normalizeSubjectColumn(subject)
       )
   );
 
@@ -545,8 +546,8 @@ export default function ProjectPageClient({
         customSubjects = subjectNames.map((subjectName) => {
           const definition = definitions.find(
             (item) =>
-              item.subject_name.trim().toLowerCase() ===
-              subjectName.toLowerCase()
+              normalizeSubjectColumn(item.subject_name) ===
+              normalizeSubjectColumn(subjectName)
           );
 
           if (!definition) {
@@ -702,12 +703,10 @@ export default function ProjectPageClient({
                   (item) => String(item.student_id) === String(student.id)
                 );
 
-                return isEnteredMark(record?.[subject.toLowerCase()]);
+                return isEnteredMark(record?.[normalizeSubjectColumn(subject)]);
               });
             });
-        const completedSubjectNames = completed.map((subject) =>
-          subject.toLowerCase()
-        );
+        const completedSubjectNames = completed.map(normalizeSubjectColumn);
         const savedIndex = Number(projectData.index ?? 0);
 
         if (
@@ -728,7 +727,7 @@ export default function ProjectPageClient({
         const storedManualSubject = storedSubjectName
           ? subjects.find(
               (subject) =>
-                subject.toLowerCase() === storedSubjectName.toLowerCase()
+                normalizeSubjectColumn(subject) === normalizeSubjectColumn(storedSubjectName)
             )
           : null;
         const completedSubjectSet = new Set(completedSubjectNames);
@@ -738,7 +737,7 @@ export default function ProjectPageClient({
         ].find(
           (subject) =>
             subject &&
-            !completedSubjectSet.has(subject.toLowerCase())
+            !completedSubjectSet.has(normalizeSubjectColumn(subject))
         ) ?? null;
 
         if (
@@ -771,8 +770,8 @@ export default function ProjectPageClient({
           if (savedManualSubject) {
             const subjectIndex = subjects.findIndex(
               (subject) =>
-                subject.toLowerCase() ===
-                savedManualSubject.toLowerCase()
+                normalizeSubjectColumn(subject) ===
+                normalizeSubjectColumn(savedManualSubject)
             );
 
             setManualSelectedSubject(savedManualSubject);
@@ -801,11 +800,11 @@ export default function ProjectPageClient({
 
         if (
           savedManualSubject &&
-          !completedSubjectNames.includes(savedManualSubject.toLowerCase())
+          !completedSubjectNames.includes(normalizeSubjectColumn(savedManualSubject))
         ) {
           const savedManualSubjectIndex = subjects.findIndex(
             (subject) =>
-              subject.toLowerCase() === savedManualSubject.toLowerCase()
+              normalizeSubjectColumn(subject) === normalizeSubjectColumn(savedManualSubject)
           );
 
           setManualSelectedSubject(savedManualSubject);
@@ -1111,7 +1110,7 @@ export default function ProjectPageClient({
             isEnteredMark(
               activeRecords.find(
                 (record) => String(record.student_id) === String(student.id)
-              )?.[subject.toLowerCase()]
+              )?.[normalizeSubjectColumn(subject)]
             )
           )
         );
@@ -1141,7 +1140,7 @@ export default function ProjectPageClient({
             : !isEnteredMark(
                 activeRecords.find(
                   (record) => String(record.student_id) === String(student.id)
-                )?.[subject.toLowerCase()]
+                )?.[normalizeSubjectColumn(subject)]
               )
         )
       );
@@ -1159,7 +1158,7 @@ export default function ProjectPageClient({
     if (
       completedSubjects.some(
         (completedSubject) =>
-          completedSubject.toLowerCase() === subject.toLowerCase()
+          normalizeSubjectColumn(completedSubject) === normalizeSubjectColumn(subject)
       )
     ) {
       return;
@@ -1305,8 +1304,8 @@ export default function ProjectPageClient({
 
         const customSubject = customSubjectDetails.find(
           (subject) =>
-            subject.subject_name.toLowerCase() ===
-            currentSubject.toLowerCase()
+            normalizeSubjectColumn(subject.subject_name) ===
+            normalizeSubjectColumn(currentSubject)
         );
 
         if (!customSubject) {
@@ -1380,8 +1379,8 @@ export default function ProjectPageClient({
         const refreshedSubjectDetails = refreshedNames.map((subjectName) => {
           const definition = refreshedDefinitions.find(
             (subject) =>
-              subject.subject_name.trim().toLowerCase() ===
-              subjectName.toLowerCase()
+              normalizeSubjectColumn(subject.subject_name) ===
+              normalizeSubjectColumn(subjectName)
           );
 
           if (!definition) {
@@ -1762,7 +1761,7 @@ export default function ProjectPageClient({
       if (findError) throw findError;
 
       const markData = {
-        [currentSubject.trim().toLowerCase()]: numericMarks,
+        [normalizeSubjectColumn(currentSubject)]: numericMarks,
       };
 
       // 2. Update an existing record.
@@ -1791,13 +1790,13 @@ export default function ProjectPageClient({
       const { data: savedRecord, error: verifyError } =
         await supabase
           .from(subjectTable)
-          .select(currentSubject.trim().toLowerCase())
+          .select(normalizeSubjectColumn(currentSubject))
           .eq("student_id", matchedStudent.id)
           .maybeSingle();
 
       if (verifyError) throw verifyError;
 
-      const subjectColumn = currentSubject.trim().toLowerCase();
+      const subjectColumn = normalizeSubjectColumn(currentSubject);
       const savedValue = Number(savedRecord?.[subjectColumn]);
       if (
         !savedRecord ||
