@@ -42,8 +42,6 @@ export function isSupabaseStorageLimitError(error: unknown): boolean {
     "maximum database size",
     "database is full",
     "could not extend file",
-    "entity too large",
-    "413",
     "53100",
   ].some((pattern) => text.includes(pattern));
 }

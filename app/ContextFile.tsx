@@ -19,6 +19,23 @@ export default function ContextFile(props: any) {
       window.removeEventListener("easeway-storage-full", handleStorageFull);
   }, []);
 
+  useEffect(() => {
+    if (!showStorageFull) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setShowStorageFull(false);
+    };
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [showStorageFull]);
+
   const [authInitialized, setAuthInitialized] = useState(false);
   const [anotherOne, setanotherOne] = useState<{email: string, id: string}>({
     id: "",
@@ -128,8 +145,7 @@ studentsSubjectLoading, setStudentsSubjectLoading,
           role="dialog"
           aria-modal="true"
           aria-labelledby="storage-full-title"
-          onMouseDown={() => setShowStorageFull(false)}
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/50 px-4 py-6 backdrop-blur-sm"
+          className="fixed inset-0 z-[9999] flex h-dvh w-screen items-center justify-center bg-slate-950/60 px-4 py-6 backdrop-blur-md"
         >
           <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6">
             <button
@@ -150,13 +166,6 @@ studentsSubjectLoading, setStudentsSubjectLoading,
               For more help, open Settings and join the Easeway WhatsApp Group.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <a
-                href="/home/settings"
-                onClick={() => setShowStorageFull(false)}
-                className="inline-flex items-center justify-center rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Open Settings
-              </a>
               <a
                 href="https://chat.whatsapp.com/DRvyzAaitGpIjo77tw11ma"
                 target="_blank"

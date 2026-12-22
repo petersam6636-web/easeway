@@ -8,6 +8,7 @@ import {
   Loader2,
   LogOut,
   Mail,
+  RefreshCw,
   ShieldCheck,
   UserRound,
   Users,
@@ -38,6 +39,85 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [topTeachers, setTopTeachers] = useState<TopTeacher[]>([]);
   const [email, setEmail] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [refreshError, setRefreshError] = useState("");
+
+  const refreshStats = async () => {
+    if (refreshing) return;
+
+    setRefreshing(true);
+    setRefreshError("");
+    try {
+      const { data: rpcData, error: rpcError } =
+        await supabase.rpc("get_admin_dashboard_stats");
+
+      if (rpcError) throw rpcError;
+
+      const rpcStats = Array.isArray(rpcData) ? rpcData[0] : rpcData;
+      if (!rpcStats) {
+        throw new Error("Supabase did not return administrator database statistics.");
+      }
+
+      const databaseSizeBytes = Number(rpcStats.database_size_bytes ?? 0);
+      const databaseLimit = Number(
+        process.env.NEXT_PUBLIC_SUPABASE_DATABASE_LIMIT_MB ?? "500"
+      );
+      const databaseSizeMb = Number(
+        (databaseSizeBytes / (1024 * 1024)).toFixed(2)
+      );
+      const databaseLimitMb = Number.isFinite(databaseLimit)
+        ? databaseLimit
+        : 500;
+
+      setStats((previous) =>
+        previous
+          ? {
+              ...previous,
+              people: Number(rpcStats.people ?? previous.people),
+              projects: Number(rpcStats.projects ?? previous.projects),
+              authAccounts: Number(
+                rpcStats.auth_accounts ?? previous.authAccounts
+              ),
+              databaseSizeMb,
+              databaseLimitMb,
+              databaseRemainingMb: Number(
+                Math.max(0, databaseLimitMb - databaseSizeMb).toFixed(2)
+              ),
+            }
+          : {
+              people: Number(rpcStats.people ?? 0),
+              projects: Number(rpcStats.projects ?? 0),
+              authAccounts: Number(rpcStats.auth_accounts ?? 0),
+              databaseSizeMb,
+              databaseLimitMb,
+              databaseRemainingMb: Number(
+                Math.max(0, databaseLimitMb - databaseSizeMb).toFixed(2)
+              ),
+            }
+      );
+      if (Array.isArray(rpcStats.top_teachers)) {
+        setTopTeachers(
+          (rpcStats.top_teachers as TopTeacher[])
+            .map((teacher) => ({
+              ...teacher,
+              project_count: Number(teacher.project_count ?? 0),
+            }))
+            .sort((a, b) => b.project_count - a.project_count)
+            .slice(0, 10)
+        );
+      }
+      setLastUpdated(new Date());
+    } catch (refreshError) {
+      setRefreshError(
+        refreshError instanceof Error
+          ? refreshError.message
+          : "Unable to refresh database statistics."
+      );
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -114,6 +194,7 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
               Math.max(0, databaseLimitMb - databaseSizeMb).toFixed(2)
             ),
           });
+          setLastUpdated(new Date());
         }
       } catch (loadError) {
         if (mounted) {
@@ -184,15 +265,38 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Easeway Control</p>
             <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">Administrator Dashboard</h1>
           </div>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100"
-          >
-            <LogOut size={17} />
-            Sign out
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void refreshStats()}
+              disabled={refreshing}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <RefreshCw
+                size={17}
+                className={refreshing ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={() => void signOut()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100"
+            >
+              <LogOut size={17} />
+              Sign out
+            </button>
+          </div>
         </header>
+
+        {refreshError && (
+          <div
+            role="alert"
+            className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700"
+          >
+            {refreshError}
+          </div>
+        )}
 
         <section className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {cards.map(({ label, value, icon: Icon, color }) => (
@@ -274,6 +378,11 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
             <p className="mt-1 text-sm text-slate-500">
               Live database size reported directly by Supabase.
             </p>
+            {lastUpdated && (
+              <p className="mt-1 text-xs text-slate-400">
+                Last updated: {lastUpdated.toLocaleTimeString()}
+              </p>
+            )}
             <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100">
               <div
                 className="h-full rounded-full bg-blue-600"
