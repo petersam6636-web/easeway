@@ -33,6 +33,7 @@ export default function GradingKeyPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [showGradeModal, setShowGradeModal] = useState(false);
+  const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
   const [gradeDraft, setGradeDraft] = useState<GradingRow>({
     min: 0,
     max: 0,
@@ -313,7 +314,11 @@ export default function GradingKeyPage() {
 
               <button
                 type="button"
-                onClick={() => setChoice("configured")}
+                onClick={() => {
+                  setChoice("configured");
+                  setRows([]);
+                  setError("");
+                }}
                 className={`group rounded-2xl border p-5 text-left transition-all duration-200 ${
                   choice === "configured"
                     ? "border-violet-500 bg-violet-50/80 shadow-md shadow-violet-100/60 ring-4 ring-violet-500/10"
@@ -389,6 +394,7 @@ export default function GradingKeyPage() {
                           placeholder="e.g. 80"
                           disabled={choice === "standard"}
                           value={row.min}
+                          onFocus={(event) => event.currentTarget.select()}
                           onChange={(event) =>
                             updateRow(index, "min", Number(event.target.value))
                           }
@@ -407,6 +413,7 @@ export default function GradingKeyPage() {
                           placeholder="e.g. 100"
                           disabled={choice === "standard"}
                           value={row.max}
+                          onFocus={(event) => event.currentTarget.select()}
                           onChange={(event) =>
                             updateRow(index, "max", Number(event.target.value))
                           }
@@ -477,7 +484,7 @@ export default function GradingKeyPage() {
             <button
               type="button"
               disabled={!choice || saving}
-              onClick={() => void saveChoice()}
+              onClick={() => setShowSaveConfirmation(true)}
               className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? (
@@ -534,6 +541,7 @@ export default function GradingKeyPage() {
                   max={100}
                   placeholder="e.g. 80"
                   value={gradeDraft.min}
+                  onFocus={(event) => event.currentTarget.select()}
                   onChange={(event) =>
                     setGradeDraft((current) => ({
                       ...current,
@@ -553,6 +561,7 @@ export default function GradingKeyPage() {
                   max={100}
                   placeholder="e.g. 100"
                   value={gradeDraft.max}
+                  onFocus={(event) => event.currentTarget.select()}
                   onChange={(event) =>
                     setGradeDraft((current) => ({
                       ...current,
@@ -612,6 +621,59 @@ export default function GradingKeyPage() {
                 className="h-11 rounded-xl bg-violet-600 text-sm font-bold text-white shadow-md shadow-violet-200 transition hover:bg-violet-700"
               >
                 Add grade
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showSaveConfirmation && (
+        <div
+          className="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto bg-slate-950/55 p-4 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="save-grading-confirmation-title"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              setShowSaveConfirmation(false);
+            }
+          }}
+        >
+          <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-white/80 bg-white shadow-[0_24px_80px_-20px_rgba(15,23,42,0.55)]">
+            <div className="p-5 text-center sm:p-6">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 text-blue-700">
+                <GraduationCap size={23} />
+              </div>
+              <h2
+                id="save-grading-confirmation-title"
+                className="mt-4 text-lg font-bold text-slate-900"
+              >
+                Confirm grading system
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-slate-500">
+                Are you sure you want to use this grading key for this project?
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 border-t border-slate-100 px-5 py-4">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setShowSaveConfirmation(false)}
+                className="h-11 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                No
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setShowSaveConfirmation(false);
+                  void saveChoice();
+                }}
+                className="h-11 rounded-xl bg-blue-700 text-sm font-bold text-white shadow-md shadow-blue-200 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving ? "Saving..." : "Yes"}
               </button>
             </div>
           </div>
