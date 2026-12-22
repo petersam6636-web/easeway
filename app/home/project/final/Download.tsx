@@ -1330,34 +1330,34 @@ function TerminalReportCard({
                 <table className="w-full table-fixed overflow-hidden rounded-lg border-collapse text-[12px]">
                         <thead>
                             <tr className="bg-blue-950 text-white">
-                                <th className={`${includeClassText ? "w-[23%]" : "w-[35%]"} border border-blue-800 px-2 py-1.5 text-left`}>
+                                <th className={`${includeClassText ? "w-[23%]" : "w-[35%]"} break-words border border-blue-800 px-2 py-1.5 text-left align-middle`}>
                                     Subject
                                 </th>
-                                <th className={`${includeClassText ? "w-[12%]" : "w-[20%]"} border border-blue-800 px-1 py-1.5 text-center`}>
+                                <th className={`${includeClassText ? "w-[12%]" : "w-[20%]"} break-words border border-blue-800 px-1 py-1.5 text-center align-middle`}>
                                     Exams Score
                                 </th>
                                 {includeClassText && (
-                                    <th className="w-[12%] border border-blue-800 px-1 py-1.5 text-center">
+                                    <th className="w-[12%] break-words border border-blue-800 px-1 py-1.5 text-center align-middle">
                                         Class Scores
                                     </th>
                                 )}
                                 {includeClassText && (
-                                    <th className="w-[13%] border border-blue-800 px-1 py-1.5 text-center">
+                                    <th className="w-[13%] break-words border border-blue-800 px-1 py-1.5 text-center align-middle">
                                         Total (100%)
                                     </th>
                                 )}
-                                <th className={`${includeClassText ? "w-[12%]" : "w-[15%]"} border border-blue-800 px-1 py-1.5 text-center`}>
+                                <th className={`${includeClassText ? "w-[12%]" : "w-[15%]"} break-words border border-blue-800 px-1 py-1.5 text-center align-middle`}>
                                     Position
                                 </th>
                                 {!secondarySchool && (
-                                    <th className={`${includeClassText ? "w-[9%]" : "w-[10%]"} border border-blue-800 px-1 py-1.5 text-center`}>
+                                    <th className={`${includeClassText ? "w-[9%]" : "w-[10%]"} break-words border border-blue-800 px-1 py-1.5 text-center align-middle`}>
                                         Grade
                                     </th>
                                 )}
                                 <th className={`${secondarySchool
                                     ? includeClassText ? "w-[28%]" : "w-[30%]"
                                     : includeClassText ? "w-[19%]" : "w-[20%]"
-                                } border border-blue-800 px-1 py-1.5 text-center`}>
+                                } break-words border border-blue-800 px-1 py-1.5 text-center align-middle`}>
                                     {secondarySchool ? "Grade" : "Remark"}
                                 </th>
                             </tr>
@@ -1366,7 +1366,7 @@ function TerminalReportCard({
                         <tbody>
                             {subjects.map((item: any, index: number) => (
                                 <tr key={item.key} className={`border-b border-slate-300 text-center ${index % 2 ? "bg-slate-100/70" : ""}`}>
-                                    <td className="break-words border border-blue-950 bg-blue-50/40 px-2 py-[7px] text-left font-bold text-blue-950">
+                                    <td className="break-words whitespace-normal border border-blue-950 bg-blue-50/40 px-2 py-[7px] text-left align-middle font-bold leading-tight text-blue-950">
                                         {item.name}
                                     </td>
 
@@ -1398,7 +1398,7 @@ function TerminalReportCard({
                                         </td>
                                     )}
 
-                                    <td className="break-words border border-slate-300 px-1 py-1.5 text-center font-semibold text-slate-700">
+                                    <td className="break-words whitespace-normal border border-slate-300 px-1 py-1.5 text-center align-middle font-semibold leading-tight text-slate-700">
                                         {secondarySchool
                                             ? item.grade
                                             : getBasicRemark(item.mark)}
@@ -1647,7 +1647,7 @@ function ClassResultSheet({
                                     {subjects.map((subject) => (
                                         <th
                                             key={subject.key}
-                                            className="break-words border border-blue-800 px-0.5 py-1 text-center"
+                                            className="break-words whitespace-normal border border-blue-800 px-0.5 py-1 text-center align-middle leading-tight"
                                         >
                                             {subject.shortName}
                                         </th>
@@ -1673,7 +1673,7 @@ function ClassResultSheet({
                                                 : "—"}
                                         </td>
 
-                                        <td className="break-words border border-slate-300 px-1 py-1.5 font-semibold uppercase">
+                                        <td className="break-words whitespace-normal border border-slate-300 px-1 py-1.5 align-middle font-semibold uppercase leading-tight">
                                             {getStudentName(report.student)}
                                         </td>
 
