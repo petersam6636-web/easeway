@@ -1234,7 +1234,7 @@ function TerminalReportCard({
         <div
             ref={cardRef}
             data-report-id={report.id}
-            className="report-card relative mx-auto box-border flex h-[297mm] w-[210mm] flex-col overflow-hidden bg-white p-[12mm] text-slate-900"
+            className="report-card relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden bg-white p-[12mm] text-slate-900"
             style={{
                 fontFamily: "Arial, sans-serif",
                 printColorAdjust: "exact",
@@ -1305,7 +1305,7 @@ function TerminalReportCard({
                     </div>
                 </header>
 
-                <section className="mt-4 grid min-w-0 grid-cols-[16%_30%_54%] items-center gap-2 rounded-xl border border-slate-300 p-3 text-[11px]">
+                <section className="mt-4 grid grid-cols-[18%_32%_50%] items-center gap-3 rounded-xl border border-slate-300 p-4 text-[11px]">
                     <div className="flex items-center justify-center">
                         {profileImage && (
                             <img
@@ -2323,10 +2323,10 @@ export default function FetchStudentsSubject() {
 
                     #easeway-print-area .report-card {
                         position: relative !important;
-                        width: 210mm !important;
-                        height: 297mm !important;
-                        min-height: 297mm !important;
-                        max-height: 297mm !important;
+                        width: 244.2mm !important;
+                        height: 345.35mm !important;
+                        min-height: 345.35mm !important;
+                        max-height: 345.35mm !important;
                         margin: 0 !important;
                         padding: 12mm !important;
                         overflow: hidden !important;
