@@ -140,7 +140,11 @@ export default function GradingKeyPage() {
           return "Grading ranges must not overlap.";
         }
         if (row.max + 1 !== previous.min) {
-          return "Grading ranges must be continuous. Enter the missing mark range.";
+            const missingStart = row.max + 1;
+            const missingEnd = previous.min - 1;
+            return missingStart === missingEnd
+              ? `Mark ${missingStart} is not covered by a grading range.`
+              : `Marks ${missingStart}–${missingEnd} are not covered by a grading range.`;
         }
       }
     }
@@ -232,15 +236,6 @@ export default function GradingKeyPage() {
       description: gradeDraft.description.trim(),
     };
     const candidates = [...rows, candidate].sort((a, b) => b.min - a.min);
-
-    for (let index = 1; index < candidates.length; index += 1) {
-      const higher = candidates[index - 1];
-      const lower = candidates[index];
-      if (lower.max >= higher.min) {
-        setGradeModalError("Grading ranges must not overlap.");
-        return;
-      }
-    }
 
     setRows(candidates);
     setGradeModalError("");
