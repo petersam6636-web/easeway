@@ -1190,7 +1190,7 @@ export default function CardClient({
                             <tbody>
                                 {results.map((item) => (
                                     <tr key={item.name}>
-                                        <td className="break-words whitespace-normal border border-blue-950 bg-blue-50/40 px-2 py-1.5 text-left align-middle font-semibold leading-tight text-blue-950">
+                                        <td className="break-words whitespace-normal border border-blue-950 bg-white px-2 py-1.5 text-left align-middle font-semibold leading-tight text-blue-950">
                                             {item.name}
                                         </td>
 
@@ -1222,7 +1222,7 @@ export default function CardClient({
                                             </td>
                                         )}
 
-                                        <td className="break-words whitespace-normal border border-slate-300 px-1 py-1.5 text-center align-middle font-semibold leading-tight text-slate-700">
+                                        <td className="whitespace-nowrap border border-slate-300 px-0.5 py-1.5 text-center align-middle text-[10px] font-semibold leading-none text-slate-700">
                                             {secondarySchool
                                                 ? getGrade(item.mark)
                                                 : getBasicRemark(item.mark)}
@@ -1332,16 +1332,17 @@ export default function CardClient({
                         </section>
                     )}
 
-                    {headTeacherRemark && (
-                        <section className="mt-4 rounded-xl border border-slate-300 p-3 text-[10px]">
-                            <p className="mb-1 font-bold uppercase text-blue-950">
-                                Head Teacher&apos;s Remark
-                            </p>
-                            <p className="min-h-[28px] break-words whitespace-pre-wrap">
-                                {headTeacherRemark}
-                            </p>
-                        </section>
-                    )}
+                    <section className="space-y-2 rounded-lg text-[11px]">
+                        {[
+                            ["Class teacher's remark", teacherRemark || "Not recorded"],
+                            ["Head teacher's remark", headTeacherRemark],
+                        ].filter(([, value]) => value).map(([label, value]) => (
+                            <div key={label} className="rounded-lg border border-slate-300 bg-white px-3 py-2">
+                                <p className="font-bold text-blue-950">{label}</p>
+                                <p className="mt-0.5 whitespace-pre-wrap break-words">{value}</p>
+                            </div>
+                        ))}
+                    </section>
 
                     <section className="mt-auto grid grid-cols-3 gap-8 px-5 pb-2 pt-8 text-center text-[10px]">
                         <div className="border-t border-slate-500 pt-2 font-semibold">

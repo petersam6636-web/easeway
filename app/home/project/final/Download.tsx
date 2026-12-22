@@ -1364,9 +1364,9 @@ function TerminalReportCard({
                         </thead>
 
                         <tbody>
-                            {subjects.map((item: any, index: number) => (
-                                <tr key={item.key} className={`border-b border-slate-300 text-center ${index % 2 ? "bg-slate-100/70" : ""}`}>
-                                    <td className="break-words whitespace-normal border border-blue-950 bg-blue-50/40 px-2 py-[7px] text-left align-middle font-bold leading-tight text-blue-950">
+                            {subjects.map((item: any) => (
+                                <tr key={item.key} className="border-b border-slate-300 bg-white text-center">
+                                    <td className="break-words whitespace-normal border border-blue-950 bg-white px-2 py-[7px] text-left align-middle font-bold leading-tight text-blue-950">
                                         {item.name}
                                     </td>
 
@@ -1398,7 +1398,7 @@ function TerminalReportCard({
                                         </td>
                                     )}
 
-                                    <td className="break-words whitespace-normal border border-slate-300 px-1 py-1.5 text-center align-middle font-semibold leading-tight text-slate-700">
+                                    <td className="whitespace-nowrap border border-slate-300 px-0.5 py-1.5 text-center align-middle text-[10px] font-semibold leading-none text-slate-700">
                                         {secondarySchool
                                             ? item.grade
                                             : getBasicRemark(item.mark)}
@@ -1454,7 +1454,7 @@ function TerminalReportCard({
                         ["Class teacher's remark", teacherRemark || "Not recorded"],
                         ["Head teacher's remark", headTeacherRemark],
                     ].filter(([, value]) => value).map(([label, value]) => (
-                        <div key={label} className="border border-slate-300 px-3 py-2">
+                        <div key={label} className="rounded-lg border border-slate-300 bg-white px-3 py-2">
                             <p className="font-bold text-blue-950">{label}</p>
                             <p className="mt-0.5 whitespace-pre-wrap break-words">{value}</p>
                         </div>
