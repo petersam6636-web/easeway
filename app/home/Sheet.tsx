@@ -3,6 +3,7 @@
 
 import {
   memo,
+  useEffect,
   useMemo,
   useState,
   useCallback,
@@ -44,6 +45,7 @@ type ProjectData = {
   created_at?: string | null;
   deleted_at?: string | null;
   deleted?: string | null;
+  entryMethod?: string | null;
 
   school_data?: {
     school_name?: string | null;
@@ -75,6 +77,48 @@ function formatDate(date?: string | null) {
   return dateFormatter.format(parsedDate);
 }
 
+const JHS_PROGRESS_SUBJECTS = [
+  "English",
+  "Mathematics",
+  "Science",
+  "Computing",
+  "Social Studies",
+  "Creative Arts",
+  "Career Technology",
+  "RME",
+  "Fante/twi",
+];
+
+const PRIMARY_PROGRESS_SUBJECTS = [
+  "English",
+  "Mathematics",
+  "Science",
+  "Computing",
+  "Creative Arts",
+  "RME",
+  "History",
+  "Fante/twi",
+];
+
+function normalizeProgressSubject(value: unknown) {
+  return String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/fante[\s/_-]*twi/g, "fante/twi")
+    .replace(/[^a-z0-9/]+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_|_$/g, "");
+}
+
+function isProgressMarkEntered(value: unknown) {
+  return (
+    value !== null &&
+    value !== undefined &&
+    String(value).trim() !== "" &&
+    Number.isFinite(Number(value))
+  );
+}
+
 // ==========================================
 // PROJECT CARD
 // ==========================================
@@ -95,6 +139,8 @@ const ProjectCard = memo(function ProjectCard({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+  const [customSubjects, setCustomSubjects] = useState<string[]>([]);
+  const [customSubjectRecords, setCustomSubjectRecords] = useState<any[]>([]);
 
   const normalizedMethod = project.method?.trim().toLowerCase();
   const isJHS = normalizedMethod === "jhs";
@@ -108,6 +154,57 @@ const ProjectCard = memo(function ProjectCard({
   const studentCount = Array.isArray(project.students)
     ? project.students.length
     : 0;
+
+  useEffect(() => {
+    if (!isCustom) {
+      setCustomSubjects([]);
+      setCustomSubjectRecords([]);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadCustomProgress() {
+      try {
+        const [
+          { data: subjectRows, error: subjectError },
+          { data: markRows, error: markError },
+        ] = await Promise.all([
+          supabase
+            .from("project_subjects")
+            .select("subject_name")
+            .eq("project_id", project.id)
+            .order("id", { ascending: true }),
+          supabase
+            .from("custom_student_subject")
+            .select("student_id, subject_name, marks, class_text")
+            .eq("project_id", project.id),
+        ]);
+
+        if (cancelled) return;
+        if (subjectError) throw subjectError;
+        if (markError) throw markError;
+
+        setCustomSubjects(
+          (subjectRows ?? [])
+            .map((row) => String(row.subject_name ?? "").trim())
+            .filter(Boolean)
+        );
+        setCustomSubjectRecords(markRows ?? []);
+      } catch (error) {
+        console.error("CUSTOM PROJECT PROGRESS ERROR:", error);
+        if (!cancelled) {
+          setCustomSubjects([]);
+          setCustomSubjectRecords([]);
+        }
+      }
+    }
+
+    void loadCustomProgress();
+    return () => {
+      cancelled = true;
+    };
+  }, [isCustom, project.id]);
 
   const accent = isCustom
     ? {
@@ -138,6 +235,181 @@ const ProjectCard = memo(function ProjectCard({
           arrow: "group-hover:bg-green-600",
           focus: "focus-visible:ring-green-500/20",
         };
+
+  const progress = useMemo(() => {
+    const subjects = isCustom
+      ? customSubjects
+      : isPrimary
+        ? PRIMARY_PROGRESS_SUBJECTS
+        : JHS_PROGRESS_SUBJECTS;
+
+    const students = Array.isArray(project.students)
+      ? (project.students as any[])
+      : [];
+
+    let examEntered = 0;
+    let classEntered = 0;
+    let completeReports = 0;
+    let examCompletedSubjects = 0;
+    let classCompletedSubjects = 0;
+
+    const studentSlots = students.length * subjects.length;
+    const classTextEnabled = project.class_text === true;
+
+    students.forEach((student) => {
+      const prefix = isPrimary ? "primary" : "jhs";
+      const examRecords = isCustom
+        ? customSubjectRecords
+        : Array.isArray(student[`${prefix}_subjects`])
+          ? student[`${prefix}_subjects`]
+          : [];
+      const classRecords = isCustom
+        ? customSubjectRecords
+        : Array.isArray(student[`${prefix}_classText`])
+          ? student[`${prefix}_classText`]
+          : [];
+
+      let studentExamComplete = subjects.length > 0;
+      let studentClassComplete = !classTextEnabled || subjects.length > 0;
+
+      subjects.forEach((subject) => {
+        const key = normalizeProgressSubject(subject);
+
+        let examValue: unknown = null;
+        let classValue: unknown = null;
+
+        if (isCustom) {
+          const row = examRecords.find(
+            (record: any) =>
+              String(record.student_id) === String(student.id) &&
+              normalizeProgressSubject(record.subject_name) === key
+          );
+          examValue = row?.marks;
+          classValue = row?.class_text;
+        } else {
+          const examRecord = examRecords.find(
+            (record: any) => record && typeof record === "object"
+          );
+          const classRecord = classRecords.find(
+            (record: any) => record && typeof record === "object"
+          );
+          examValue = examRecord?.[key];
+          classValue = classRecord?.[key];
+        }
+
+        const examEnteredForSubject = isProgressMarkEntered(examValue);
+        const classEnteredForSubject =
+          isProgressMarkEntered(classValue) &&
+          String(classValue).trim() !== "0";
+
+        if (examEnteredForSubject) examEntered += 1;
+        if (classTextEnabled && classEnteredForSubject) classEntered += 1;
+        if (!examEnteredForSubject) studentExamComplete = false;
+        if (
+          classTextEnabled &&
+          !classEnteredForSubject
+        ) {
+          studentClassComplete = false;
+        }
+      });
+
+      if (studentExamComplete && studentClassComplete) {
+        completeReports += 1;
+      }
+    });
+
+    subjects.forEach((subject) => {
+      const key = normalizeProgressSubject(subject);
+      const examCompleteForAllStudents =
+        students.length > 0 &&
+        students.every((student) => {
+          if (isCustom) {
+            const row = customSubjectRecords.find(
+              (record: any) =>
+                String(record.student_id) === String(student.id) &&
+                normalizeProgressSubject(record.subject_name) === key
+            );
+            return isProgressMarkEntered(row?.marks);
+          }
+
+          const prefix = isPrimary ? "primary" : "jhs";
+          const records = Array.isArray(student[`${prefix}_subjects`])
+            ? student[`${prefix}_subjects`] as any[]
+            : [];
+          const record = records.find((item) => item && typeof item === "object");
+          return isProgressMarkEntered(record?.[key]);
+        });
+
+      if (examCompleteForAllStudents) examCompletedSubjects += 1;
+
+      if (classTextEnabled) {
+        const classCompleteForAllStudents =
+          students.length > 0 &&
+          students.every((student) => {
+            if (isCustom) {
+              const row = customSubjectRecords.find(
+                (record: any) =>
+                  String(record.student_id) === String(student.id) &&
+                  normalizeProgressSubject(record.subject_name) === key
+              );
+              return (
+                isProgressMarkEntered(row?.class_text) &&
+                String(row?.class_text).trim() !== "0"
+              );
+            }
+
+            const prefix = isPrimary ? "primary" : "jhs";
+            const records = Array.isArray(student[`${prefix}_classText`])
+              ? student[`${prefix}_classText`] as any[]
+              : [];
+            const record = records.find((item) => item && typeof item === "object");
+            return (
+              isProgressMarkEntered(record?.[key]) &&
+              String(record?.[key]).trim() !== "0"
+            );
+          });
+
+        if (classCompleteForAllStudents) classCompletedSubjects += 1;
+      }
+    });
+
+    const examTotal = studentSlots;
+    const classTotal = classTextEnabled ? studentSlots : 0;
+    const examPercent =
+      examTotal > 0 ? Math.round((examEntered / examTotal) * 100) : 0;
+    const classPercent =
+      classTotal > 0 ? Math.round((classEntered / classTotal) * 100) : 0;
+    const missingMarks =
+      Math.max(0, examTotal - examEntered) +
+      Math.max(0, classTotal - classEntered);
+
+    const status =
+      studentCount === 0 || subjects.length === 0
+        ? "Setup incomplete"
+        : missingMarks > 0
+          ? "Needs attention"
+          : "Ready for reports";
+
+    return {
+      subjects,
+      examPercent,
+      classPercent,
+      completeReports,
+      missingMarks,
+      status,
+      examCompletedSubjects,
+      classCompletedSubjects,
+      classTextEnabled,
+    };
+  }, [
+    customSubjects,
+    customSubjectRecords,
+    isCustom,
+    isPrimary,
+    project.class_text,
+    project.students,
+    studentCount,
+  ]);
 
   // ==========================================
   // OPEN THIS EXACT PROJECT
@@ -380,16 +652,29 @@ const ProjectCard = memo(function ProjectCard({
           <p className={`text-[10px] font-bold uppercase tracking-wider ${accent.method}`}>
             Class
           </p>
-          <p className="mt-1 break-words text-base font-bold text-gray-900">
-            {project.description || "Class not specified"}
-          </p>
+          <div className="mt-1 flex items-end justify-between gap-2">
+            <p className="break-words text-base font-bold text-gray-900">
+              {project.description || "Class not specified"}
+            </p>
+            <span
+              className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                progress.status === "Ready for reports"
+                  ? "bg-emerald-100 text-emerald-700"
+                  : progress.status === "Needs attention"
+                    ? "bg-amber-100 text-amber-700"
+                    : "bg-slate-100 text-slate-600"
+              }`}
+            >
+              {progress.status}
+            </span>
+          </div>
         </div>
 
         {/* PROJECT STATISTICS */}
 
         <div
           className="
-            mt-4 grid grid-cols-2 gap-2
+            mt-4 grid grid-cols-3 gap-2
           "
         >
           {/* PASS MARK */}
@@ -427,6 +712,86 @@ const ProjectCard = memo(function ProjectCard({
             </p>
           </div>
 
+          {/* SUBJECTS */}
+
+          <div className="min-w-0 rounded-xl border border-gray-100 bg-white p-3">
+            <div className="flex items-center gap-2 text-gray-500">
+              <ChartNoAxesColumnIncreasing
+                size={16}
+                className="shrink-0"
+              />
+
+              <span className="truncate text-[10px] font-semibold sm:text-xs">
+                Subjects
+              </span>
+            </div>
+
+            <p className="mt-1 text-2xl font-extrabold tabular-nums text-gray-900">
+              {progress.subjects.length}
+            </p>
+          </div>
+
+        </div>
+
+        {/* PROJECT PROGRESS */}
+
+        <div className="mt-3 rounded-xl border border-gray-100 bg-gray-50/70 p-3">
+          {progress.classTextEnabled && (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px]">
+                <span className="font-semibold text-gray-600">Class Scores</span>
+                <span className="font-extrabold tabular-nums text-gray-900">
+                  {progress.classPercent}%
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-gray-200">
+                <div
+                  className="h-full rounded-full bg-blue-600 transition-[width] duration-500"
+                  style={{ width: `${progress.classPercent}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className={progress.classTextEnabled ? "mt-3" : ""}>
+            <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px]">
+              <span className="font-semibold text-gray-600">Examination</span>
+              <span className="font-extrabold tabular-nums text-gray-900">
+                {progress.examPercent}%
+              </span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-gray-200">
+              <div
+                className="h-full rounded-full bg-emerald-600 transition-[width] duration-500"
+                style={{ width: `${progress.examPercent}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-gray-200 pt-3">
+            <div>
+              <p className="text-[10px] font-medium text-gray-500">
+                Complete reports
+              </p>
+              <p className="mt-0.5 text-sm font-extrabold tabular-nums text-gray-900">
+                {progress.completeReports}/{studentCount}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-[10px] font-medium text-gray-500">
+                Missing marks
+              </p>
+              <p
+                className={`mt-0.5 text-sm font-extrabold tabular-nums ${
+                  progress.missingMarks > 0
+                    ? "text-red-600"
+                    : "text-emerald-700"
+                }`}
+              >
+                {progress.missingMarks}
+              </p>
+            </div>
+          </div>
         </div>
 
         {/* BOTTOM SECTION */}
@@ -762,7 +1127,7 @@ export default function Sheets() {
       <div
         className="
           grid w-full
-          grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))]
+          grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))]
           gap-5
         "
       >
