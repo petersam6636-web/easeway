@@ -20,6 +20,8 @@ type DashboardStats = {
   projects: number;
   authAccounts: number;
   databaseSizeMb: number;
+  databaseLimitMb: number;
+  databaseRemainingMb: number;
 };
 
 export default function AdminDashboard({ requestedId }: { requestedId: string }) {
@@ -71,14 +73,25 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
         const peopleCount = Number(rpcStats.people ?? 0);
         const authAccounts = Number(rpcStats.auth_accounts ?? 0);
         const databaseSizeBytes = Number(rpcStats.database_size_bytes ?? 0);
+        const databaseLimit = Number(
+          process.env.NEXT_PUBLIC_SUPABASE_DATABASE_LIMIT_MB ?? "500"
+        );
+        const databaseSizeMb = Number(
+          (databaseSizeBytes / (1024 * 1024)).toFixed(2)
+        );
+        const databaseLimitMb = Number.isFinite(databaseLimit)
+          ? databaseLimit
+          : 500;
 
         if (mounted) {
           setStats({
             people: peopleCount,
             projects: projectCount,
             authAccounts,
-            databaseSizeMb: Number(
-              (databaseSizeBytes / (1024 * 1024)).toFixed(2)
+            databaseSizeMb,
+            databaseLimitMb,
+            databaseRemainingMb: Number(
+              Math.max(0, databaseLimitMb - databaseSizeMb).toFixed(2)
             ),
           });
         }
@@ -197,9 +210,33 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
             <p className="mt-1 text-sm text-slate-500">
               Live database size reported directly by Supabase.
             </p>
-            <p className="mt-5 text-3xl font-black text-slate-950">
-              {stats?.databaseSizeMb ?? 0} MB
-            </p>
+            <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-blue-600"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    (((stats?.databaseSizeMb ?? 0) /
+                      (stats?.databaseLimitMb ?? 500)) *
+                      100)
+                  )}%`,
+                }}
+              />
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-3 text-sm">
+              <div>
+                <p className="text-xs text-slate-400">Used</p>
+                <p className="font-bold text-slate-900">{stats?.databaseSizeMb ?? 0} MB</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-400">Left</p>
+                <p className="font-bold text-emerald-700">{stats?.databaseRemainingMb ?? 0} MB</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-400">Limit</p>
+                <p className="font-bold text-slate-900">{stats?.databaseLimitMb ?? 500} MB</p>
+              </div>
+            </div>
           </article>
         </section>
       </div>
