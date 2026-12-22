@@ -2,6 +2,10 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
+import {
+  SUPABASE_STORAGE_FULL_MESSAGE,
+  isSupabaseStorageLimitError,
+} from "@/lib/supabaseErrors";
 
 type ErrorFallbackProps = {
   error: unknown;
@@ -12,6 +16,8 @@ export default function ErrorFallback({
   error,
   retry,
 }: ErrorFallbackProps) {
+  const storageLimitReached = isSupabaseStorageLimitError(error);
+
   useEffect(() => {
     console.error("Unhandled application error:", error);
   }, [error]);
@@ -35,7 +41,9 @@ export default function ErrorFallback({
           Something went wrong
         </h1>
         <p style={{ color: "#475569", lineHeight: 1.6, margin: "12px 0 24px" }}>
-          We couldn&apos;t load this page. Please try again in a moment.
+          {storageLimitReached
+            ? SUPABASE_STORAGE_FULL_MESSAGE
+            : "We couldn&apos;t load this page. Please try again in a moment."}
         </p>
         <button
           onClick={retry}

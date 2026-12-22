@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 import ProjectLoading from "@/component/Loading";
 import {
   getProjectSubjectDefinitions,
@@ -265,29 +266,7 @@ type Feedback = {
 };
 
 function getErrorMessage(error: unknown) {
-  if (typeof error === "object" && error !== null && "message" in error) {
-    const databaseError = error as {
-      message?: string;
-      details?: string;
-      hint?: string;
-      code?: string;
-    };
-
-    return [
-      databaseError.message,
-      databaseError.details,
-      databaseError.hint ? `Hint: ${databaseError.hint}` : "",
-      databaseError.code ? `Code: ${databaseError.code}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-  }
-
-  return error instanceof Error
-    ? error.message
-    : typeof error === "string"
-      ? error
-      : "Could not save student marks.";
+  return getSupabaseErrorMessage(error, "Could not save student marks.");
 }
 
 export default function ProjectPageClient({

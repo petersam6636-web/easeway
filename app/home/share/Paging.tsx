@@ -459,7 +459,10 @@ export default function Paging() {
 
       const { data, error } = await supabase
         .from("projects")
-        .update({ deleted: "Yes" })
+        .update({
+          deleted: "Yes",
+          deleted_at: new Date().toISOString(),
+        })
         .eq("id", id)
         .eq("user_id", userId)
         .select("id")
@@ -485,7 +488,11 @@ export default function Paging() {
 
       const updatedProjects = currentProjects.map((project) =>
         String(project.id) === String(id)
-          ? { ...project, deleted: "Yes" }
+          ? {
+              ...project,
+              deleted: "Yes",
+              deleted_at: new Date().toISOString(),
+            }
           : project
       );
 

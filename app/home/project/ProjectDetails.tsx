@@ -22,6 +22,7 @@ import {
 
 import useApp from "@/lib/useApp";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 type PageType = "select" | "details";
 
 type ProjectDetailsProps = {
@@ -291,7 +292,8 @@ export default function ProjectDetails({
           passMark: projectDetails.passMark,
           index: projectDetails.index,
           user_id: anotherOne.id,
-          deleted: projectDetails.deleted
+          deleted: projectDetails.deleted,
+          deleted_at: null
         })
         .select("id")
         .single();
@@ -330,28 +332,10 @@ export default function ProjectDetails({
 
     } catch (error: unknown) {
       console.error("Project creation error:", error);
-
-      let message = "Something went wrong while creating your project.";
-
-      if (error instanceof Error) {
-        message = error.message;
-      } else if (typeof error === "object" && error !== null) {
-        const supabaseError = error as {
-          message?: string;
-          details?: string;
-          hint?: string;
-          code?: string;
-        };
-
-        message = supabaseError.message || message;
-
-        console.error("Supabase error details:", {
-          message: supabaseError.message,
-          details: supabaseError.details,
-          hint: supabaseError.hint,
-          code: supabaseError.code,
-        });
-      }
+      const message = getSupabaseErrorMessage(
+        error,
+        "Something went wrong while creating your project."
+      );
 
       // Preserve the user's form data when creation fails.
       showError(message);

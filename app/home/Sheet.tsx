@@ -42,6 +42,7 @@ type ProjectData = {
   passMark?: number | string | null;
   class_text?: boolean | null;
   created_at?: string | null;
+  deleted_at?: string | null;
   deleted?: string | null;
 
   school_data?: {
@@ -714,7 +715,10 @@ export default function Sheets() {
 
       const { error } = await supabase
         .from("projects")
-        .update({ deleted: "Yes" })
+        .update({
+          deleted: "Yes",
+          deleted_at: new Date().toISOString(),
+        })
         .eq("id", id)
         .eq("user_id", userId);
 
@@ -728,7 +732,11 @@ export default function Sheets() {
 
       const updatedProjects = currentProjects.map((project) =>
         String(project.id) === String(id)
-          ? { ...project, deleted: "Yes" }
+          ? {
+              ...project,
+              deleted: "Yes",
+              deleted_at: new Date().toISOString(),
+            }
           : project
       );
 

@@ -24,6 +24,7 @@ export type ProjectData = {
   passMark?: number | string | null;
   class_text?: boolean | null;
   created_at?: string | null;
+  deleted_at?: string | null;
   deleted?: string | null;
   school_data?: {
     school_name?: string | null;

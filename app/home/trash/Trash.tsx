@@ -38,6 +38,7 @@ type ProjectData = {
   method?: string | null;
   passMark?: number | string | null;
   created_at?: string | null;
+  deleted_at?: string | null;
   deleted?: string | null;
 
   school_data?: {
@@ -696,9 +697,11 @@ export default function TrashPage() {
       return [];
     }
 
-    // Only show projects whose deleted value is NOT "No".
+    // Only show projects that were moved to Trash.
     return (studentsSubject as ProjectData[]).filter(
-      (project) => project.deleted !== "No"
+      (project) =>
+        project.deleted === "Yes" ||
+        (project.deleted_at !== null && project.deleted_at !== undefined)
     );
   }, [studentsSubject]);
 
@@ -714,7 +717,10 @@ export default function TrashPage() {
 
       const { error } = await supabase
         .from("projects")
-        .update({ deleted: "No" })
+        .update({
+          deleted: "No",
+          deleted_at: null,
+        })
         .eq("id", id)
         .eq("user_id", userId);
 
@@ -727,8 +733,8 @@ export default function TrashPage() {
         : [];
 
       const updatedProjects = currentProjects.map((project) =>
-        project.id === id
-          ? { ...project, deleted: "No" }
+        String(project.id) === String(id)
+          ? { ...project, deleted: "No", deleted_at: null }
           : project
       );
 

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase-client"
 import useApp from "@/lib/useApp"
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors"
 
 import {
     UserRound,
@@ -129,29 +130,7 @@ function isEnteredMark(value: unknown) {
 }
 
 function getErrorMessage(error: unknown) {
-    if (typeof error === "object" && error !== null && "message" in error) {
-        const databaseError = error as {
-            message?: string
-            details?: string
-            hint?: string
-            code?: string
-        }
-
-        return [
-            databaseError.message,
-            databaseError.details,
-            databaseError.hint ? `Hint: ${databaseError.hint}` : "",
-            databaseError.code ? `Code: ${databaseError.code}` : ""
-        ]
-            .filter(Boolean)
-            .join("\n")
-    }
-
-    return error instanceof Error
-        ? error.message
-        : typeof error === "string"
-            ? error
-            : "An unknown error occurred."
+    return getSupabaseErrorMessage(error, "An unknown error occurred.")
 }
 
 export default function SubjectScores() {
