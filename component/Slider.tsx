@@ -437,10 +437,10 @@ function SliderFallback() {
                         <Image
                             src="/easeway-logo.png"
                             alt="Easeway logo"
-                            width={40}
-                            height={40}
+                            width={55}
+                            height={55}
                             priority
-                            className="h-10 w-10 shrink-0 rounded-full object-contain"
+                            className="h-[55px] w-[55px] shrink-0 rounded-full object-contain"
                         />
 
                         <span className="whitespace-nowrap text-xl font-extrabold tracking-tight">
@@ -775,10 +775,10 @@ function SliderContent() {
                         <Image
                             src="/easeway-logo.png"
                             alt="Easeway logo"
-                            width={40}
-                            height={40}
+                            width={55}
+                            height={55}
                             priority
-                            className="h-10 w-10 shrink-0 rounded-full object-contain"
+                            className="h-[55px] w-[55px] shrink-0 rounded-full object-contain"
                         />
 
                         <span className="whitespace-nowrap text-xl font-extrabold tracking-tight">
@@ -801,7 +801,7 @@ function SliderContent() {
                     ) : user ? (
                         <div className="rounded-2xl border border-white/10 bg-white/10 p-3">
                             <div className="flex min-w-0 items-center gap-3">
-                                <UserAvatar user={user} size={42} />
+                                <UserAvatar user={user} size={57} />
 
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-bold">

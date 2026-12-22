@@ -69,6 +69,7 @@ export default function AddStudent() {
   } = useApp();
 
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const confirmationScrollRef = useRef<HTMLDivElement | null>(null);
 
   // GET CURRENT PROJECT
   const currentProject = projects?.find(
@@ -258,6 +259,22 @@ export default function AddStudent() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!showConfirmation) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const confirmation = confirmationScrollRef.current;
+      if (confirmation) {
+        confirmation.scrollTo({
+          top: confirmation.scrollHeight,
+          behavior: "smooth",
+        });
+      }
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [showConfirmation]);
 
   // CHECK OPTIONAL ASSESSMENT
   const hasAssessment =
@@ -1000,6 +1017,7 @@ export default function AddStudent() {
           }}
         >
           <div
+            ref={confirmationScrollRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirmation-title"
@@ -1072,7 +1090,7 @@ export default function AddStudent() {
                         <img
                           src={profileImage}
                           alt={`${fullName.trim()} profile`}
-                          className="h-12 w-12 rounded-full border border-slate-200 object-cover"
+                          className="h-[63px] w-[63px] rounded-full border border-slate-200 object-cover"
                         />
                         <p className="text-xs font-semibold text-slate-600">
                           Student profile image

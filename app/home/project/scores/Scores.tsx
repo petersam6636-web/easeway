@@ -162,6 +162,7 @@ export default function SubjectScores() {
     const [manualSubject, setManualSubject] = useState<string | null>(null)
     const [completedManualSubjects, setCompletedManualSubjects] = useState<string[]>([])
     const [savedSubjectRecords, setSavedSubjectRecords] = useState<SubjectStudentRecord[]>([])
+    const [showScoreStageChoice, setShowScoreStageChoice] = useState(false)
 
     const isManualEntry = entryMethod.trim().toLowerCase() === "manual"
 
@@ -599,6 +600,7 @@ export default function SubjectScores() {
         let redirecting = false
 
         const restoreProgress = async () => {
+            setShowScoreStageChoice(false)
             if (!projectId) {
                 setIsRestoringProgress(false)
                 return
@@ -706,6 +708,7 @@ export default function SubjectScores() {
 
                 let activeStage: ScoreStage = "examination"
                 let activeTable: string = table
+                let needsScoreStageChoice = false
 
                 if (hasClassText) {
                     const classTextTable = getClassTextTable()
@@ -726,13 +729,25 @@ export default function SubjectScores() {
                     const classTextRecords =
                         (classTextData ?? []) as unknown as SubjectStudentRecord[]
 
-                    if (!areAllStudentsComplete(classTextRecords)) {
+                    const classTextComplete = areAllStudentsComplete(classTextRecords)
+                    if (!classTextComplete) {
                         activeStage = "class_text"
                         activeTable = classTextTable
                     }
+
+                    const { data: examData, error: examError } =
+                        await supabase.from(table).select("*")
+                    if (examError) throw examError
+
+                    const examRecords =
+                        (examData ?? []) as unknown as SubjectStudentRecord[]
+                    const examComplete = areAllStudentsComplete(examRecords)
+                    needsScoreStageChoice =
+                        !classTextComplete && !examComplete
                 }
 
                 setScoreStage(activeStage)
+                setShowScoreStageChoice(needsScoreStageChoice)
 
                 const { data: activeData, error: activeError } =
                     await supabase
@@ -963,6 +978,48 @@ export default function SubjectScores() {
         moveToNextSubject,
         transitionToExamination
     ])
+
+    const handleScoreStageChoice = async (stage: ScoreStage) => {
+        const table =
+            stage === "class_text" ? getClassTextTable() : getSubjectTable()
+
+        if (!table) {
+            setFeedback({
+                type: "error",
+                message: "The selected score table is unavailable."
+            })
+            return
+        }
+
+        try {
+            const { data, error } = await supabase
+                .from(table)
+                .select("*")
+            if (error) throw error
+
+            const records = (data ?? []) as unknown as SubjectStudentRecord[]
+            setSavedSubjectRecords(records)
+            setScoreStage(stage)
+            setShowScoreStageChoice(false)
+            setManualSubject(null)
+            setPositionCounter(0)
+            setAllStudents(originalStudents)
+            setStudentName("")
+            setMarks("")
+            setFeedback({
+                type: "success",
+                message:
+                    stage === "class_text"
+                        ? "Choose a subject to enter Class Scores."
+                        : "Choose a subject to enter examination marks."
+            })
+        } catch (error) {
+            setFeedback({
+                type: "error",
+                message: getErrorMessage(error)
+            })
+        }
+    }
 
     const handleManualSubjectSelect = (subject: string) => {
         const subjectIndex = validSubjectSteps.findIndex(
@@ -1430,6 +1487,47 @@ export default function SubjectScores() {
                     </p>
                 </div>
                 {transitionOverlay}
+            </div>
+        )
+    }
+
+    if (showScoreStageChoice) {
+        return (
+            <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-slate-950/50 px-4 py-6 backdrop-blur-sm">
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="score-stage-choice-title"
+                    className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
+                >
+                    <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+                        <Award size={24} />
+                    </div>
+                    <h2 id="score-stage-choice-title" className="text-xl font-bold text-slate-900">
+                        Which scores should you enter first?
+                    </h2>
+                    <p className="mt-2 text-sm leading-6 text-slate-500">
+                        Choose what to continue. Both score types are unfinished.
+                    </p>
+                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                        <button
+                            type="button"
+                            onClick={() => void handleScoreStageChoice("class_text")}
+                            className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition hover:border-blue-400 hover:bg-blue-100"
+                        >
+                            <span className="block text-sm font-bold text-blue-900">Class Scores</span>
+                            <span className="mt-1 block text-xs text-blue-700">Enter class assessments first</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => void handleScoreStageChoice("examination")}
+                            className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-left transition hover:border-violet-400 hover:bg-violet-100"
+                        >
+                            <span className="block text-sm font-bold text-violet-900">Examination Scores</span>
+                            <span className="mt-1 block text-xs text-violet-700">Continue with exam marks</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         )
     }

@@ -271,6 +271,9 @@ export default function ProjectPageClient({
   const [subjectRecords, setSubjectRecords] = useState<SubjectRecord[]>([]);
   const [completedSubjects, setCompletedSubjects] = useState<string[]>([]);
   const [scoreStage, setScoreStage] = useState<ScoreStage>("examination");
+  const [showScoreStageChoice, setShowScoreStageChoice] = useState(false);
+  const [classTextRecords, setClassTextRecords] = useState<SubjectRecord[]>([]);
+  const [examinationRecords, setExaminationRecords] = useState<SubjectRecord[]>([]);
   const [manualSelectedSubject, setManualSelectedSubject] =
     useState<string | null>(null);
   const [positionCounter, setPositionCounter] = useState(0);
@@ -371,6 +374,9 @@ export default function ProjectPageClient({
     setSubjectRecords([]);
     setCompletedSubjects([]);
     setScoreStage("examination");
+    setShowScoreStageChoice(false);
+    setClassTextRecords([]);
+    setExaminationRecords([]);
     setManualSelectedSubject(null);
     setPositionCounter(0);
     setOriginalStudents([]);
@@ -588,26 +594,37 @@ export default function ProjectPageClient({
               )
             )
           : areAllStudentsComplete(projectStudents, classTextRecords, subjects));
+      const examinationComplete = isCustomMethod
+        ? projectStudents.length > 0 &&
+          subjects.every((subject) =>
+            projectStudents.every((student) =>
+              hasCustomSubjectStageMark(
+                customStudentSubjectRecords,
+                customStudentRecords,
+                student.id,
+                subject,
+                "examination"
+              )
+            )
+          )
+        : areAllStudentsComplete(projectStudents, subjectRecords, subjects);
       const activeStage: ScoreStage =
         classTextEnabled && !classTextComplete
           ? "class_text"
           : "examination";
-      const hasExamMarks = isCustomMethod
-        ? customStudentSubjectRecords.some((record) => Number(record.marks) > 0) ||
-          customStudentRecords.some((record) =>
-            record.subjects.some((subject) => Number(subject.marks) > 0)
-          )
-        : subjectRecords.some((record) =>
-            subjects.some((subject) =>
-              isEnteredMark(record[subject.toLowerCase()])
-            )
-          );
+      const needsScoreStageChoice =
+        classTextEnabled &&
+        !classTextComplete &&
+        !examinationComplete;
+      setShowScoreStageChoice(needsScoreStageChoice);
+      setClassTextRecords(classTextRecords);
+      setExaminationRecords(subjectRecords);
       const activeSubjectRecords =
         activeStage === "class_text"
           ? classTextRecords
           : subjectRecords;
 
-      if (classTextComplete && !hasExamMarks) {
+      if (classTextComplete && !examinationComplete) {
         await showExaminationTransition();
       }
 
@@ -953,6 +970,79 @@ export default function ProjectPageClient({
     project,
     studentsLeft,
   ]);
+
+  const handleScoreStageChoice = (stage: ScoreStage) => {
+    const activeRecords =
+      stage === "class_text" ? classTextRecords : examinationRecords;
+
+    setShowScoreStageChoice(false);
+    setScoreStage(stage);
+    setSubjectRecords(activeRecords);
+    setPositionCounter(0);
+    setManualSelectedSubject(null);
+
+    const completed = isCustomProject
+      ? projectSubjects.filter((subject) =>
+          originalStudents.length > 0 &&
+          originalStudents.every((student) =>
+            hasCustomSubjectStageMark(
+              customStudentSubjectRecords,
+              customStudentSubjects,
+              student.id,
+              subject,
+              stage
+            )
+          )
+        )
+      : projectSubjects.filter((subject) =>
+          originalStudents.length > 0 &&
+          originalStudents.every((student) =>
+            isEnteredMark(
+              activeRecords.find(
+                (record) => String(record.student_id) === String(student.id)
+              )?.[subject.toLowerCase()]
+            )
+          )
+        );
+
+    setCompletedSubjects(completed);
+
+    if (isManualEntry) {
+      setAllStudents(originalStudents);
+      setFeedback({
+        type: "success",
+        message:
+          stage === "class_text"
+            ? "Choose a subject to enter Class Scores."
+            : "Choose a subject to enter examination marks.",
+      });
+    } else {
+      const firstIncompleteIndex = projectSubjects.findIndex((subject) =>
+        originalStudents.some((student) =>
+          isCustomProject
+            ? !hasCustomSubjectStageMark(
+                customStudentSubjectRecords,
+                customStudentSubjects,
+                student.id,
+                subject,
+                stage
+              )
+            : !isEnteredMark(
+                activeRecords.find(
+                  (record) => String(record.student_id) === String(student.id)
+                )?.[subject.toLowerCase()]
+              )
+        )
+      );
+
+      setPositionCounter(firstIncompleteIndex >= 0 ? firstIncompleteIndex : 0);
+      setAllStudents(
+        firstIncompleteIndex >= 0
+          ? originalStudents
+          : []
+      );
+    }
+  };
 
   const handleManualSubjectSelect = (subject: string) => {
     if (
@@ -1487,6 +1577,47 @@ export default function ProjectPageClient({
           >
             Go Back
           </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (showScoreStageChoice) {
+    return (
+      <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-slate-950/50 px-4 py-6 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="score-stage-choice-title"
+          className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
+        >
+          <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+            <Award size={24} />
+          </div>
+          <h2 id="score-stage-choice-title" className="text-xl font-bold text-slate-900">
+            Which scores should you enter first?
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-slate-500">
+            Choose what to continue. Class Scores are unfinished, and both score types are still available.
+          </p>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => handleScoreStageChoice("class_text")}
+              className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition hover:border-blue-400 hover:bg-blue-100"
+            >
+              <span className="block text-sm font-bold text-blue-900">Class Scores</span>
+              <span className="mt-1 block text-xs text-blue-700">Enter class assessments first</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleScoreStageChoice("examination")}
+              className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-left transition hover:border-violet-400 hover:bg-violet-100"
+            >
+              <span className="block text-sm font-bold text-violet-900">Examination Scores</span>
+              <span className="mt-1 block text-xs text-violet-700">Continue with exam marks</span>
+            </button>
+          </div>
         </div>
       </div>
     );
