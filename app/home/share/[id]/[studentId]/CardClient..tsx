@@ -1075,132 +1075,69 @@ export default function CardClient({
             <article
                 id="report-print-card"
                 aria-hidden="true"
-                className="report-paper relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden bg-white p-[12mm] text-slate-900"
+                className="report-paper relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden bg-white p-[5mm] text-slate-900"
                 style={{
                     fontFamily: "Arial, sans-serif",
                     printColorAdjust: "exact",
                     WebkitPrintColorAdjust: "exact",
                 }}
             >
-                <div className="pointer-events-none absolute inset-[7mm] rounded-xl border-2 border-blue-950/80" />
-
-                {logo && (
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                        <img
-                            src={logo}
-                            alt=""
-                            crossOrigin="anonymous"
-                            className="h-[105mm] w-[105mm] rounded-full object-contain opacity-[0.06]"
-                        />
-                    </div>
-                )}
-
-                <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-                    <header className="shrink-0 border-b-2 border-blue-950 pb-4 pt-6 text-center">
-                        <div className="flex items-center justify-center gap-6 px-6">
-                            {logo ? (
-                                <img
-                                    src={logo}
-                                    alt="School logo"
-                                    crossOrigin="anonymous"
-                                    className="h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
-                                />
-                            ) : (
-                                <div className="flex h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-blue-950">
-                                    <GraduationCap size={38} />
-                                </div>
-                            )}
-
-                            <div className="min-w-0 flex-1">
-                                <h1 className="break-words text-[22px] font-extrabold uppercase tracking-wide text-blue-950">
+                <div className="relative flex min-h-0 flex-1 flex-col border-[3px] border-blue-950 p-[2px]">
+                    <div className="relative flex min-h-0 flex-1 flex-col border border-amber-500 p-[6mm]">
+                        {logo && (
+                            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                                <img src={logo} alt="" crossOrigin="anonymous" className="h-[110mm] w-[110mm] object-contain opacity-[0.05]" />
+                            </div>
+                        )}
+                        <div className="relative z-10 flex min-h-0 flex-1 flex-col gap-3">
+                    <header className="text-center">
+                        <div className="grid grid-cols-[26mm_1fr_26mm] items-center gap-3">
+                            <div className="flex h-[26mm] w-[26mm] items-center justify-center overflow-hidden rounded-full border-2 border-blue-950 bg-white text-blue-950">
+                                {logo ? (
+                                    <img src={logo} alt="School logo" crossOrigin="anonymous" className="h-full w-full object-cover" />
+                                ) : (
+                                    <GraduationCap size={40} />
+                                )}
+                            </div>
+                            <div className="min-w-0">
+                                <h1 className="break-words text-[25px] font-extrabold uppercase leading-tight text-blue-950">
                                     {schoolName}
                                 </h1>
-
-                                {region && (
-                                    <p className="mt-1 text-[11px] text-slate-600">
-                                        {region}
-                                    </p>
-                                )}
-
-                                <div className="mt-3 inline-block rounded-md bg-blue-950 px-10 py-2 text-white">
-                                    <h2 className="text-[15px] font-extrabold uppercase tracking-[0.2em]">
-                                        Terminal Report
-                                    </h2>
-                                </div>
-
-                                <p className="mt-2 text-[11px] font-bold uppercase tracking-wide text-slate-700">
-                                    {getSchoolLevel(project)}
-                                </p>
+                                <p className="mt-1 text-[12px] text-slate-600">{region}</p>
+                                <p className="mt-1 text-[11px] font-bold text-slate-700">{getSchoolLevel(project)}</p>
                             </div>
-
-                            {logo ? (
-                                <img
-                                    src={logo}
-                                    alt="School logo"
-                                    crossOrigin="anonymous"
-                                    className="h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
-                                />
-                            ) : (
-                                <div className="h-[calc(22mm+10px)] w-[calc(22mm+10px)]" />
-                            )}
+                            <div className="flex h-[30mm] w-[26mm] items-center justify-center overflow-hidden rounded-lg border-2 border-blue-950 bg-slate-50">
+                                {profileImage ? (
+                                    <img src={profileImage} alt={studentName} crossOrigin="anonymous" className="h-full w-full object-cover" />
+                                ) : (
+                                    <span className="text-2xl font-extrabold text-blue-950">
+                                        {studentName.split(" ").filter(Boolean).slice(0, 2).map((name) => name[0]).join("").toUpperCase()}
+                                    </span>
+                                )}
+                            </div>
+                        </div>
+                        <div className="mt-3 border-y-2 border-amber-500 bg-blue-950 py-2 text-white">
+                            <h2 className="text-[15px] font-extrabold uppercase tracking-[0.3em]">Terminal Report</h2>
                         </div>
                     </header>
 
-                    <section className="mt-4 grid grid-cols-[18%_32%_50%] items-center gap-3 rounded-xl border border-slate-300 p-4 text-[11px]">
-                        <div className="flex items-center justify-center">
-                            {profileImage && (
-                                <img
-                                    src={profileImage}
-                                    alt={studentName}
-                                    crossOrigin="anonymous"
-                                    className="h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 rounded-full border border-slate-200 object-cover"
-                                />
-                            )}
+                    <section>
+                        <div className="flex items-baseline justify-between gap-4 border-b-2 border-blue-950 pb-1.5">
+                            <p className="min-w-0 break-words text-[20px] font-extrabold uppercase">{studentName}</p>
+                            <p className="shrink-0 text-[12px] font-bold text-slate-700">Class: {studentClass}</p>
                         </div>
-
-                        <div className="min-w-0 pl-4 text-left">
-                            <p className="break-words text-[16px] font-extrabold uppercase leading-tight text-slate-950">
-                                {studentName}
-                            </p>
-                            <p className="mt-1.5 break-words font-semibold text-slate-600">
-                                Class: {studentClass}
-                            </p>
-                            <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 font-extrabold text-blue-950">
-                                    {formatOrdinal(overallPosition)} / {projectStudentCount}
-                                </span>
-                                <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 font-extrabold text-blue-950">
-                                    {total}/{maximum}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-3 bg-transparent px-1 py-1">
-                            <div className="min-w-0">
-                                <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Term</p>
-                                <p className="mt-1 truncate font-bold text-slate-900">{term}</p>
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Academic Year</p>
-                                <p className="mt-1 truncate font-bold text-slate-900">
-                                    {academicYear ||
-                                        (vacationDate
-                                            ? new Date(String(vacationDate)).getFullYear()
-                                            : "Not specified")}
-                                </p>
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Reopening Date</p>
-                                <p className="mt-1 truncate font-bold text-slate-900">
-                                    {formatDate(reopeningDate)}
-                                </p>
-                            </div>
-                            <div className="min-w-0">
-                                <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Vacation Date</p>
-                                <p className="mt-1 truncate font-bold text-slate-900">
-                                    {formatDate(vacationDate)}
-                                </p>
-                            </div>
+                        <div className="mt-2 grid grid-cols-4 gap-3 text-[11px]">
+                            {[
+                                ["Term", term],
+                                ["Academic year", academicYear || (vacationDate ? new Date(String(vacationDate)).getFullYear() : "Not specified")],
+                                ["Vacation date", formatDate(vacationDate)],
+                                ["Reopening date", formatDate(reopeningDate)],
+                            ].map(([label, value]) => (
+                                <div key={String(label)}>
+                                    <p className="text-slate-500">{label}</p>
+                                    <p className="mt-0.5 font-bold">{value}</p>
+                                </div>
+                            ))}
                         </div>
                     </section>
 
@@ -1433,6 +1370,8 @@ export default function CardClient({
                     <footer className="shrink-0 border-t border-blue-200 pt-2 text-center text-[8px] font-semibold uppercase tracking-wider text-slate-400">
                         Generated by Easeway School Management
                     </footer>
+                </div>
+                    </div>
                 </div>
             </article>
         </main>
