@@ -1408,11 +1408,11 @@ function TerminalReportCard({
                         </tbody>
                     </table>
 
-                <section className="text-[11px]">
-                    <h3 className="rounded-t-md border-b-2 border-blue-950 pb-1 text-center text-[13px] font-extrabold text-blue-950">
+                <section className="overflow-hidden rounded-md border border-slate-300 text-[11px]">
+                    <h3 className="border-b border-slate-300 py-1 text-center text-[11px] font-extrabold uppercase tracking-wide text-blue-950">
                         Other areas of assessment
                     </h3>
-                    <div className="overflow-hidden rounded-b-md">
+                    <div>
                         {assessmentRows.slice(0, 4).map((row) => (
                             <div key={row.label} className="grid w-full grid-cols-[130px_minmax(0,1fr)] items-center border-b border-slate-200 px-2 py-1.5 last:border-b-0">
                                 <span className="text-slate-500">{row.label}</span>

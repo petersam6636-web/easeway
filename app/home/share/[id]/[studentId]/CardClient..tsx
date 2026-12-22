@@ -1252,12 +1252,11 @@ export default function CardClient({
                         </span>
                     </section>
 
-                    <section className="mt-3 rounded-xl border border-slate-300 p-3">
-                        <h3 className="mb-2 text-center text-xs font-extrabold uppercase tracking-wider text-blue-950">
+                    <section className="mt-3 overflow-hidden rounded-md border border-slate-300">
+                        <h3 className="border-b border-slate-300 py-1 text-center text-[11px] font-extrabold uppercase tracking-wide text-blue-950">
                             Other Areas of Assessment
                         </h3>
-
-                        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white px-3 text-[11px]">
+                        <div className="px-2 text-[11px]">
                             {assessmentRows.slice(0, 4).map((row) => (
                                 <div
                                     key={row.label}

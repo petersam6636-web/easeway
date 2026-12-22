@@ -88,7 +88,7 @@ const ProjectCard = memo(function ProjectCard({
 }: {
   project: ProjectData;
   onDelete: (id: string | number) => Promise<void>;
-  onResumeProject: (id: string | number) => Promise<void>;
+  onResumeProject: (id: string | number) => void;
   onDownloadReport: (id: string | number) => void;
   opening: boolean;
 }) {
@@ -239,12 +239,12 @@ const ProjectCard = memo(function ProjectCard({
           focus-visible:outline-none
           focus-visible:ring-4
           ${accent.focus}
-          ${deleting || opening ? "opacity-60 cursor-wait" : "cursor-pointer"}
+          ${deleting || opening ? "opacity-90 cursor-wait" : "cursor-pointer"}
         `}
       >
         {opening && (
-          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-white/75 backdrop-blur-sm">
-            <Loader2 size={22} className="animate-spin text-blue-700" />
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-end rounded-2xl bg-white/20 p-3 backdrop-blur-[1px]">
+            <Loader2 size={16} className="animate-spin text-blue-700" />
           </div>
         )}
         {/* THREE DOT MENU */}
@@ -668,27 +668,11 @@ export default function Sheets() {
   );
 
   const handleResumeProject = useCallback(
-    async (id: string | number) => {
+    (id: string | number) => {
       if (!userId || openingProjectId !== null) return;
 
       setOpeningProjectId(id);
-
-      try {
-        const { data, error } = await supabase
-          .from("projects")
-          .select("id")
-          .eq("id", id)
-          .eq("user_id", userId)
-          .maybeSingle();
-
-        if (error) throw error;
-        if (!data) throw new Error("This project is no longer available.");
-
-        router.replace(`/home/project/${encodeURIComponent(String(id))}`);
-      } catch (error) {
-        console.error("OPEN PROJECT ERROR:", error);
-        setOpeningProjectId(null);
-      }
+      router.push(`/home/project/${encodeURIComponent(String(id))}`);
     },
     [openingProjectId, router, userId]
   );
