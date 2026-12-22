@@ -1327,7 +1327,8 @@ function TerminalReportCard({
                     </div>
                 </section>
 
-                <table className="w-full table-fixed overflow-hidden rounded-lg border-collapse text-[12px]">
+                <div className="overflow-hidden rounded-lg border border-slate-300">
+                <table className="w-full table-fixed border-collapse text-[12px]">
                         <thead>
                             <tr className="bg-blue-950 text-white">
                                 <th className={`${includeClassText ? "w-[23%]" : "w-[35%]"} break-words border border-blue-800 px-2 py-1.5 text-left align-middle`}>
@@ -1366,7 +1367,7 @@ function TerminalReportCard({
                         <tbody>
                             {subjects.map((item: any) => (
                                 <tr key={item.key} className="border-b border-slate-300 bg-white text-center">
-                                    <td className="break-words whitespace-normal border border-blue-950 bg-white px-2 py-[7px] text-left align-middle font-bold leading-tight text-blue-950">
+                                    <td className="break-words whitespace-normal border border-slate-300 bg-white px-2 py-[7px] text-left align-middle font-bold leading-tight text-blue-950">
                                         {item.name}
                                     </td>
 
@@ -1407,6 +1408,7 @@ function TerminalReportCard({
                             ))}
                         </tbody>
                     </table>
+                </div>
 
                 <section className="overflow-hidden rounded-md border border-slate-300 text-[11px]">
                     <h3 className="border-b border-slate-300 py-1 text-center text-[11px] font-extrabold uppercase tracking-wide text-blue-950">

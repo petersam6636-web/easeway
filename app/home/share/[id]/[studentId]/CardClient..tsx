@@ -1149,7 +1149,7 @@ export default function CardClient({
                         <table className="w-full table-fixed overflow-hidden rounded-lg border-collapse text-[10px]">
                             <thead>
                                 <tr className="bg-blue-950 text-white">
-                                    <th className={`${includeClassText ? "w-[23%]" : "w-[35%]"} break-words border border-blue-950 px-2 py-1.5 text-left align-middle`}>
+                                    <th className={`${includeClassText ? "w-[23%]" : "w-[35%]"} break-words border border-blue-800 px-2 py-1.5 text-left align-middle`}>
                                         Subject
                                     </th>
 
@@ -1190,7 +1190,7 @@ export default function CardClient({
                             <tbody>
                                 {results.map((item) => (
                                     <tr key={item.name}>
-                                        <td className="break-words whitespace-normal border border-blue-950 bg-white px-2 py-1.5 text-left align-middle font-semibold leading-tight text-blue-950">
+                                        <td className="break-words whitespace-normal border border-slate-300 bg-white px-2 py-1.5 text-left align-middle font-semibold leading-tight text-blue-950">
                                             {item.name}
                                         </td>
 
