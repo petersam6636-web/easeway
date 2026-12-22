@@ -1241,8 +1241,8 @@ function TerminalReportCard({
                 WebkitPrintColorAdjust: "exact",
             }}
         >
-            <div className="relative flex min-h-0 flex-1 flex-col border-[3px] border-blue-950 p-[2px]">
-                <div className="relative flex min-h-0 flex-1 flex-col border border-amber-500 p-[6mm]">
+            <div className="relative flex min-h-0 flex-1 flex-col rounded-xl border-[3px] border-blue-950 p-[2px]">
+                <div className="relative flex min-h-0 flex-1 flex-col rounded-lg border border-blue-950 p-[6mm]">
                     {schoolLogo && (
                         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                             <img
@@ -1283,7 +1283,7 @@ function TerminalReportCard({
                             )}
                         </div>
                     </div>
-                    <div className="mt-3 border-y-2 border-amber-500 bg-blue-950 py-2 text-white">
+                    <div className="mt-3 border-y-2 border-blue-950 bg-blue-950 py-2 text-white">
                         <h2 className="text-[15px] font-extrabold uppercase tracking-[0.3em]">Terminal Report</h2>
                     </div>
                 </header>
@@ -1327,7 +1327,7 @@ function TerminalReportCard({
                     </div>
                 </section>
 
-                <table className="w-full table-fixed border-collapse text-[12px]">
+                <table className="w-full table-fixed overflow-hidden rounded-lg border-collapse text-[12px]">
                         <thead>
                             <tr className="bg-blue-950 text-white">
                                 <th className={`${includeClassText ? "w-[23%]" : "w-[35%]"} border border-blue-950 px-2 py-1.5 text-left`}>
@@ -1409,32 +1409,37 @@ function TerminalReportCard({
                     </table>
 
                 <section className="text-[11px]">
-                    <h3 className="border-b-2 border-blue-950 pb-1 text-[13px] font-extrabold text-blue-950">
+                    <h3 className="rounded-t-md border-b-2 border-blue-950 pb-1 text-center text-[13px] font-extrabold text-blue-950">
                         Other areas of assessment
                     </h3>
-                    <div className="grid grid-cols-2 gap-x-6">
+                    <div className="overflow-hidden rounded-b-md">
                         {assessmentRows.slice(0, 4).map((row) => (
-                            <div key={row.label} className="flex gap-2 border-b border-slate-200 py-1.5">
-                                <span className="w-[72px] shrink-0 text-slate-500">{row.label}</span>
-                                <span className="min-w-0 break-words font-bold">{row.value}</span>
+                            <div key={row.label} className="grid w-full grid-cols-[130px_minmax(0,1fr)] items-center border-b border-slate-200 px-2 py-1.5 last:border-b-0">
+                                <span className="text-slate-500">{row.label}</span>
+                                <span className="min-w-0 break-words text-center font-bold">{row.value}</span>
                             </div>
                         ))}
                     </div>
                 </section>
 
                 {!secondarySchool && (
-                    <section className="flex divide-x divide-slate-300 rounded-md border border-slate-300 text-center text-[9px]">
-                        {gradingKeyRows.map((item) => (
-                            <div key={item.grade} className="flex-1 px-1 py-1">
-                                <p className="font-extrabold text-blue-950">{item.grade}: {item.marks}</p>
-                                <p className="text-slate-600">{item.description}</p>
-                            </div>
-                        ))}
+                    <section className="rounded-md border border-slate-300 text-center">
+                        <h3 className="border-b border-slate-300 py-1 text-[11px] font-extrabold uppercase tracking-wide text-blue-950">
+                            Grading Key
+                        </h3>
+                        <div className="flex divide-x divide-slate-300 text-[9px]">
+                            {gradingKeyRows.map((item) => (
+                                <div key={item.grade} className="flex-1 px-1 py-1">
+                                    <p className="font-extrabold text-blue-950">{item.grade}: {item.marks}</p>
+                                    <p className="text-slate-600">{item.description}</p>
+                                </div>
+                            ))}
+                        </div>
                     </section>
                 )}
 
                 {profileDetails.length > 0 && (
-                    <section className="grid grid-cols-4 gap-3 rounded-md bg-slate-50 p-2 text-[10px]">
+                    <section className="grid grid-cols-4 gap-3 rounded-lg bg-slate-50 p-2 text-[10px]">
                         {profileDetails.map((field) => (
                             <div key={field.label} className="min-w-0">
                                 <p className="text-slate-500">{field.label}</p>
@@ -1449,7 +1454,7 @@ function TerminalReportCard({
                         ["Class teacher's remark", teacherRemark || "Not recorded"],
                         ["Head teacher's remark", headTeacherRemark],
                     ].filter(([, value]) => value).map(([label, value]) => (
-                        <div key={label} className="border-l-4 border-amber-500 bg-amber-50/60 px-3 py-2">
+                        <div key={label} className="border border-slate-300 px-3 py-2">
                             <p className="font-bold text-blue-950">{label}</p>
                             <p className="mt-0.5 whitespace-pre-wrap break-words">{value}</p>
                         </div>

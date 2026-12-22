@@ -1082,8 +1082,8 @@ export default function CardClient({
                     WebkitPrintColorAdjust: "exact",
                 }}
             >
-                <div className="relative flex min-h-0 flex-1 flex-col border-[3px] border-blue-950 p-[2px]">
-                    <div className="relative flex min-h-0 flex-1 flex-col border border-amber-500 p-[6mm]">
+                <div className="relative flex min-h-0 flex-1 flex-col rounded-xl border-[3px] border-blue-950 p-[2px]">
+                    <div className="relative flex min-h-0 flex-1 flex-col rounded-lg border border-blue-950 p-[6mm]">
                         {logo && (
                             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                                 <img src={logo} alt="" crossOrigin="anonymous" className="h-[110mm] w-[110mm] object-contain opacity-[0.05]" />
@@ -1116,7 +1116,7 @@ export default function CardClient({
                                 )}
                             </div>
                         </div>
-                        <div className="mt-3 border-y-2 border-amber-500 bg-blue-950 py-2 text-white">
+                        <div className="mt-3 border-y-2 border-blue-950 bg-blue-950 py-2 text-white">
                             <h2 className="text-[15px] font-extrabold uppercase tracking-[0.3em]">Terminal Report</h2>
                         </div>
                     </header>
@@ -1146,7 +1146,7 @@ export default function CardClient({
                             Academic Performance
                         </h3>
 
-                        <table className="w-full table-fixed border-collapse text-[10px]">
+                        <table className="w-full table-fixed overflow-hidden rounded-lg border-collapse text-[10px]">
                             <thead>
                                 <tr className="bg-blue-950 text-white">
                                     <th className={`${includeClassText ? "w-[23%]" : "w-[35%]"} border border-blue-950 px-2 py-1.5 text-left`}>
@@ -1252,30 +1252,19 @@ export default function CardClient({
                         </span>
                     </section>
 
-                    <section className="mt-3 rounded-xl border border-slate-300 bg-slate-50/50 p-3">
+                    <section className="mt-3 rounded-xl border border-slate-300 p-3">
                         <h3 className="mb-2 text-center text-xs font-extrabold uppercase tracking-wider text-blue-950">
                             Other Areas of Assessment
                         </h3>
 
-                        <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white px-3 text-[11px]">
-                            {assessmentRows.map((row) => (
+                        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white px-3 text-[11px]">
+                            {assessmentRows.slice(0, 4).map((row) => (
                                 <div
                                     key={row.label}
-                                    className="grid grid-cols-[150px_8px_minmax(0,1fr)] items-start gap-x-1 py-1"
+                                    className="grid w-full grid-cols-[130px_minmax(0,1fr)] items-center border-b border-slate-200 py-1.5 last:border-b-0"
                                 >
-                                    <span className="whitespace-nowrap font-bold uppercase text-slate-500">
-                                        {row.label}
-                                    </span>
-                                    <span className="text-slate-400">:</span>
-                                    <p
-                                        className={`min-w-0 break-words whitespace-pre-wrap ${
-                                            row.prominent
-                                                ? "text-sm font-semibold text-slate-800"
-                                                : "font-medium text-slate-700"
-                                        }`}
-                                    >
-                                        {row.value}
-                                    </p>
+                                    <span className="text-slate-500">{row.label}</span>
+                                    <span className="min-w-0 break-words text-center font-bold">{row.value}</span>
                                 </div>
                             ))}
                         </div>
