@@ -1158,6 +1158,22 @@ export default function SubjectScores() {
         }
 
         try {
+            if (stage === "class_text") {
+                setIsSwitchingToClass(true)
+            } else {
+                setIsSwitchingToExamination(true)
+            }
+
+            await new Promise<void>((resolve) => {
+                transitionTimeoutRef.current = setTimeout(() => {
+                    transitionTimeoutRef.current = null
+                    resolve()
+                }, 3000)
+            })
+
+            setIsSwitchingToClass(false)
+            setIsSwitchingToExamination(false)
+
             const { data, error } = await supabase
                 .from(table)
                 .select("*")
@@ -1199,6 +1215,8 @@ export default function SubjectScores() {
                         : "Choose a subject to enter examination marks."
             })
         } catch (error) {
+            setIsSwitchingToClass(false)
+            setIsSwitchingToExamination(false)
             setFeedback({
                 type: "error",
                 message: getErrorMessage(error)
@@ -1288,7 +1306,7 @@ export default function SubjectScores() {
                 <p className="mt-1 text-sm text-slate-500">
                     {isSwitchingToClass
                         ? "Examination Scores are complete. Preparing your class score entry..."
-                        : "Class text is complete. Preparing your examination entry..."}
+                        : "Preparing the examination score entry for this project..."}
                 </p>
             </div>
         </div>

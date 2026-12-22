@@ -1190,7 +1190,7 @@ export default function CardClient({
                             <tbody>
                                 {results.map((item) => (
                                     <tr key={item.name}>
-                                        <td className="break-words border border-slate-300 px-2 py-1.5 font-semibold text-slate-800">
+                                        <td className="break-words border border-blue-950 bg-blue-50/40 px-2 py-1.5 font-semibold text-blue-950">
                                             {item.name}
                                         </td>
 

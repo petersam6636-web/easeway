@@ -1075,7 +1075,9 @@ export default function ProjectPageClient({
     studentsLeft,
   ]);
 
-  const handleScoreStageChoice = (stage: ScoreStage) => {
+  const handleScoreStageChoice = async (stage: ScoreStage) => {
+    await showStageTransition(stage);
+
     const activeRecords =
       stage === "class_text" ? classTextRecords : examinationRecords;
 
@@ -1279,7 +1281,6 @@ export default function ProjectPageClient({
     }
 
     setLoading(true);
-    let saveSucceeded = false;
 
     try {
       if (isCustomProject) {
@@ -1757,7 +1758,7 @@ export default function ProjectPageClient({
       if (findError) throw findError;
 
       const markData = {
-        [currentSubject]: numericMarks,
+        [currentSubject.trim().toLowerCase()]: numericMarks,
       };
 
       // 2. Update an existing record.
@@ -1783,7 +1784,43 @@ export default function ProjectPageClient({
         if (insertError) throw insertError;
       }
 
-      saveSucceeded = true;
+      const { data: savedRecord, error: verifyError } =
+        await supabase
+          .from(subjectTable)
+          .select(currentSubject.trim().toLowerCase())
+          .eq("student_id", matchedStudent.id)
+          .maybeSingle();
+
+      if (verifyError) throw verifyError;
+
+      const subjectColumn = currentSubject.trim().toLowerCase();
+      const savedValue = Number(savedRecord?.[subjectColumn]);
+      if (
+        !savedRecord ||
+        !Number.isFinite(savedValue) ||
+        savedValue !== numericMarks
+      ) {
+        throw new Error(
+          "The mark could not be verified as saved. Please try again."
+        );
+      }
+
+      const remainingStudents = allStudents.filter(
+        (student) => String(student.id) !== String(matchedStudent.id)
+      );
+
+      setStudentName("");
+      setMarks("");
+      setAllStudents(remainingStudents);
+      setFeedback({
+        type: "success",
+        message: `${matchedStudent.full_name}'s ${currentSubject} mark was saved.`,
+      });
+
+      if (remainingStudents.length === 0) {
+        await restoreProject(true);
+      }
+
     } catch (error) {
       console.error("SAVE STUDENT MARKS ERROR:", error);
 
@@ -1795,9 +1832,6 @@ export default function ProjectPageClient({
       // Do not reload if saving fails.
     } finally {
       setLoading(false);
-      if (saveSucceeded && !isCustomProject) {
-        window.location.reload();
-      }
     }
   };
 
@@ -1819,9 +1853,7 @@ export default function ProjectPageClient({
         </p>
         <p className="mt-1 text-sm text-slate-500">
           {transitionNextStage === "examination"
-            ? isCustomProject
-              ? "Class Scores are complete. Preparing your examination entry..."
-              : "Class text is complete. Preparing your examination entry..."
+            ? "Preparing the examination score entry for this project..."
             : "Examination Scores are complete. Preparing your class score entry..."}
         </p>
       </div>
@@ -2075,7 +2107,7 @@ export default function ProjectPageClient({
 
   return (
     <>
-      {isCustomProject && transitionOverlay}
+      {transitionOverlay}
       {showArithmeticHint && (
         <div className="fixed top-5 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 animate-in fade-in slide-in-from-top-3 duration-200">
           <div className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-white p-4 text-blue-900 shadow-xl">

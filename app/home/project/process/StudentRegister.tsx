@@ -992,7 +992,11 @@ export default function AddStudent() {
             <button
               type="button"
               onClick={handleContinue}
-              disabled={loading || isUploadingProfileImage}
+              disabled={
+                loading ||
+                isUploadingProfileImage ||
+                allStudents.length === 0
+              }
               className="w-full h-12 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 active:scale-[0.99] text-blue-700 font-semibold text-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               Continue
@@ -1022,7 +1026,7 @@ export default function AddStudent() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirmation-title"
-            className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden rounded-2xl bg-white p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:p-5"
+            className="max-h-[calc(100dvh-4rem)] w-full max-w-md overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden rounded-2xl bg-white p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:p-5"
           >
             <div className="flex justify-between items-center">
               <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
@@ -1157,7 +1161,7 @@ export default function AddStudent() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="continue-confirmation-title"
-            className="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 sm:p-7 animate-in fade-in zoom-in-95 duration-200"
+            className="max-h-[calc(100dvh-4rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:p-6"
           >
             <div className="flex justify-between items-center">
               <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
