@@ -1021,7 +1021,7 @@ export default function AddStudent() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirmation-title"
-            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:p-7"
+            className="max-h-[calc(100dvh-2.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:p-6"
           >
             <div className="flex justify-between items-center">
               <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
@@ -1051,7 +1051,7 @@ export default function AddStudent() {
             </p>
 
             {/* STUDENT PREVIEW */}
-            <div className="mt-5 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+            <div className="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-xl">
               <p className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">
                 Student Full Name
               </p>

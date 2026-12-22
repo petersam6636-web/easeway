@@ -26,9 +26,15 @@ import {
   Code2,
   Users,
   MessageCircle,
+  Download,
 } from "lucide-react";
 
 type ModalType = "signout" | "developer" | null;
+
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
 
 type AccountProfile = {
   name: string;
@@ -84,6 +90,58 @@ export default function SettingsPage() {
   const [mknLogoError, setMknLogoError] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
+  const [installPrompt, setInstallPrompt] =
+    useState<InstallPromptEvent | null>(null);
+  const [installStatus, setInstallStatus] = useState("");
+
+  useEffect(() => {
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch((error) => {
+        console.error("Easeway service worker registration failed:", error);
+      });
+    }
+
+    const handleInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const handleInstalled = () => {
+      setInstallPrompt(null);
+      setInstallStatus("Easeway has been added to this device.");
+    };
+
+    window.addEventListener(
+      "beforeinstallprompt",
+      handleInstallPrompt
+    );
+    window.addEventListener("appinstalled", handleInstalled);
+
+    return () => {
+      window.removeEventListener(
+        "beforeinstallprompt",
+        handleInstallPrompt
+      );
+      window.removeEventListener("appinstalled", handleInstalled);
+    };
+  }, []);
+
+  const installWebApp = async () => {
+    if (!installPrompt) {
+      setInstallStatus(
+        "Use your browser menu and choose Install App or Add to Home Screen."
+      );
+      return;
+    }
+
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice.outcome === "accepted") {
+      setInstallStatus("Easeway installation started.");
+    } else {
+      setInstallStatus("Easeway installation was cancelled.");
+    }
+    setInstallPrompt(null);
+  };
 
   // Load the authenticated user's Google profile photo and account details.
   useEffect(() => {
@@ -366,6 +424,61 @@ export default function SettingsPage() {
             </section>
           ))}
         </div>
+
+        {/* COMMUNITY & APP */}
+        <section className="mt-9">
+          <div className="mb-3">
+            <h3 className="text-[11px] font-bold tracking-[0.16em] text-slate-500">
+              COMMUNITY & APP
+            </h3>
+            <p className="mt-1 text-xs text-slate-400">
+              Join the Easeway community and install the web app
+            </p>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <a
+              href="https://chat.whatsapp.com/DRvyzAaitGpIjo77tw11ma"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group flex w-full items-center gap-3 px-4 py-4 text-left transition-all duration-200 hover:bg-green-50 sm:gap-4 sm:px-5"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-100 text-green-700">
+                <MessageCircle size={19} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-800 group-hover:text-green-700">
+                  Join Easeway WhatsApp Group
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  Connect with other Easeway users
+                </p>
+              </div>
+              <ChevronRight size={18} className="shrink-0 text-slate-300 group-hover:text-green-700" />
+            </a>
+
+            <div className="mx-5 border-t border-slate-100" />
+
+            <button
+              type="button"
+              onClick={() => void installWebApp()}
+              className="group flex w-full cursor-pointer items-center gap-3 px-4 py-4 text-left transition-all duration-200 hover:bg-blue-50 sm:gap-4 sm:px-5"
+            >
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 group-hover:bg-blue-700 group-hover:text-white">
+                <Download size={19} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-800 group-hover:text-blue-700">
+                  Install Easeway Web App
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  {installStatus || "Add Easeway to your device like an app"}
+                </p>
+              </div>
+              <ChevronRight size={18} className="shrink-0 text-slate-300 group-hover:translate-x-1 group-hover:text-blue-700" />
+            </button>
+          </div>
+        </section>
 
         {/* ABOUT & ACCOUNT */}
         <section className="mt-9">
@@ -682,29 +795,6 @@ export default function SettingsPage() {
                       />
                     </div>
 
-                    {/* WHATSAPP COMMUNITY */}
-                    <a
-                      href="https://chat.whatsapp.com/DRvyzAaitGpljo77tw11ma"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex items-center gap-3 rounded-xl border border-green-100 bg-green-50/70 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-green-300 hover:bg-green-50 hover:shadow-sm"
-                    >
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-600 text-white">
-                        <MessageCircle size={21} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="text-sm font-bold text-slate-800 transition-colors group-hover:text-green-700">
-                          Easeway Teachers Group
-                        </h4>
-                        <p className="mt-0.5 text-[11px] text-slate-500">
-                          Join the Easeway WhatsApp community
-                        </p>
-                      </div>
-                      <ChevronRight
-                        size={17}
-                        className="shrink-0 text-green-600"
-                      />
-                    </a>
                   </div>
                 </div>
 

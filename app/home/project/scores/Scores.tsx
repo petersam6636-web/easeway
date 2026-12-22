@@ -1507,7 +1507,7 @@ export default function SubjectScores() {
                         Which scores should you enter first?
                     </h2>
                     <p className="mt-2 text-sm leading-6 text-slate-500">
-                        Choose what to continue. Both score types are unfinished.
+                        Choose what to continue. Both are unfinished. Both score types are still available.
                     </p>
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
                         <button
