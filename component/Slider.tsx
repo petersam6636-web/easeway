@@ -9,6 +9,7 @@ import { useGSAP } from "@gsap/react";
 import type { User } from "@supabase/supabase-js";
 import useApp from "@/lib/useApp";
 import { supabase } from "@/lib/supabase-client";
+import { adminIdentity, isAdminUser } from "@/lib/admin";
 
 import {
     LayoutDashboard,
@@ -589,6 +590,12 @@ function SliderContent() {
                     id: authenticatedUser.id,
                     email: authenticatedUser.email,
                 });
+                if (isAdminUser(authenticatedUser)) {
+                    router.replace(
+                        `/admin?id=${encodeURIComponent(adminIdentity.id)}`
+                    );
+                    return;
+                }
             } catch (error) {
                 console.error(
                     "Unable to synchronize authenticated user:",

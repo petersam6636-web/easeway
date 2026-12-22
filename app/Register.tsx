@@ -7,6 +7,7 @@ import Image from "next/image";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { supabase } from "@/lib/supabase-client";
+import { adminIdentity, isAdminUser } from "@/lib/admin";
 gsap.registerPlugin(useGSAP);
 
 const illustration =
@@ -119,14 +120,18 @@ export default function AuthPage() {
           );
         }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
 
         if (error) throw error;
 
-        router.replace("/home");
+        if (data.user && isAdminUser(data.user)) {
+          router.replace(`/admin?id=${encodeURIComponent(adminIdentity.id)}`);
+        } else {
+          router.replace("/home");
+        }
       }
     } catch (err) {
       setError(

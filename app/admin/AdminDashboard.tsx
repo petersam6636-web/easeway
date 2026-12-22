@@ -1,0 +1,229 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  AlertCircle,
+  Database,
+  Loader2,
+  LogOut,
+  Mail,
+  ShieldCheck,
+  UserRound,
+  Users,
+} from "lucide-react";
+import { supabase } from "@/lib/supabase-client";
+import { adminIdentity, isAdminUser } from "@/lib/admin";
+
+type DashboardStats = {
+  people: number;
+  projects: number;
+  authAccounts: number;
+  databaseLimitMb: number;
+  databaseEstimateMb: number;
+};
+
+export default function AdminDashboard({ requestedId }: { requestedId: string }) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [email, setEmail] = useState("");
+
+  useEffect(() => {
+    let mounted = true;
+
+    const load = async () => {
+      if (
+        !requestedId ||
+        requestedId !== adminIdentity.id
+      ) {
+        if (mounted) {
+          setError("Invalid administrator link.");
+          setLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const { data: authData, error: authError } =
+          await supabase.auth.getUser();
+
+        if (authError || !authData.user) {
+          throw new Error("Please sign in to open the administrator dashboard.");
+        }
+        if (!isAdminUser(authData.user)) {
+          throw new Error("This account is not authorized to view the administrator dashboard.");
+        }
+
+        if (mounted) setEmail(authData.user.email ?? adminIdentity.email);
+
+        const [
+          projectsResult,
+          primaryResult,
+          jhsResult,
+        ] = await Promise.all([
+          supabase.from("projects").select("id,user_id", { count: "exact", head: false }),
+          supabase.from("primary_students").select("id", { count: "exact", head: true }),
+          supabase.from("jhs_students").select("id", { count: "exact", head: true }),
+        ]);
+
+        const failed = [projectsResult, primaryResult, jhsResult].find(
+          (result) => result.error
+        );
+        if (failed?.error) throw failed.error;
+
+        const projects = (projectsResult.data ?? []) as Array<{ user_id?: string }>;
+        const projectCount = projectsResult.count ?? projects.length;
+        const peopleCount =
+          (primaryResult.count ?? 0) + (jhsResult.count ?? 0);
+        const authAccounts = new Set(
+          projects
+            .map((project) => String(project.user_id ?? "").trim())
+            .filter(Boolean)
+        ).size;
+        const limit = Number(process.env.NEXT_PUBLIC_SUPABASE_DATABASE_LIMIT_MB ?? "500");
+        const estimatedRows = peopleCount + projectCount + projects.length;
+
+        if (mounted) {
+          setStats({
+            people: peopleCount,
+            projects: projectCount,
+            authAccounts,
+            databaseLimitMb: Number.isFinite(limit) ? limit : 500,
+            databaseEstimateMb: Number(
+              ((estimatedRows * 2) / 1024).toFixed(2)
+            ),
+          });
+        }
+      } catch (loadError) {
+        if (mounted) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Unable to load administrator information."
+          );
+        }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    void load();
+    return () => {
+      mounted = false;
+    };
+  }, [requestedId]);
+
+  const signOut = async () => {
+    await supabase.auth.signOut();
+    router.replace("/");
+  };
+
+  if (loading) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <Loader2 className="mx-auto animate-spin text-blue-700" size={34} />
+          <p className="mt-3 text-sm font-medium text-slate-600">Verifying administrator access...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-md rounded-2xl border border-red-100 bg-white p-6 text-center shadow-xl">
+          <AlertCircle className="mx-auto text-red-600" size={32} />
+          <h1 className="mt-3 text-xl font-bold text-slate-900">Administrator access denied</h1>
+          <p className="mt-2 text-sm text-slate-600">{error}</p>
+          <button
+            type="button"
+            onClick={() => router.replace("/")}
+            className="mt-5 rounded-xl bg-blue-700 px-5 py-2.5 text-sm font-bold text-white"
+          >
+            Return
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const cards = [
+    { label: "People / Students", value: stats?.people ?? 0, icon: Users, color: "bg-blue-50 text-blue-700" },
+    { label: "Active Auth Accounts", value: stats?.authAccounts ?? 0, icon: ShieldCheck, color: "bg-violet-50 text-violet-700" },
+    { label: "Projects", value: stats?.projects ?? 0, icon: UserRound, color: "bg-emerald-50 text-emerald-700" },
+    { label: "Database Estimate", value: `${stats?.databaseEstimateMb ?? 0} MB`, icon: Database, color: "bg-amber-50 text-amber-700" },
+  ];
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">Easeway Control</p>
+            <h1 className="mt-1 text-3xl font-black tracking-tight text-slate-950">Administrator Dashboard</h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 shadow-sm hover:bg-slate-100"
+          >
+            <LogOut size={17} />
+            Sign out
+          </button>
+        </header>
+
+        <section className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {cards.map(({ label, value, icon: Icon, color }) => (
+            <article key={label} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}>
+                <Icon size={21} />
+              </div>
+              <p className="mt-4 text-xs font-bold uppercase tracking-wide text-slate-400">{label}</p>
+              <p className="mt-1 text-2xl font-black text-slate-950">{value}</p>
+            </article>
+          ))}
+        </section>
+
+        <section className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.3fr]">
+          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900">Administrator</h2>
+            <div className="mt-4 space-y-3 text-sm">
+              <div className="flex items-center gap-3">
+                <ShieldCheck size={17} className="text-blue-700" />
+                <div><p className="text-xs text-slate-400">User ID</p><p className="break-all font-semibold text-slate-800">{adminIdentity.id}</p></div>
+              </div>
+              <div className="flex items-center gap-3">
+                <Mail size={17} className="text-blue-700" />
+                <div><p className="text-xs text-slate-400">Email</p><p className="font-semibold text-slate-800">{email}</p></div>
+              </div>
+              <div className="flex items-center gap-3">
+                <UserRound size={17} className="text-blue-700" />
+                <div><p className="text-xs text-slate-400">Provider</p><p className="font-semibold capitalize text-slate-800">{adminIdentity.provider}</p></div>
+              </div>
+            </div>
+          </article>
+
+          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900">Database Status</h2>
+            <p className="mt-1 text-sm text-slate-500">Estimated usage based on available project and student records.</p>
+            <div className="mt-5 h-3 overflow-hidden rounded-full bg-slate-100">
+              <div
+                className="h-full rounded-full bg-blue-600"
+                style={{
+                  width: `${Math.min(100, (((stats?.databaseEstimateMb ?? 0) / (stats?.databaseLimitMb ?? 500)) * 100))}%`,
+                }}
+              />
+            </div>
+            <div className="mt-2 flex justify-between text-xs font-semibold text-slate-500">
+              <span>{stats?.databaseEstimateMb ?? 0} MB estimated</span>
+              <span>{stats?.databaseLimitMb ?? 500} MB limit</span>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+  );
+}
