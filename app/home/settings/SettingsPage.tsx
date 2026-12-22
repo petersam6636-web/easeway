@@ -25,6 +25,7 @@ import {
   GraduationCap,
   Code2,
   Users,
+  MessageCircle,
 } from "lucide-react";
 
 type ModalType = "signout" | "developer" | null;
@@ -680,6 +681,30 @@ export default function SettingsPage() {
                         className="shrink-0 text-blue-600"
                       />
                     </div>
+
+                    {/* WHATSAPP COMMUNITY */}
+                    <a
+                      href="https://chat.whatsapp.com/DRvyzAaitGpljo77tw11ma"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group flex items-center gap-3 rounded-xl border border-green-100 bg-green-50/70 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-green-300 hover:bg-green-50 hover:shadow-sm"
+                    >
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-green-600 text-white">
+                        <MessageCircle size={21} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-sm font-bold text-slate-800 transition-colors group-hover:text-green-700">
+                          Easeway Teachers Group
+                        </h4>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          Join the Easeway WhatsApp community
+                        </p>
+                      </div>
+                      <ChevronRight
+                        size={17}
+                        className="shrink-0 text-green-600"
+                      />
+                    </a>
                   </div>
                 </div>
 

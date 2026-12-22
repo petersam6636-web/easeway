@@ -24,11 +24,19 @@ type DashboardStats = {
   databaseRemainingMb: number;
 };
 
+type TopTeacher = {
+  user_id: string;
+  email: string;
+  name: string;
+  project_count: number;
+};
+
 export default function AdminDashboard({ requestedId }: { requestedId: string }) {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [topTeachers, setTopTeachers] = useState<TopTeacher[]>([]);
   const [email, setEmail] = useState("");
 
   useEffect(() => {
@@ -82,8 +90,20 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
         const databaseLimitMb = Number.isFinite(databaseLimit)
           ? databaseLimit
           : 500;
+        const teachers = Array.isArray(rpcStats.top_teachers)
+          ? rpcStats.top_teachers as TopTeacher[]
+          : [];
 
         if (mounted) {
+          setTopTeachers(
+            teachers
+              .map((teacher) => ({
+                ...teacher,
+                project_count: Number(teacher.project_count ?? 0),
+              }))
+              .sort((a, b) => b.project_count - a.project_count)
+              .slice(0, 10)
+          );
           setStats({
             people: peopleCount,
             projects: projectCount,
@@ -184,6 +204,50 @@ export default function AdminDashboard({ requestedId }: { requestedId: string })
               <p className="mt-1 text-2xl font-black text-slate-950">{value}</p>
             </article>
           ))}
+        </section>
+
+        <section className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
+            <h2 className="text-lg font-bold text-slate-900">Top 10 Teachers by Projects</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Teachers ranked by the number of projects they have created.
+            </p>
+          </div>
+
+          {topTeachers.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                  <tr>
+                    <th className="px-5 py-3 sm:px-6">Rank</th>
+                    <th className="px-5 py-3">Teacher</th>
+                    <th className="px-5 py-3">Email</th>
+                    <th className="px-5 py-3 text-right sm:px-6">Projects</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {topTeachers.map((teacher, index) => (
+                    <tr key={teacher.user_id || teacher.email || index} className="border-t border-slate-100">
+                      <td className="px-5 py-3 text-sm font-bold text-slate-500 sm:px-6">#{index + 1}</td>
+                      <td className="px-5 py-3 text-sm font-semibold text-slate-900">
+                        {teacher.name || "Teacher"}
+                      </td>
+                      <td className="max-w-[260px] px-5 py-3 text-sm text-slate-500">
+                        <span className="block truncate">{teacher.email || "Not available"}</span>
+                      </td>
+                      <td className="px-5 py-3 text-right text-sm font-black text-blue-700 sm:px-6">
+                        {teacher.project_count}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="px-5 py-8 text-center text-sm text-slate-500">
+              No teacher project activity is available.
+            </div>
+          )}
         </section>
 
         <section className="mt-5 grid gap-5 lg:grid-cols-[1fr_1.3fr]">
