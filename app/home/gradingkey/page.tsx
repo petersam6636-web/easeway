@@ -210,6 +210,7 @@ export default function GradingKeyPage() {
   const openGradeModal = () => {
     setGradeDraft({ min: 0, max: 0, grade: "", description: "" });
     setGradeModalError("");
+    setError("");
     setShowGradeModal(true);
   };
 
@@ -239,6 +240,7 @@ export default function GradingKeyPage() {
 
     setRows(candidates);
     setGradeModalError("");
+    setError("");
     setShowGradeModal(false);
   };
 
