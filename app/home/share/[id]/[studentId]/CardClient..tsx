@@ -1116,7 +1116,7 @@ export default function CardClient({
                                 )}
                             </div>
                         </div>
-                        <div className="mt-3 border-y-2 border-blue-950 bg-blue-950 py-2 text-white">
+                        <div className="mt-3 rounded-md border-2 border-blue-950 bg-blue-950 py-2 text-white">
                             <h2 className="text-[15px] font-extrabold uppercase tracking-[0.3em]">Terminal Report</h2>
                         </div>
                     </header>

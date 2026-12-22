@@ -84,13 +84,11 @@ const ProjectCard = memo(function ProjectCard({
   onDelete,
   onResumeProject,
   onDownloadReport,
-  opening,
 }: {
   project: ProjectData;
   onDelete: (id: string | number) => Promise<void>;
   onResumeProject: (id: string | number) => void;
   onDownloadReport: (id: string | number) => void;
-  opening: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -146,7 +144,7 @@ const ProjectCard = memo(function ProjectCard({
   // ==========================================
 
   const handleOpenProject = useCallback(() => {
-    if (deleting || opening) return;
+    if (deleting) return;
 
     if (canResumeProject) {
       onResumeProject(project.id);
@@ -157,7 +155,6 @@ const ProjectCard = memo(function ProjectCard({
   }, [
     canResumeProject,
     deleting,
-    opening,
     onDownloadReport,
     onResumeProject,
     project.id,
@@ -239,14 +236,9 @@ const ProjectCard = memo(function ProjectCard({
           focus-visible:outline-none
           focus-visible:ring-4
           ${accent.focus}
-          ${deleting || opening ? "opacity-90 cursor-wait" : "cursor-pointer"}
+          ${deleting ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}
         `}
       >
-        {opening && (
-          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-end rounded-2xl bg-white/20 p-3 backdrop-blur-[1px]">
-            <Loader2 size={16} className="animate-spin text-blue-700" />
-          </div>
-        )}
         {/* THREE DOT MENU */}
 
         <div className="absolute top-3 right-3 z-20">
@@ -648,7 +640,6 @@ const ProjectCard = memo(function ProjectCard({
 
 export default function Sheets() {
   const router = useRouter();
-  const [openingProjectId, setOpeningProjectId] = useState<string | number | null>(null);
 
   const {
     anotherOne,
@@ -669,12 +660,9 @@ export default function Sheets() {
 
   const handleResumeProject = useCallback(
     (id: string | number) => {
-      if (!userId || openingProjectId !== null) return;
-
-      setOpeningProjectId(id);
       router.push(`/home/project/${encodeURIComponent(String(id))}`);
     },
-    [openingProjectId, router, userId]
+    [router]
   );
 
   // ==========================================
@@ -785,7 +773,6 @@ export default function Sheets() {
             onDelete={handleDeleteProject}
             onResumeProject={handleResumeProject}
             onDownloadReport={handleDownloadReport}
-            opening={String(openingProjectId) === String(project.id)}
           />
         ))}
       </div>
