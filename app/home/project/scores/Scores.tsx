@@ -690,7 +690,7 @@ export default function SubjectScores() {
                 try {
                     const { data: project, error } = await supabase
                         .from("projects")
-                        .select("method")
+                        .select("id, method")
                         .eq("id", projectId)
                         .maybeSingle()
 
@@ -717,8 +717,25 @@ export default function SubjectScores() {
                         )
                     }
 
+                    const { data: savedSubjects, error: subjectError } =
+                        await supabase
+                            .from("project_subjects")
+                            .select("subject_name")
+                            .eq("project_id", projectId)
+                            .order("id", { ascending: true })
+
+                    if (subjectError) throw subjectError
+
+                    const configuredSubjects = (savedSubjects ?? [])
+                        .map((item) =>
+                            String(item.subject_name ?? "").trim()
+                        )
+                        .filter(Boolean)
+
                     const fallbackSubjects =
-                        FALLBACK_SUBJECTS_BY_METHOD[methodKey]
+                        configuredSubjects.length > 0
+                            ? configuredSubjects
+                            : FALLBACK_SUBJECTS_BY_METHOD[methodKey]
 
                     if (!fallbackSubjects?.length) {
                         throw new Error(

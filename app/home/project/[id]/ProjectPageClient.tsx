@@ -526,6 +526,15 @@ export default function ProjectPageClient({
               ...studentRecords.flatMap((student) =>
                 student.subjects.map((subject) => subject.subject_name)
               ),
+              ...(Array.isArray(projectData.custom_subjects)
+                ? projectData.custom_subjects.map((subject: unknown) =>
+                    typeof subject === "string"
+                      ? subject
+                      : String(
+                          (subject as { subject_name?: unknown })?.subject_name ?? ""
+                        )
+                  )
+                : []),
             ]
               .map((subjectName) => subjectName.trim())
               .filter(Boolean)

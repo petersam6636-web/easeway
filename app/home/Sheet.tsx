@@ -84,11 +84,13 @@ const ProjectCard = memo(function ProjectCard({
   onDelete,
   onResumeProject,
   onDownloadReport,
+  opening,
 }: {
   project: ProjectData;
   onDelete: (id: string | number) => Promise<void>;
-  onResumeProject: (id: string | number) => void;
+  onResumeProject: (id: string | number) => Promise<void>;
   onDownloadReport: (id: string | number) => void;
+  opening: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -144,7 +146,7 @@ const ProjectCard = memo(function ProjectCard({
   // ==========================================
 
   const handleOpenProject = useCallback(() => {
-    if (deleting) return;
+    if (deleting || opening) return;
 
     if (canResumeProject) {
       onResumeProject(project.id);
@@ -155,6 +157,7 @@ const ProjectCard = memo(function ProjectCard({
   }, [
     canResumeProject,
     deleting,
+    opening,
     onDownloadReport,
     onResumeProject,
     project.id,
@@ -236,9 +239,14 @@ const ProjectCard = memo(function ProjectCard({
           focus-visible:outline-none
           focus-visible:ring-4
           ${accent.focus}
-          ${deleting ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}
+          ${deleting || opening ? "opacity-60 cursor-wait" : "cursor-pointer"}
         `}
       >
+        {opening && (
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-2xl bg-white/75 backdrop-blur-sm">
+            <Loader2 size={22} className="animate-spin text-blue-700" />
+          </div>
+        )}
         {/* THREE DOT MENU */}
 
         <div className="absolute top-3 right-3 z-20">
@@ -640,6 +648,7 @@ const ProjectCard = memo(function ProjectCard({
 
 export default function Sheets() {
   const router = useRouter();
+  const [openingProjectId, setOpeningProjectId] = useState<string | number | null>(null);
 
   const {
     anotherOne,
@@ -659,10 +668,29 @@ export default function Sheets() {
   );
 
   const handleResumeProject = useCallback(
-    (id: string | number) => {
-      router.push(`/home/project/${encodeURIComponent(String(id))}`);
+    async (id: string | number) => {
+      if (!userId || openingProjectId !== null) return;
+
+      setOpeningProjectId(id);
+
+      try {
+        const { data, error } = await supabase
+          .from("projects")
+          .select("id")
+          .eq("id", id)
+          .eq("user_id", userId)
+          .maybeSingle();
+
+        if (error) throw error;
+        if (!data) throw new Error("This project is no longer available.");
+
+        router.replace(`/home/project/${encodeURIComponent(String(id))}`);
+      } catch (error) {
+        console.error("OPEN PROJECT ERROR:", error);
+        setOpeningProjectId(null);
+      }
     },
-    [router]
+    [openingProjectId, router, userId]
   );
 
   // ==========================================
@@ -773,6 +801,7 @@ export default function Sheets() {
             onDelete={handleDeleteProject}
             onResumeProject={handleResumeProject}
             onDownloadReport={handleDownloadReport}
+            opening={String(openingProjectId) === String(project.id)}
           />
         ))}
       </div>

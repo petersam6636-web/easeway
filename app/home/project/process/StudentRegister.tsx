@@ -657,16 +657,17 @@ export default function AddStudent() {
   const confirmContinue = () => {
     setShowContinueConfirmation(false);
 
-    const isCustomProject =
-      String(currentProject?.method ?? projectMethod)
-        .trim()
-        .toLowerCase() === "custom";
+    const activeProjectId =
+      currentProject?.id ?? projectId;
 
-    router.push(
-      isCustomProject && projectId
-        ? `/home/project/${encodeURIComponent(String(projectId))}`
-        : "/home/project/scores"
-    );
+    if (activeProjectId) {
+      router.replace(
+        `/home/project/${encodeURIComponent(String(activeProjectId))}`
+      );
+      return;
+    }
+
+    router.replace("/home/project");
   };
 
   return (
