@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  Check,
   CheckCircle2,
   GraduationCap,
   Plus,
   School,
   Trash2,
+  X,
+  Info,
+  Sparkles,
 } from "lucide-react";
 import useApp from "@/lib/useApp";
 import { supabase } from "@/lib/supabase-client";
@@ -30,6 +32,13 @@ export default function GradingKeyPage() {
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [showGradeModal, setShowGradeModal] = useState(false);
+  const [gradeDraft, setGradeDraft] = useState<GradingRow>({
+    min: 0,
+    max: 0,
+    grade: "",
+    description: "",
+  });
 
   useEffect(() => {
     if (!projectId) {
@@ -190,40 +199,78 @@ export default function GradingKeyPage() {
     }
   };
 
+  const openGradeModal = () => {
+    setGradeDraft({ min: 0, max: 0, grade: "", description: "" });
+    setShowGradeModal(true);
+  };
+
+  const addGrade = () => {
+    if (
+      !Number.isFinite(gradeDraft.min) ||
+      !Number.isFinite(gradeDraft.max) ||
+      gradeDraft.min < 0 ||
+      gradeDraft.max > 100 ||
+      gradeDraft.min > gradeDraft.max
+    ) {
+      setError("Enter a valid minimum and maximum mark.");
+      return;
+    }
+    if (!gradeDraft.grade.trim() || !gradeDraft.description.trim()) {
+      setError("Enter both a grade and grade description.");
+      return;
+    }
+
+    setRows((current) => [
+      ...current,
+      {
+        min: gradeDraft.min,
+        max: gradeDraft.max,
+        grade: gradeDraft.grade.trim().toUpperCase(),
+        description: gradeDraft.description.trim(),
+      },
+    ]);
+    setError("");
+    setShowGradeModal(false);
+  };
+
   return (
-    <main className="min-h-screen bg-slate-50 px-3 py-6 sm:px-6">
-      <div className="mx-auto max-w-5xl">
+    <main className="relative min-h-[calc(100vh-80px)] overflow-hidden px-3 py-4 sm:px-5 lg:px-8">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-24 top-16 h-64 w-64 rounded-full bg-blue-200/30 blur-3xl" />
+        <div className="absolute -right-20 bottom-10 h-72 w-72 rounded-full bg-violet-200/30 blur-3xl" />
+      </div>
+
+      <div className="relative mx-auto max-w-5xl">
         <button
           type="button"
           onClick={() => router.back()}
-          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-blue-700"
+          className="mb-4 inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-500 transition hover:bg-white hover:text-blue-700"
         >
           <ArrowLeft size={17} />
           Back
         </button>
 
-        <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
-          <header className="border-b border-slate-100 bg-gradient-to-r from-blue-50 to-indigo-50 px-5 py-6 sm:px-8">
+        <div className="overflow-hidden rounded-3xl border border-white bg-white/95 shadow-[0_24px_70px_-30px_rgba(15,23,42,0.28)] backdrop-blur">
+          <header className="border-b border-slate-100 bg-gradient-to-r from-blue-50 via-white to-violet-50 px-5 py-5 sm:px-8 sm:py-7">
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-200">
-                <GraduationCap size={24} />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-lg shadow-blue-200">
+                <GraduationCap size={23} />
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-blue-700">
-                  Grading Key
+                  Project setup
                 </p>
-                <h1 className="mt-1 text-2xl font-bold text-slate-900">
-                  Choose how grades are shown
+                <h1 className="mt-1 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                  Set your grading key
                 </h1>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
-                  Set a clear grading system once. It will stay consistent on
-                  student reports and shared report cards.
+                <p className="mt-1.5 max-w-2xl text-sm leading-6 text-slate-500">
+                  Choose a consistent grading system for every report card in this project.
                 </p>
               </div>
             </div>
           </header>
 
-          <div className="p-5 sm:p-8">
+          <div className="p-4 sm:p-7">
             <div className="grid gap-4 md:grid-cols-2">
               <button
                 type="button"
@@ -236,50 +283,62 @@ export default function GradingKeyPage() {
                     ).map((row) => ({ ...row }))
                   );
                 }}
-                className={`rounded-2xl border p-5 text-left transition ${
+                className={`group rounded-2xl border p-5 text-left transition-all duration-200 ${
                   choice === "standard"
-                    ? "border-blue-500 bg-blue-50 ring-4 ring-blue-500/10"
-                    : "border-slate-200 hover:border-blue-300"
+                    ? "border-blue-500 bg-blue-50/80 shadow-md shadow-blue-100/60 ring-4 ring-blue-500/10"
+                    : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
                 }`}
               >
                 <div className="flex items-start justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
                     <School size={20} />
                   </div>
                   {choice === "standard" && (
-                    <CheckCircle2 size={21} className="text-blue-700" />
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-white">
+                      <CheckCircle2 size={16} />
+                    </span>
                   )}
                 </div>
-                <h2 className="mt-4 font-bold text-slate-900">Use Standard</h2>
+                <h2 className="mt-4 text-base font-bold text-slate-900">Use Standard</h2>
                 <p className="mt-1 text-sm leading-6 text-slate-500">
                   {level === "Secondary school"
-                    ? "Use the existing JHS A–F grading key."
-                    : "Use the existing Basic School grading key."}
+                    ? "Apply the Easeway JHS A–F grading key."
+                    : "Apply the Easeway Basic School grading key."}
+                </p>
+                <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-blue-700">
+                  <Info size={14} />
+                  Preview only
                 </p>
               </button>
 
               <button
                 type="button"
                 onClick={() => setChoice("configured")}
-                className={`rounded-2xl border p-5 text-left transition ${
+                className={`group rounded-2xl border p-5 text-left transition-all duration-200 ${
                   choice === "configured"
-                    ? "border-violet-500 bg-violet-50 ring-4 ring-violet-500/10"
-                    : "border-slate-200 hover:border-violet-300"
+                    ? "border-violet-500 bg-violet-50/80 shadow-md shadow-violet-100/60 ring-4 ring-violet-500/10"
+                    : "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-violet-300 hover:shadow-md"
                 }`}
               >
                 <div className="flex items-start justify-between">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
                     <GraduationCap size={20} />
                   </div>
                   {choice === "configured" && (
-                    <CheckCircle2 size={21} className="text-violet-700" />
+                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-violet-600 text-white">
+                      <CheckCircle2 size={16} />
+                    </span>
                   )}
                 </div>
-                <h2 className="mt-4 font-bold text-slate-900">
+                <h2 className="mt-4 text-base font-bold text-slate-900">
                   Configure for School
                 </h2>
                 <p className="mt-1 text-sm leading-6 text-slate-500">
-                  Create a custom grade range and description for this project.
+                  Create custom ranges, grades and descriptions for this project.
+                </p>
+                <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-violet-700">
+                  <Sparkles size={14} />
+                  Custom setup
                 </p>
               </button>
             </div>
@@ -300,18 +359,8 @@ export default function GradingKeyPage() {
                   {choice === "configured" && (
                     <button
                       type="button"
-                      onClick={() =>
-                        setRows((current) => [
-                          ...current,
-                          {
-                            min: 0,
-                            max: 0,
-                            grade: "",
-                            description: "",
-                          },
-                        ])
-                      }
-                      className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                      onClick={openGradeModal}
+                      className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm shadow-violet-200 transition hover:bg-violet-700"
                     >
                       <Plus size={15} />
                       Add grade
@@ -323,52 +372,80 @@ export default function GradingKeyPage() {
                   {rows.map((row, index) => (
                     <div
                       key={`${row.grade}-${index}`}
-                      className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[90px_90px_100px_1fr_40px]"
+                      className={`grid grid-cols-2 gap-3 rounded-2xl border p-3 sm:grid-cols-[110px_110px_120px_minmax(180px,1fr)_44px] ${
+                        choice === "standard"
+                          ? "border-blue-100 bg-slate-50/70"
+                          : "border-slate-200 bg-white"
+                      }`}
                     >
-                      <input
-                        type="number"
-                        min={0}
-                        max={100}
-                        disabled={choice === "standard"}
-                        value={row.min}
-                        onChange={(event) =>
-                          updateRow(index, "min", Number(event.target.value))
-                        }
-                        aria-label="Minimum mark"
-                        className="h-10 rounded-lg border border-slate-200 px-3 text-sm disabled:bg-slate-50"
-                      />
-                      <input
-                        type="number"
-                        min={0}
-                        max={100}
-                        disabled={choice === "standard"}
-                        value={row.max}
-                        onChange={(event) =>
-                          updateRow(index, "max", Number(event.target.value))
-                        }
-                        aria-label="Maximum mark"
-                        className="h-10 rounded-lg border border-slate-200 px-3 text-sm disabled:bg-slate-50"
-                      />
-                      <input
-                        type="text"
-                        disabled={choice === "standard"}
-                        value={row.grade}
-                        onChange={(event) =>
-                          updateRow(index, "grade", event.target.value)
-                        }
-                        aria-label="Grade"
-                        className="h-10 rounded-lg border border-slate-200 px-3 text-sm font-bold uppercase disabled:bg-slate-50"
-                      />
-                      <input
-                        type="text"
-                        disabled={choice === "standard"}
-                        value={row.description}
-                        onChange={(event) =>
-                          updateRow(index, "description", event.target.value)
-                        }
-                        aria-label="Grade description"
-                        className="h-10 rounded-lg border border-slate-200 px-3 text-sm disabled:bg-slate-50"
-                      />
+                      <label className="block">
+                        <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                          Minimum mark
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          placeholder="e.g. 80"
+                          disabled={choice === "standard"}
+                          value={row.min}
+                          onChange={(event) =>
+                            updateRow(index, "min", Number(event.target.value))
+                          }
+                          aria-label="Minimum mark"
+                          className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-900 outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed disabled:text-slate-700"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                          Maximum mark
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          placeholder="e.g. 100"
+                          disabled={choice === "standard"}
+                          value={row.max}
+                          onChange={(event) =>
+                            updateRow(index, "max", Number(event.target.value))
+                          }
+                          aria-label="Maximum mark"
+                          className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-900 outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed disabled:text-slate-700"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                          Grade
+                        </span>
+                        <input
+                          type="text"
+                          placeholder="e.g. A"
+                          disabled={choice === "standard"}
+                          value={row.grade}
+                          onChange={(event) =>
+                            updateRow(index, "grade", event.target.value)
+                          }
+                          aria-label="Grade"
+                          className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold uppercase text-slate-900 outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed"
+                        />
+                      </label>
+                      <label className="col-span-2 block sm:col-span-1">
+                        <span className="mb-1 block text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                          Grade description
+                        </span>
+                        <input
+                          type="text"
+                          placeholder="e.g. Excellent"
+                          disabled={choice === "standard"}
+                          value={row.description}
+                          onChange={(event) =>
+                            updateRow(index, "description", event.target.value)
+                          }
+                          aria-label="Grade description"
+                          className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed"
+                        />
+                      </label>
                       {choice === "configured" ? (
                         <button
                           type="button"
@@ -415,6 +492,131 @@ export default function GradingKeyPage() {
           </div>
         </div>
       </div>
+
+      {showGradeModal && (
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/55 p-4 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-grade-title"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setShowGradeModal(false);
+          }}
+        >
+          <div className="my-auto w-full max-w-lg overflow-hidden rounded-3xl border border-white/80 bg-white shadow-[0_30px_100px_-20px_rgba(15,23,42,0.55)]">
+            <div className="flex items-start justify-between border-b border-slate-100 px-5 py-5 sm:px-6">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-violet-700">
+                  Custom grading
+                </p>
+                <h2 id="add-grade-title" className="mt-1 text-xl font-bold text-slate-900">
+                  Add a grade range
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGradeModal(false)}
+                aria-label="Close add grade"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
+              <label>
+                <span className="mb-2 block text-xs font-bold text-slate-700">
+                  Minimum mark
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  placeholder="e.g. 80"
+                  value={gradeDraft.min}
+                  onChange={(event) =>
+                    setGradeDraft((current) => ({
+                      ...current,
+                      min: event.target.value === "" ? 0 : Number(event.target.value),
+                    }))
+                  }
+                  className="h-12 w-full rounded-xl border border-slate-200 px-3.5 text-sm font-semibold outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10"
+                />
+              </label>
+              <label>
+                <span className="mb-2 block text-xs font-bold text-slate-700">
+                  Maximum mark
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  placeholder="e.g. 100"
+                  value={gradeDraft.max}
+                  onChange={(event) =>
+                    setGradeDraft((current) => ({
+                      ...current,
+                      max: event.target.value === "" ? 0 : Number(event.target.value),
+                    }))
+                  }
+                  className="h-12 w-full rounded-xl border border-slate-200 px-3.5 text-sm font-semibold outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10"
+                />
+              </label>
+              <label className="sm:col-span-2">
+                <span className="mb-2 block text-xs font-bold text-slate-700">
+                  Grade
+                </span>
+                <input
+                  type="text"
+                  placeholder="e.g. A or 1"
+                  value={gradeDraft.grade}
+                  onChange={(event) =>
+                    setGradeDraft((current) => ({
+                      ...current,
+                      grade: event.target.value,
+                    }))
+                  }
+                  className="h-12 w-full rounded-xl border border-slate-200 px-3.5 text-sm font-bold uppercase outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10"
+                />
+              </label>
+              <label className="sm:col-span-2">
+                <span className="mb-2 block text-xs font-bold text-slate-700">
+                  Grade description
+                </span>
+                <input
+                  type="text"
+                  placeholder="e.g. Excellent"
+                  value={gradeDraft.description}
+                  onChange={(event) =>
+                    setGradeDraft((current) => ({
+                      ...current,
+                      description: event.target.value,
+                    }))
+                  }
+                  className="h-12 w-full rounded-xl border border-slate-200 px-3.5 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 border-t border-slate-100 px-5 py-4 sm:px-6">
+              <button
+                type="button"
+                onClick={() => setShowGradeModal(false)}
+                className="h-11 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={addGrade}
+                className="h-11 rounded-xl bg-violet-600 text-sm font-bold text-white shadow-md shadow-violet-200 transition hover:bg-violet-700"
+              >
+                Add grade
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
