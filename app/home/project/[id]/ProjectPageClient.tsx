@@ -1367,9 +1367,9 @@ export default function ProjectPageClient({
                 project.class_text === true
               ) {
                 const classComplete = isCustomProject
-                  ? projectStudents.length > 0 &&
+                  ? originalStudents.length > 0 &&
                     refreshedNames.every((subject) =>
-                      projectStudents.every((student) =>
+                      originalStudents.every((student) =>
                         hasCustomSubjectStageMark(
                           refreshedStudentSubjectRecords,
                           refreshedStudentRecords,
@@ -1380,7 +1380,7 @@ export default function ProjectPageClient({
                       )
                     )
                   : areAllStudentsComplete(
-                      projectStudents,
+                      originalStudents,
                       classTextRecords,
                       refreshedNames
                     );
@@ -1505,9 +1505,9 @@ export default function ProjectPageClient({
           project.class_text === true
         ) {
           const classComplete = isCustomProject
-            ? projectStudents.length > 0 &&
+            ? originalStudents.length > 0 &&
               refreshedNames.every((subject) =>
-                projectStudents.every((student) =>
+                originalStudents.every((student) =>
                   hasCustomSubjectStageMark(
                     refreshedStudentSubjectRecords,
                     refreshedStudentRecords,
@@ -1518,7 +1518,7 @@ export default function ProjectPageClient({
                 )
               )
             : areAllStudentsComplete(
-                projectStudents,
+                originalStudents,
                 classTextRecords,
                 refreshedNames
               );
