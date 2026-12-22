@@ -92,6 +92,8 @@ type SubjectType = {
   level: string | null;
   class_text: boolean;
   passMark: number;
+  grading_mode?: "standard" | "configured";
+  grading_scale?: unknown;
   index: number;
   deleted: string;
   created_at: string;

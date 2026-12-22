@@ -420,7 +420,7 @@ export default function SchoolData() {
         router.push(
           String(projectMethod).toLowerCase() === "custom"
             ? "/home/entersubject"
-            : "/home/project/process"
+            : "/home/gradingkey"
         );
       }, 300);
 

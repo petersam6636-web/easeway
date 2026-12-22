@@ -305,7 +305,7 @@ export default function EnterSubjects() {
       setSubjectSteps(selectedSubjects);
       setProjectMethod("custom");
       setShowContinueConfirmation(false);
-      router.push("/home/project/process");
+      router.push("/home/gradingkey");
     } catch (error) {
       console.error("Custom subject save failed:", error);
       setErrorMessage(getErrorMessage(error));

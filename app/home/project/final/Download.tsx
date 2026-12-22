@@ -24,6 +24,10 @@ import {
     getCustomStudentSubjectRecords,
     getProjectSubjectDefinitions,
 } from "@/lib/projectSubjects";
+import {
+    getGradeForMark,
+    getProjectGradingScale,
+} from "@/lib/grading";
 
 // ======================================================
 // SUBJECT CONFIGURATION
@@ -917,7 +921,7 @@ function buildReports(projects: any[]) {
                         : null,
                 grade:
                     subject.mark !== null
-                        ? getGrade(subject.mark)
+                        ? getGradeForMark(subject.mark, projectGradingScale)?.grade ?? "—"
                         : "—",
             }));
 
@@ -955,7 +959,12 @@ function buildReports(projects: any[]) {
                     availableSubjects.length > 0
                         ? isSecondarySchool(project)
                             ? getNewRemark(average)
-                            : getBasicGradeRemark(average)
+                            : (() => {
+                                const grade = getGradeForMark(average, projectGradingScale);
+                                return grade
+                                    ? `${grade.grade} - ${grade.description}`
+                                    : "Not Graded";
+                            })()
                         : "—",
                 overallPosition: getCompetitionRank(total, overallScores),
                 projectStudentCount: students.length,
@@ -1089,6 +1098,7 @@ function TerminalReportCard({
         includeClassText,
     } = report;
     const secondarySchool = isSecondarySchool(project);
+    const projectGradingScale = getProjectGradingScale(project);
 
     const schoolName =
         school.school_name ??
@@ -1195,7 +1205,11 @@ function TerminalReportCard({
         (item, index, all) =>
             all.findIndex((other) => other.label === item.label) === index
     );
-    const gradingKeyRows = getGradingKeyRows(secondarySchool);
+    const gradingKeyRows = projectGradingScale.map((item) => ({
+        marks: `${item.min}–${item.max}%`,
+        grade: item.grade,
+        description: item.description,
+    }));
     const attendanceCount = attendance
         ? `${attendance.number}${attendance.isPercentage ? "%" : ""}`
         : attendanceValue !== null &&
@@ -1395,14 +1409,14 @@ function TerminalReportCard({
 
                                     {!secondarySchool && (
                                         <td className="border border-slate-300 px-1 py-1.5 text-center font-semibold text-slate-700">
-                                            {getBasicGrade(item.mark)}
+                                            {getGradeForMark(item.mark, projectGradingScale)?.grade ?? "—"}
                                         </td>
                                     )}
 
                                     <td className="whitespace-nowrap border border-slate-300 px-0.5 py-1.5 text-center align-middle text-[10px] font-semibold leading-none text-slate-700">
                                         {secondarySchool
                                             ? item.grade
-                                            : getBasicRemark(item.mark)}
+                                            : getGradeForMark(item.mark, projectGradingScale)?.description ?? "Not Graded"}
                                     </td>
                                 </tr>
                             ))}

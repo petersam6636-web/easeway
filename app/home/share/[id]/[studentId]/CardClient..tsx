@@ -11,6 +11,10 @@ import {
     AlertCircle,
 } from "lucide-react";
 import { formatOrdinal, getCompetitionRank } from "@/utils/ranking";
+import {
+    getGradeForMark,
+    getProjectGradingScale,
+} from "@/lib/grading";
 
 type DataRecord = Record<string, any>;
 
@@ -704,7 +708,15 @@ export default function CardClient({
                 markedSubjects > 0
                     ? isSecondarySchool(project)
                         ? getNewRemark(average)
-                        : getBasicGradeRemark(average)
+                        : (() => {
+                            const grade = getGradeForMark(
+                                average,
+                                getProjectGradingScale(project)
+                            );
+                            return grade
+                                ? `${grade.grade} - ${grade.description}`
+                                : "Not Graded";
+                        })()
                     : "Not Graded",
             school: project.school_data ?? {},
         };
@@ -770,6 +782,7 @@ export default function CardClient({
         school,
     } = report;
     const secondarySchool = isSecondarySchool(project);
+    const projectGradingScale = getProjectGradingScale(project);
 
     const schoolName =
         school.school_name ??
@@ -872,7 +885,11 @@ export default function CardClient({
             item.value !== undefined &&
             item.value !== ""
     );
-    const gradingKeyRows = getGradingKeyRows(secondarySchool);
+    const gradingKeyRows = projectGradingScale.map((item) => ({
+        marks: `${item.min}–${item.max}%`,
+        grade: item.grade,
+        description: item.description,
+    }));
     const attendanceCount = attendance
         ? `${attendance.number}${attendance.isPercentage ? "%" : ""}`
         : attendanceValue !== null &&
@@ -1218,14 +1235,14 @@ export default function CardClient({
 
                                         {!secondarySchool && (
                                             <td className="border border-slate-300 px-1 py-1.5 text-center font-semibold text-slate-700">
-                                                {getBasicGrade(item.mark)}
+                                                {getGradeForMark(item.mark, projectGradingScale)?.grade ?? "—"}
                                             </td>
                                         )}
 
                                         <td className="whitespace-nowrap border border-slate-300 px-0.5 py-1.5 text-center align-middle text-[10px] font-semibold leading-none text-slate-700">
                                             {secondarySchool
-                                                ? getGrade(item.mark)
-                                                : getBasicRemark(item.mark)}
+                                                ? getGradeForMark(item.mark, projectGradingScale)?.grade ?? "—"
+                                                : getGradeForMark(item.mark, projectGradingScale)?.description ?? "Not Graded"}
                                         </td>
                                     </tr>
                                 ))}
