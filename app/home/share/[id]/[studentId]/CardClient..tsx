@@ -1082,14 +1082,14 @@ export default function CardClient({
             <article
                 id="report-print-card"
                 aria-hidden="true"
-                className="report-paper relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-[5mm] text-slate-900 shadow-sm"
+                className="report-paper relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-[10mm] text-slate-900 shadow-sm"
                 style={{
                     fontFamily: "Arial, sans-serif",
                     printColorAdjust: "exact",
                     WebkitPrintColorAdjust: "exact",
                 }}
             >
-                <div className="pointer-events-none absolute inset-[3mm] rounded-xl border-2 border-blue-950/80" />
+                <div className="pointer-events-none absolute inset-[6mm] rounded-xl border-4 border-blue-950/80" />
 
                 {logo && (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -1110,10 +1110,10 @@ export default function CardClient({
                                     src={logo}
                                     alt="School logo"
                                     crossOrigin="anonymous"
-                                    className="h-[22mm] w-[22mm] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
+                                    className="h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
                                 />
                             ) : (
-                                <div className="flex h-[22mm] w-[22mm] shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-blue-950">
+                                <div className="flex h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-blue-950">
                                     <GraduationCap size={38} />
                                 </div>
                             )}
@@ -1145,10 +1145,10 @@ export default function CardClient({
                                     src={logo}
                                     alt="School logo"
                                     crossOrigin="anonymous"
-                                    className="h-[22mm] w-[22mm] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
+                                    className="h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
                                 />
                             ) : (
-                                <div className="h-[22mm] w-[22mm]" />
+                                <div className="h-[calc(22mm+10px)] w-[calc(22mm+10px)]" />
                             )}
                         </div>
                     </header>
@@ -1160,7 +1160,7 @@ export default function CardClient({
                                     src={profileImage}
                                     alt={studentName}
                                     crossOrigin="anonymous"
-                                    className="h-[22mm] w-[22mm] shrink-0 rounded-full border border-slate-200 object-cover"
+                                    className="h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 rounded-full border border-slate-200 object-cover"
                                 />
                             )}
                         </div>

@@ -311,18 +311,21 @@ export default function ProjectPageClient({
   const [showArithmeticHint, setShowArithmeticHint] = useState(false);
   const [isSwitchingToExamination, setIsSwitchingToExamination] =
     useState(false);
+  const [transitionNextStage, setTransitionNextStage] =
+    useState<ScoreStage>("examination");
 
   const arithmeticHintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const marksInputRef = useRef<HTMLInputElement>(null);
 
-  const showExaminationTransition = async () => {
+  const showStageTransition = async (nextStage: ScoreStage) => {
+    setTransitionNextStage(nextStage);
     setIsSwitchingToExamination(true);
     await new Promise<void>((resolve) => {
       transitionTimeoutRef.current = setTimeout(() => {
         transitionTimeoutRef.current = null;
         resolve();
-      }, 700);
+      }, 3000);
     });
     setIsSwitchingToExamination(false);
   };
@@ -658,7 +661,7 @@ export default function ProjectPageClient({
           : subjectRecords;
 
       if (classTextComplete && !examinationComplete) {
-        await showExaminationTransition();
+        await showStageTransition("examination");
       }
 
       setScoreStage(activeStage);
@@ -967,6 +970,65 @@ export default function ProjectPageClient({
       }
     };
   }, [restoreProject]);
+
+  useEffect(() => {
+    let refreshTimeout: ReturnType<typeof setTimeout> | null = null;
+    const refreshSharedProgress = () => {
+      if (refreshTimeout) clearTimeout(refreshTimeout);
+      refreshTimeout = setTimeout(() => {
+        void restoreProject();
+      }, 120);
+    };
+
+    const channel = supabase
+      .channel(`easeway-project-progress-${activeProjectId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "projects", filter: `id=eq.${activeProjectId}` },
+        refreshSharedProgress
+      );
+
+    const projectScopedTables = [
+      "jhs_students",
+      "primary_students",
+      "jhs_subjects",
+      "primary_subjects",
+      "jhs_classText",
+      "primary_classText",
+      "custom_student",
+      "project_subjects",
+    ];
+
+    for (const table of projectScopedTables) {
+      channel.on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table,
+          filter: `project_id=eq.${activeProjectId}`,
+        },
+        refreshSharedProgress
+      );
+    }
+
+    channel.on(
+      "postgres_changes",
+      {
+        event: "*",
+        schema: "public",
+        table: "custom_student_subject",
+      },
+      refreshSharedProgress
+    );
+
+    channel.subscribe();
+
+    return () => {
+      if (refreshTimeout) clearTimeout(refreshTimeout);
+      void supabase.removeChannel(channel);
+    };
+  }, [activeProjectId, restoreProject]);
 
   useEffect(() => {
     if (
@@ -1388,6 +1450,7 @@ export default function ProjectPageClient({
                 if (!classComplete) {
                   clearManualSubject(activeProjectId, "examination");
                   saveScoreStage(activeProjectId, "class_text");
+                  await showStageTransition("class_text");
                   setScoreStage("class_text");
                   setSubjectRecords(classTextRecords);
                   setCompletedSubjects([]);
@@ -1409,7 +1472,7 @@ export default function ProjectPageClient({
               ) {
                 clearManualSubject(activeProjectId, "class_text");
                 saveScoreStage(activeProjectId, "examination");
-                await showExaminationTransition();
+                await showStageTransition("examination");
                 setScoreStage("examination");
                 setCompletedSubjects([]);
                 setFeedback({
@@ -1525,6 +1588,7 @@ export default function ProjectPageClient({
 
           if (!classComplete) {
             saveScoreStage(activeProjectId, "class_text");
+            await showStageTransition("class_text");
             setScoreStage("class_text");
             setSubjectRecords(classTextRecords);
             setCompletedSubjects([]);
@@ -1551,7 +1615,7 @@ export default function ProjectPageClient({
 
           setPositionCounter(0);
           setAllStudents(originalStudents);
-          await showExaminationTransition();
+          await showStageTransition("examination");
           setScoreStage("examination");
           setCompletedSubjects([]);
           setFeedback({
@@ -1647,12 +1711,16 @@ export default function ProjectPageClient({
           className="mx-auto animate-spin text-blue-700"
         />
         <p className="mt-4 text-base font-bold text-slate-900">
-          Switching to exams
+          {transitionNextStage === "examination"
+            ? "Switching to exams"
+            : "Switching to Class Scores"}
         </p>
         <p className="mt-1 text-sm text-slate-500">
-          {isCustomProject
-            ? "Class Scores are complete. Preparing your examination entry..."
-            : "Class text is complete. Preparing your examination entry..."}
+          {transitionNextStage === "examination"
+            ? isCustomProject
+              ? "Class Scores are complete. Preparing your examination entry..."
+              : "Class text is complete. Preparing your examination entry..."
+            : "Examination Scores are complete. Preparing your class score entry..."}
         </p>
       </div>
     </div>

@@ -1234,14 +1234,14 @@ function TerminalReportCard({
         <div
             ref={cardRef}
             data-report-id={report.id}
-            className="report-card relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-[5mm] text-slate-900 shadow-sm"
+            className="report-card relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-[10mm] text-slate-900 shadow-sm"
             style={{
                 fontFamily: "Arial, sans-serif",
                 printColorAdjust: "exact",
                 WebkitPrintColorAdjust: "exact",
             }}
         >
-            <div className="pointer-events-none absolute inset-[3mm] rounded-xl border-2 border-blue-950/80" />
+            <div className="pointer-events-none absolute inset-[6mm] rounded-xl border-4 border-blue-950/80" />
 
             {schoolLogo && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -1262,10 +1262,10 @@ function TerminalReportCard({
                                 src={schoolLogo}
                                 alt="School logo"
                                 crossOrigin="anonymous"
-                                className="h-[22mm] w-[22mm] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
+                                className="h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
                             />
                         ) : (
-                            <div className="flex h-[22mm] w-[22mm] shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-blue-950">
+                            <div className="flex h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-blue-950">
                                 <GraduationCap size={38} />
                             </div>
                         )}
@@ -1297,10 +1297,10 @@ function TerminalReportCard({
                                 src={schoolLogo}
                                 alt="School logo"
                                 crossOrigin="anonymous"
-                                className="h-[22mm] w-[22mm] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
+                                className="h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 rounded-full border border-slate-200 bg-white object-cover"
                             />
                         ) : (
-                            <div className="h-[22mm] w-[22mm]" />
+                            <div className="h-[calc(22mm+10px)] w-[calc(22mm+10px)]" />
                         )}
                     </div>
                 </header>
@@ -1312,7 +1312,7 @@ function TerminalReportCard({
                                 src={profileImage}
                                 alt={studentName}
                                 crossOrigin="anonymous"
-                                className="h-[22mm] w-[22mm] shrink-0 rounded-full border border-slate-200 object-cover"
+                                className="h-[calc(22mm+10px)] w-[calc(22mm+10px)] shrink-0 rounded-full border border-slate-200 object-cover"
                             />
                         )}
                     </div>
@@ -1645,14 +1645,14 @@ function ClassResultSheet({
     return (
         <div
             ref={sheetRef}
-            className="class-result-sheet relative box-border min-h-[210mm] w-[297mm] overflow-visible bg-white p-[6mm] text-slate-900"
+            className="class-result-sheet relative box-border min-h-[210mm] w-[297mm] overflow-visible bg-white p-[12mm] text-slate-900"
             style={{
                 fontFamily: "Arial, sans-serif",
                 printColorAdjust: "exact",
                 WebkitPrintColorAdjust: "exact",
             }}
         >
-            <div className="relative flex min-h-[198mm] flex-col border-2 border-blue-950 p-2.5">
+            <div className="relative flex min-h-[198mm] flex-col border-2 border-blue-950 p-5">
                 {/* PROJECT / SCHOOL LOGO WATERMARK */}
 
                 {schoolLogo && (
@@ -1676,10 +1676,10 @@ function ClassResultSheet({
                                     src={schoolLogo}
                                     alt="School logo"
                                     crossOrigin="anonymous"
-                                    className="h-10 w-10 shrink-0 rounded-full border-2 border-blue-900 object-cover"
+                                    className="h-[50px] w-[50px] shrink-0 rounded-full border-2 border-blue-900 object-cover"
                                 />
                             ) : (
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-blue-900">
+                                <div className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full border-2 border-blue-900">
                                     <GraduationCap
                                         size={21}
                                         className="text-blue-900"

@@ -438,10 +438,10 @@ function SliderFallback() {
                         <Image
                             src="/easeway-logo.png"
                             alt="Easeway logo"
-                            width={55}
-                            height={55}
+                            width={65}
+                            height={65}
                             priority
-                            className="h-[55px] w-[55px] shrink-0 rounded-full object-contain"
+                            className="h-[65px] w-[65px] shrink-0 rounded-full object-contain"
                         />
 
                         <span className="whitespace-nowrap text-xl font-extrabold tracking-tight">
@@ -480,7 +480,7 @@ function SliderFallback() {
                 <div className="mt-auto shrink-0 border-t border-white/15 p-3">
                     <div className="rounded-2xl border border-white/10 bg-white/10 p-3">
                         <div className="flex items-center gap-3">
-                            <div className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-white/15">
+                            <div className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-white/15">
                                 <LoaderCircle
                                     size={20}
                                     className="animate-spin text-blue-100"
@@ -782,10 +782,10 @@ function SliderContent() {
                         <Image
                             src="/easeway-logo.png"
                             alt="Easeway logo"
-                            width={55}
-                            height={55}
+                            width={65}
+                            height={65}
                             priority
-                            className="h-[55px] w-[55px] shrink-0 rounded-full object-contain"
+                            className="h-[65px] w-[65px] shrink-0 rounded-full object-contain"
                         />
 
                         <span className="whitespace-nowrap text-xl font-extrabold tracking-tight">
@@ -808,7 +808,7 @@ function SliderContent() {
                     ) : user ? (
                         <div className="rounded-2xl border border-white/10 bg-white/10 p-3">
                             <div className="flex min-w-0 items-center gap-3">
-                                <UserAvatar user={user} size={57} />
+                                <UserAvatar user={user} size={67} />
 
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-sm font-bold">

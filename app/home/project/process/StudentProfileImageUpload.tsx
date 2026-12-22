@@ -224,7 +224,7 @@ export default function StudentProfileImageUpload({
 
       {value ? (
         <div className="group relative flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 transition-all duration-300 hover:border-blue-300 hover:shadow-md">
-          <div className="flex h-[95px] w-[95px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-100 bg-slate-50">
+          <div className="flex h-[105px] w-[105px] shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-100 bg-slate-50">
             <img
               src={value}
               alt={`${imageLabel} preview`}

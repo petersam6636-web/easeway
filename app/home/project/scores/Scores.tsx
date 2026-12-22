@@ -176,6 +176,7 @@ export default function SubjectScores() {
     const [includeClassText, setIncludeClassText] = useState(false)
     const [scoreStage, setScoreStage] = useState<ScoreStage>("examination")
     const [isSwitchingToExamination, setIsSwitchingToExamination] = useState(false)
+    const [isSwitchingToClass, setIsSwitchingToClass] = useState(false)
     const [manualSubject, setManualSubject] = useState<string | null>(null)
     const [completedManualSubjects, setCompletedManualSubjects] = useState<string[]>([])
     const [savedSubjectRecords, setSavedSubjectRecords] = useState<SubjectStudentRecord[]>([])
@@ -212,6 +213,7 @@ export default function SubjectScores() {
     const [showArithmeticHint, setShowArithmeticHint] = useState(false)
 
     const [showStudents, setShowStudents] = useState(false)
+    const [sharedProgressVersion, setSharedProgressVersion] = useState(0)
 
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const arithmeticHintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -297,14 +299,14 @@ export default function SubjectScores() {
             return false
         }
 
-        setIsSwitchingToExamination(true)
+        setIsSwitchingToClass(true)
         await new Promise<void>((resolve) => {
             transitionTimeoutRef.current = setTimeout(() => {
                 transitionTimeoutRef.current = null
                 resolve()
-            }, 1000)
+            }, 3000)
         })
-        setIsSwitchingToExamination(false)
+        setIsSwitchingToClass(false)
         saveScoreStage(projectId, "class_text")
         setScoreStage("class_text")
         setSavedSubjectRecords(records)
@@ -1068,8 +1070,63 @@ export default function SubjectScores() {
         areAllStudentsComplete,
         isMetadataSubject,
         moveToNextSubject,
-        transitionToExamination
+        transitionToExamination,
+        sharedProgressVersion
     ])
+
+    useEffect(() => {
+        if (!projectId) return
+
+        let refreshTimeout: ReturnType<typeof setTimeout> | null = null
+        const refreshSharedProgress = () => {
+            if (refreshTimeout) clearTimeout(refreshTimeout)
+            refreshTimeout = setTimeout(() => {
+                setSharedProgressVersion((previous) => previous + 1)
+            }, 120)
+        }
+
+        const channel = supabase
+            .channel(`easeway-score-progress-${projectId}`)
+            .on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table: "projects",
+                    filter: `id=eq.${projectId}`
+                },
+                refreshSharedProgress
+            )
+
+        const projectScopedTables = [
+            "jhs_students",
+            "primary_students",
+            "jhs_subjects",
+            "primary_subjects",
+            "jhs_classText",
+            "primary_classText"
+        ]
+
+        for (const table of projectScopedTables) {
+            channel.on(
+                "postgres_changes",
+                {
+                    event: "*",
+                    schema: "public",
+                    table,
+                    filter: `project_id=eq.${projectId}`
+                },
+                refreshSharedProgress
+            )
+        }
+
+        channel.subscribe()
+
+        return () => {
+            if (refreshTimeout) clearTimeout(refreshTimeout)
+            void supabase.removeChannel(channel)
+        }
+    }, [projectId])
 
     const handleScoreStageChoice = async (stage: ScoreStage) => {
         const table =
@@ -1197,7 +1254,7 @@ export default function SubjectScores() {
         }
     }, [])
 
-    const transitionOverlay = isSwitchingToExamination ? (
+    const transitionOverlay = (isSwitchingToExamination || isSwitchingToClass) ? (
         <div
             role="status"
             aria-live="polite"
@@ -1209,10 +1266,12 @@ export default function SubjectScores() {
                     className="mx-auto animate-spin text-blue-700"
                 />
                 <p className="mt-4 text-base font-bold text-slate-900">
-                    Switching to exams
+                    {isSwitchingToClass ? "Switching to Class Scores" : "Switching to exams"}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
-                    Class text is complete. Preparing your examination entry...
+                    {isSwitchingToClass
+                        ? "Examination Scores are complete. Preparing your class score entry..."
+                        : "Class text is complete. Preparing your examination entry..."}
                 </p>
             </div>
         </div>
