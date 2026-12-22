@@ -387,7 +387,7 @@ const ProjectCard = memo(function ProjectCard({
       studentCount === 0 || subjects.length === 0
         ? "Setup incomplete"
         : missingMarks > 0
-          ? "Needs attention"
+          ? "In progress"
           : "Ready for reports";
 
     return {
@@ -660,7 +660,7 @@ const ProjectCard = memo(function ProjectCard({
               className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
                 progress.status === "Ready for reports"
                   ? "bg-emerald-100 text-emerald-700"
-                  : progress.status === "Needs attention"
+                  : progress.status === "In progress"
                     ? "bg-amber-100 text-amber-700"
                     : "bg-slate-100 text-slate-600"
               }`}
