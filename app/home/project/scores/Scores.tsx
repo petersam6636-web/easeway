@@ -34,44 +34,6 @@ type SubjectStudentRecord = {
 
 type ScoreStage = "class_text" | "examination"
 
-function getScoreStageStorageKey(projectId: string) {
-    return `easeway-score-stage-${projectId}`
-}
-
-function readScoreStage(projectId: string): ScoreStage | null {
-    try {
-        const value = window.sessionStorage.getItem(
-            getScoreStageStorageKey(projectId)
-        )
-        return value === "class_text" || value === "examination"
-            ? value
-            : null
-    } catch {
-        return null
-    }
-}
-
-function saveScoreStage(projectId: string, stage: ScoreStage) {
-    try {
-        window.sessionStorage.setItem(
-            getScoreStageStorageKey(projectId),
-            stage
-        )
-    } catch {
-        // Progress remains available in database state.
-    }
-}
-
-function clearScoreStage(projectId: string) {
-    try {
-        window.sessionStorage.removeItem(
-            getScoreStageStorageKey(projectId)
-        )
-    } catch {
-        // Progress remains available in database state.
-    }
-}
-
 const FALLBACK_SUBJECTS_BY_METHOD: Record<string, string[]> = {
     jhs: [
         "English",
@@ -127,6 +89,17 @@ function isEnteredMark(value: unknown) {
         value !== undefined &&
         String(value).trim() !== "" &&
         Number.isFinite(Number(value))
+    )
+}
+
+function hasAnyEnteredScore(
+    records: SubjectStudentRecord[],
+    subjects: string[]
+) {
+    return records.some((record) =>
+        subjects.some((subject) =>
+            isEnteredMark(record[normalizeSubjectColumn(subject)])
+        )
     )
 }
 
@@ -218,7 +191,6 @@ export default function SubjectScores() {
 
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const arithmeticHintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-    const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const marksInputRef = useRef<HTMLInputElement>(null)
     const arithmeticHintShownRef = useRef(false)
 
@@ -301,14 +273,8 @@ export default function SubjectScores() {
         }
 
         setIsSwitchingToClass(true)
-        await new Promise<void>((resolve) => {
-            transitionTimeoutRef.current = setTimeout(() => {
-                transitionTimeoutRef.current = null
-                resolve()
-            }, 3000)
-        })
+        await Promise.resolve()
         setIsSwitchingToClass(false)
-        saveScoreStage(projectId, "class_text")
         setScoreStage("class_text")
         setSavedSubjectRecords(records)
         setManualSubject(null)
@@ -364,14 +330,8 @@ export default function SubjectScores() {
         if (resetError) throw resetError
 
         setIsSwitchingToExamination(true)
-        await new Promise<void>((resolve) => {
-            transitionTimeoutRef.current = setTimeout(() => {
-                transitionTimeoutRef.current = null
-                resolve()
-            }, 3000)
-        })
+        await Promise.resolve()
         setIsSwitchingToExamination(false)
-        saveScoreStage(projectId, "examination")
 
         const completedSubjects = validSubjectSteps.filter((subject) => {
             const subjectColumn = normalizeSubjectColumn(subject)
@@ -796,7 +756,6 @@ export default function SubjectScores() {
                 let activeStage: ScoreStage = "examination"
                 let activeTable: string = table
                 let needsScoreStageChoice = false
-                const savedScoreStage = readScoreStage(projectId)
 
                 if (hasClassText) {
                     const classTextTable = getClassTextTable()
@@ -834,20 +793,23 @@ export default function SubjectScores() {
                         !classTextComplete && !examComplete
 
                     if (bothIncomplete) {
-                        needsScoreStageChoice = savedScoreStage === null
-                        if (
-                            savedScoreStage === "examination"
-                        ) {
+                        const classTextHasProgress = hasAnyEnteredScore(
+                            classTextRecords,
+                            validSubjectSteps
+                        )
+                        const examHasProgress = hasAnyEnteredScore(
+                            examRecords,
+                            validSubjectSteps
+                        )
+
+                        if (classTextHasProgress && !examHasProgress) {
+                            activeStage = "class_text"
+                            activeTable = classTextTable
+                        } else if (examHasProgress && !classTextHasProgress) {
                             activeStage = "examination"
                             activeTable = table
-                        } else if (
-                            savedScoreStage === "class_text"
-                        ) {
-                            activeStage = "class_text"
-                            activeTable = classTextTable
                         } else {
-                            activeStage = "class_text"
-                            activeTable = classTextTable
+                            needsScoreStageChoice = true
                         }
                     } else if (!classTextComplete) {
                         activeStage = "class_text"
@@ -1165,12 +1127,7 @@ export default function SubjectScores() {
                 setIsSwitchingToExamination(true)
             }
 
-            await new Promise<void>((resolve) => {
-                transitionTimeoutRef.current = setTimeout(() => {
-                    transitionTimeoutRef.current = null
-                    resolve()
-                }, 3000)
-            })
+            await Promise.resolve()
 
             setIsSwitchingToClass(false)
             setIsSwitchingToExamination(false)
@@ -1183,7 +1140,6 @@ export default function SubjectScores() {
             const records = (data ?? []) as unknown as SubjectStudentRecord[]
             setSavedSubjectRecords(records)
             setScoreStage(stage)
-            saveScoreStage(projectId, stage)
             setShowScoreStageChoice(false)
             setManualSubject(null)
             setPositionCounter(0)
@@ -1284,9 +1240,6 @@ export default function SubjectScores() {
                 clearTimeout(arithmeticHintTimeoutRef.current)
             }
 
-            if (transitionTimeoutRef.current) {
-                clearTimeout(transitionTimeoutRef.current)
-            }
         }
     }, [])
 

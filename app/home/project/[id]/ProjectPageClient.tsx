@@ -49,50 +49,23 @@ type SubjectRecord = {
 
 type ScoreStage = "class_text" | "examination";
 
-function getScoreStageStorageKey(projectId: string) {
-  return `easeway-score-stage-${projectId}`;
-}
-
-function readScoreStage(projectId: string): ScoreStage | null {
-  try {
-    const value = window.sessionStorage.getItem(
-      getScoreStageStorageKey(projectId)
-    );
-    return value === "class_text" || value === "examination"
-      ? value
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function saveScoreStage(projectId: string, stage: ScoreStage) {
-  try {
-    window.sessionStorage.setItem(
-      getScoreStageStorageKey(projectId),
-      stage
-    );
-  } catch {
-    // Database progress remains the source of truth.
-  }
-}
-
-function clearScoreStage(projectId: string) {
-  try {
-    window.sessionStorage.removeItem(
-      getScoreStageStorageKey(projectId)
-    );
-  } catch {
-    // Database progress remains the source of truth.
-  }
-}
-
 function isEnteredMark(value: unknown) {
   return (
     value !== null &&
     value !== undefined &&
     String(value).trim() !== "" &&
     Number.isFinite(Number(value))
+  );
+}
+
+function hasAnyEnteredScore(
+  records: SubjectRecord[],
+  subjects: string[]
+) {
+  return records.some((record) =>
+    subjects.some((subject) =>
+      isEnteredMark(record[normalizeSubjectColumn(subject)])
+    )
   );
 }
 
@@ -316,18 +289,12 @@ export default function ProjectPageClient({
     useState<ScoreStage>("examination");
 
   const arithmeticHintTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const marksInputRef = useRef<HTMLInputElement>(null);
 
   const showStageTransition = async (nextStage: ScoreStage) => {
     setTransitionNextStage(nextStage);
     setIsSwitchingToExamination(true);
-    await new Promise<void>((resolve) => {
-      transitionTimeoutRef.current = setTimeout(() => {
-        transitionTimeoutRef.current = null;
-        resolve();
-      }, 3000);
-    });
+    await Promise.resolve();
     setIsSwitchingToExamination(false);
   };
 
@@ -640,7 +607,6 @@ export default function ProjectPageClient({
             )
           )
         : areAllStudentsComplete(projectStudents, subjectRecords, subjects);
-      const savedScoreStage = readScoreStage(activeProjectId);
       let activeStage: ScoreStage = "examination";
 
       if (
@@ -648,11 +614,20 @@ export default function ProjectPageClient({
         !classTextComplete &&
         !examinationComplete
       ) {
+        const classTextHasProgress = hasAnyEnteredScore(
+          classTextRecords,
+          subjects
+        );
+        const examinationHasProgress = hasAnyEnteredScore(
+          subjectRecords,
+          subjects
+        );
+
         activeStage =
-          savedScoreStage === "examination"
-            ? "examination"
-            : savedScoreStage === "class_text"
-              ? "class_text"
+          classTextHasProgress && !examinationHasProgress
+            ? "class_text"
+            : examinationHasProgress && !classTextHasProgress
+              ? "examination"
               : "class_text";
       } else if (classTextEnabled && !classTextComplete) {
         activeStage = "class_text";
@@ -663,7 +638,8 @@ export default function ProjectPageClient({
         classTextEnabled &&
         !classTextComplete &&
         !examinationComplete &&
-        savedScoreStage === null;
+        !hasAnyEnteredScore(classTextRecords, subjects) &&
+        !hasAnyEnteredScore(subjectRecords, subjects);
       setShowScoreStageChoice(needsScoreStageChoice);
       setClassTextRecords(classTextRecords);
       setExaminationRecords(subjectRecords);
@@ -976,10 +952,6 @@ export default function ProjectPageClient({
       if (arithmeticHintTimeoutRef.current) {
         clearTimeout(arithmeticHintTimeoutRef.current);
       }
-      if (transitionTimeoutRef.current) {
-        clearTimeout(transitionTimeoutRef.current);
-        transitionTimeoutRef.current = null;
-      }
     };
   }, [restoreProject]);
 
@@ -1086,7 +1058,6 @@ export default function ProjectPageClient({
 
     setShowScoreStageChoice(false);
     setScoreStage(stage);
-    saveScoreStage(activeProjectId, stage);
     setSubjectRecords(activeRecords);
     setPositionCounter(0);
     setManualSelectedSubject(null);
@@ -1462,7 +1433,6 @@ export default function ProjectPageClient({
 
                 if (!classComplete) {
                   clearManualSubject(activeProjectId, "examination");
-                  saveScoreStage(activeProjectId, "class_text");
                   await showStageTransition("class_text");
                   setScoreStage("class_text");
                   setSubjectRecords(classTextRecords);
@@ -1517,7 +1487,6 @@ export default function ProjectPageClient({
 
                 if (examinationComplete) {
                   clearManualSubject(activeProjectId, "class_text");
-                  saveScoreStage(activeProjectId, "examination");
                   const { error: completeError } = await supabase
                     .from("projects")
                     .update({ index: refreshedNames.length })
@@ -1530,7 +1499,6 @@ export default function ProjectPageClient({
                 }
 
                 clearManualSubject(activeProjectId, "class_text");
-                saveScoreStage(activeProjectId, "examination");
                 await showStageTransition("examination");
                 setScoreStage("examination");
                 setCompletedSubjects([]);
@@ -1646,7 +1614,6 @@ export default function ProjectPageClient({
               );
 
           if (!classComplete) {
-            saveScoreStage(activeProjectId, "class_text");
             await showStageTransition("class_text");
             setScoreStage("class_text");
             setSubjectRecords(classTextRecords);
@@ -1697,7 +1664,6 @@ export default function ProjectPageClient({
 
           if (examinationComplete) {
             clearManualSubject(activeProjectId, "class_text");
-            saveScoreStage(activeProjectId, "examination");
             const { error: completeError } = await supabase
               .from("projects")
               .update({ index: refreshedNames.length })
@@ -1711,7 +1677,6 @@ export default function ProjectPageClient({
           }
 
           clearManualSubject(activeProjectId, "class_text");
-          saveScoreStage(activeProjectId, "examination");
           const { error: progressError } = await supabase
             .from("projects")
             .update({ index: 0 })
