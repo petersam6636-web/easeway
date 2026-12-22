@@ -2205,7 +2205,7 @@ export default function SubjectScores() {
                                         </div>
 
                                         <div className="min-w-0 flex-1">
-                                            <p className="text-sm font-semibold text-slate-800 truncate">
+                                            <p className="truncate text-base font-bold text-slate-800">
                                                 {student.full_name}
                                             </p>
 

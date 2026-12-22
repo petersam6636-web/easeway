@@ -1318,7 +1318,7 @@ function TerminalReportCard({
                     </div>
 
                     <div className="min-w-0 pl-4 text-left">
-                        <p className="break-words font-extrabold uppercase text-slate-950">
+                        <p className="break-words text-[16px] font-extrabold uppercase leading-tight text-slate-950 sm:text-[16px]">
                             {studentName}
                         </p>
                         <p className="mt-1.5 break-words font-semibold text-slate-600">
