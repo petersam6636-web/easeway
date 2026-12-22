@@ -1082,14 +1082,14 @@ export default function CardClient({
             <article
                 id="report-print-card"
                 aria-hidden="true"
-                className="report-paper relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-[10mm] text-slate-900 shadow-sm"
+                className="report-paper relative mx-auto box-border flex h-[345.35mm] w-[244.2mm] flex-col overflow-hidden bg-white p-[14mm] text-slate-900"
                 style={{
                     fontFamily: "Arial, sans-serif",
                     printColorAdjust: "exact",
                     WebkitPrintColorAdjust: "exact",
                 }}
             >
-                <div className="pointer-events-none absolute inset-[6mm] rounded-xl border-4 border-blue-950/80" />
+                <div className="pointer-events-none absolute inset-[8mm] rounded-xl border-2 border-blue-950/80" />
 
                 {logo && (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -1182,7 +1182,7 @@ export default function CardClient({
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg bg-slate-50 px-4 py-3">
+                        <div className="grid grid-cols-2 gap-x-4 gap-y-3 bg-transparent px-1 py-1">
                             <div className="min-w-0">
                                 <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Term</p>
                                 <p className="mt-1 truncate font-bold text-slate-900">{term}</p>
