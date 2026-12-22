@@ -1103,8 +1103,8 @@ export default function CardClient({
                 )}
 
                 <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-                    <header className="shrink-0 border-b-2 border-blue-950 pb-4 text-center">
-                        <div className="flex items-center justify-center gap-4">
+                    <header className="shrink-0 border-b-2 border-blue-950 pb-4 pt-6 text-center">
+                        <div className="flex items-center justify-center gap-6 px-6">
                             {logo ? (
                                 <img
                                     src={logo}

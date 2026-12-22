@@ -1313,7 +1313,8 @@ export default function SubjectScores() {
             loading ||
             isRestoringProgress ||
             movingRef.current ||
-            finishedRef.current
+            finishedRef.current ||
+            studentsLeft === 0
         ) {
             return
         }
@@ -1691,7 +1692,8 @@ export default function SubjectScores() {
                         <button
                             type="button"
                             onClick={() => void handleScoreStageChoice("class_text")}
-                            className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition hover:border-blue-400 hover:bg-blue-100"
+                            disabled={originalStudents.length === 0}
+                            className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition hover:border-blue-400 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <span className="block text-sm font-bold text-blue-900">Class Scores</span>
                             <span className="mt-1 block text-xs text-blue-700">Enter class assessments first</span>
@@ -1699,7 +1701,8 @@ export default function SubjectScores() {
                         <button
                             type="button"
                             onClick={() => void handleScoreStageChoice("examination")}
-                            className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-left transition hover:border-violet-400 hover:bg-violet-100"
+                            disabled={originalStudents.length === 0}
+                            className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-left transition hover:border-violet-400 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <span className="block text-sm font-bold text-violet-900">Examination Scores</span>
                             <span className="mt-1 block text-xs text-violet-700">Continue with exam marks</span>
@@ -2012,6 +2015,9 @@ export default function SubjectScores() {
                         {/* Form */}
                         <form
                             onSubmit={handleAddStudent}
+                            onKeyDown={(event) => {
+                                if (event.key === "Enter") event.preventDefault()
+                            }}
                             className="space-y-5"
                         >
                             <div>
@@ -2055,6 +2061,9 @@ export default function SubjectScores() {
                                         inputMode="text"
                                         ref={marksInputRef}
                                         value={marks}
+                                        onKeyDown={(event) => {
+                                            if (event.key === "Enter") event.preventDefault()
+                                        }}
                                         onChange={(e) => {
                                             setMarks(e.target.value.replace(/÷/g, "/").replace(/×/g, "*"))
                                             setFeedback(null)

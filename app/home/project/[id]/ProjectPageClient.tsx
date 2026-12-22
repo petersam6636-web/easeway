@@ -1200,7 +1200,7 @@ export default function ProjectPageClient({
   ) => {
     e.preventDefault();
 
-    if (loading || isRestoringProgress) return;
+    if (loading || isRestoringProgress || studentsLeft === 0) return;
 
     setFeedback(null);
 
@@ -1470,6 +1470,52 @@ export default function ProjectPageClient({
                 scoreStage === "class_text" &&
                 project.class_text === true
               ) {
+                let examinationComplete = false;
+
+                if (isCustomProject) {
+                  examinationComplete =
+                    originalStudents.length > 0 &&
+                    refreshedNames.every((subject) =>
+                      originalStudents.every((student) =>
+                        hasCustomSubjectStageMark(
+                          refreshedStudentSubjectRecords,
+                          refreshedStudentRecords,
+                          student.id,
+                          subject,
+                          "examination"
+                        )
+                      )
+                    );
+                } else {
+                  const examinationTable = getSubjectTable(projectMethod);
+                  if (examinationTable) {
+                    const { data: examRows, error: examError } =
+                      await supabase
+                        .from(examinationTable)
+                        .select("*");
+                    if (examError) throw examError;
+                    examinationComplete = areAllStudentsComplete(
+                      originalStudents,
+                      (examRows ?? []) as SubjectRecord[],
+                      refreshedNames
+                    );
+                  }
+                }
+
+                if (examinationComplete) {
+                  clearManualSubject(activeProjectId, "class_text");
+                  saveScoreStage(activeProjectId, "examination");
+                  const { error: completeError } = await supabase
+                    .from("projects")
+                    .update({ index: refreshedNames.length })
+                    .eq("id", activeProjectId);
+                  if (completeError) throw completeError;
+                  router.replace(
+                    `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
+                  );
+                  return;
+                }
+
                 clearManualSubject(activeProjectId, "class_text");
                 saveScoreStage(activeProjectId, "examination");
                 await showStageTransition("examination");
@@ -1604,6 +1650,53 @@ export default function ProjectPageClient({
         }
 
         if (scoreStage === "class_text" && project.class_text === true) {
+          let examinationComplete = false;
+
+          if (isCustomProject) {
+            examinationComplete =
+              originalStudents.length > 0 &&
+              refreshedNames.every((subject) =>
+                originalStudents.every((student) =>
+                  hasCustomSubjectStageMark(
+                    refreshedStudentSubjectRecords,
+                    refreshedStudentRecords,
+                    student.id,
+                    subject,
+                    "examination"
+                  )
+                )
+              );
+          } else {
+            const examinationTable = getSubjectTable(projectMethod);
+            if (examinationTable) {
+              const { data: examRows, error: examError } =
+                await supabase
+                  .from(examinationTable)
+                  .select("*");
+              if (examError) throw examError;
+              examinationComplete = areAllStudentsComplete(
+                originalStudents,
+                (examRows ?? []) as SubjectRecord[],
+                refreshedNames
+              );
+            }
+          }
+
+          if (examinationComplete) {
+            clearManualSubject(activeProjectId, "class_text");
+            saveScoreStage(activeProjectId, "examination");
+            const { error: completeError } = await supabase
+              .from("projects")
+              .update({ index: refreshedNames.length })
+              .eq("id", activeProjectId);
+            if (completeError) throw completeError;
+            setAllStudents([]);
+            router.replace(
+              `/home/project/final?projectId=${encodeURIComponent(activeProjectId)}`
+            );
+            return;
+          }
+
           clearManualSubject(activeProjectId, "class_text");
           saveScoreStage(activeProjectId, "examination");
           const { error: progressError } = await supabase
@@ -1788,7 +1881,8 @@ export default function ProjectPageClient({
             <button
               type="button"
               onClick={() => handleScoreStageChoice("class_text")}
-              className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition hover:border-blue-400 hover:bg-blue-100"
+              disabled={originalStudents.length === 0}
+              className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition hover:border-blue-400 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="block text-sm font-bold text-blue-900">Class Scores</span>
               <span className="mt-1 block text-xs text-blue-700">Enter class assessments first</span>
@@ -1796,7 +1890,8 @@ export default function ProjectPageClient({
             <button
               type="button"
               onClick={() => handleScoreStageChoice("examination")}
-              className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-left transition hover:border-violet-400 hover:bg-violet-100"
+              disabled={originalStudents.length === 0}
+              className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-left transition hover:border-violet-400 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span className="block text-sm font-bold text-violet-900">Examination Scores</span>
               <span className="mt-1 block text-xs text-violet-700">Continue with exam marks</span>
@@ -2127,6 +2222,9 @@ export default function ProjectPageClient({
             {/* Marks form */}
             <form
               onSubmit={handleAddStudent}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.preventDefault();
+              }}
               className="space-y-5"
             >
               <div>
@@ -2170,6 +2268,9 @@ export default function ProjectPageClient({
                     inputMode="text"
                     ref={marksInputRef}
                     value={marks}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") event.preventDefault();
+                    }}
                     onChange={(e) => {
                       setMarks(e.target.value.replace(/÷/g, "/").replace(/×/g, "*"));
                       setFeedback(null);
