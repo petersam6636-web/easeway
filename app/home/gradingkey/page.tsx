@@ -34,6 +34,7 @@ export default function GradingKeyPage() {
   const [error, setError] = useState("");
   const [showGradeModal, setShowGradeModal] = useState(false);
   const [showSaveConfirmation, setShowSaveConfirmation] = useState(false);
+  const [gradeModalError, setGradeModalError] = useState("");
   const [gradeDraft, setGradeDraft] = useState<GradingRow>({
     min: 0,
     max: 0,
@@ -112,6 +113,13 @@ export default function GradingKeyPage() {
     if (rows.length === 0) return "Add at least one grading row.";
 
     const sorted = [...rows].sort((a, b) => b.min - a.min);
+    if (sorted[0].max !== 100) {
+      return "The highest grading range must cover 100.";
+    }
+    if (sorted[sorted.length - 1].min !== 0) {
+      return "The lowest grading range must start at 0.";
+    }
+
     for (let index = 0; index < sorted.length; index += 1) {
       const row = sorted[index];
       if (
@@ -198,6 +206,7 @@ export default function GradingKeyPage() {
 
   const openGradeModal = () => {
     setGradeDraft({ min: 0, max: 0, grade: "", description: "" });
+    setGradeModalError("");
     setShowGradeModal(true);
   };
 
@@ -209,11 +218,11 @@ export default function GradingKeyPage() {
       gradeDraft.max > 100 ||
       gradeDraft.min > gradeDraft.max
     ) {
-      setError("Enter a valid minimum and maximum mark.");
+      setGradeModalError("Enter a valid minimum and maximum mark.");
       return;
     }
     if (!gradeDraft.grade.trim() || !gradeDraft.description.trim()) {
-      setError("Enter both a grade and grade description.");
+      setGradeModalError("Enter both a grade and grade description.");
       return;
     }
 
@@ -229,19 +238,13 @@ export default function GradingKeyPage() {
       const higher = candidates[index - 1];
       const lower = candidates[index];
       if (lower.max >= higher.min) {
-        setError("Grading ranges must not overlap.");
-        return;
-      }
-      if (lower.max + 1 !== higher.min) {
-        setError(
-          `Mark ${lower.max + 1} is missing. Make the ranges continuous.`
-        );
+        setGradeModalError("Grading ranges must not overlap.");
         return;
       }
     }
 
     setRows(candidates);
-    setError("");
+    setGradeModalError("");
     setShowGradeModal(false);
     requestAnimationFrame(() => {
       gradeListRef.current?.scrollIntoView({
@@ -501,7 +504,17 @@ export default function GradingKeyPage() {
             <button
               type="button"
               disabled={!choice || saving}
-              onClick={() => setShowSaveConfirmation(true)}
+              onClick={() => {
+                setError("");
+                if (choice === "configured") {
+                  const validationError = validateScale();
+                  if (validationError) {
+                    setError(validationError);
+                    return;
+                  }
+                }
+                setShowSaveConfirmation(true);
+              }}
               className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? (
@@ -622,6 +635,12 @@ export default function GradingKeyPage() {
                   className="h-12 w-full rounded-xl border border-slate-200 px-3.5 text-sm outline-none transition focus:border-violet-400 focus:ring-4 focus:ring-violet-500/10"
                 />
               </label>
+
+              {gradeModalError && (
+                <div className="sm:col-span-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm font-semibold text-red-700">
+                  {gradeModalError}
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3 border-t border-slate-100 px-5 py-4 sm:px-6">
