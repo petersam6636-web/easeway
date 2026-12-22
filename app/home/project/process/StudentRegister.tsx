@@ -1021,11 +1021,11 @@ export default function AddStudent() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="confirmation-title"
-            className="max-h-[calc(100dvh-2.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:p-6"
+            className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden rounded-2xl bg-white p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-200 sm:p-5"
           >
             <div className="flex justify-between items-center">
-              <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
-                <UserRound size={24} />
+              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
+                <UserRound size={21} />
               </div>
 
               <button
@@ -1040,18 +1040,18 @@ export default function AddStudent() {
 
             <h3
               id="confirmation-title"
-              className="text-xl font-bold text-slate-800 mt-5"
+              className="text-lg font-bold text-slate-800 mt-3"
             >
               Confirm Student Registration
             </h3>
 
-            <p className="text-sm text-slate-500 mt-2 leading-relaxed">
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
               Are you sure you want to add this student? Please confirm
               the information before saving.
             </p>
 
             {/* STUDENT PREVIEW */}
-            <div className="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <div className="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
               <p className="text-[11px] uppercase tracking-wider text-slate-400 font-bold">
                 Student Full Name
               </p>
@@ -1107,7 +1107,7 @@ export default function AddStudent() {
             </div>
 
             {/* MODAL ACTIONS */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
 
               <button
                 type="button"

@@ -32,6 +32,44 @@ type SubjectStudentRecord = {
 
 type ScoreStage = "class_text" | "examination"
 
+function getScoreStageStorageKey(projectId: string) {
+    return `easeway-score-stage-${projectId}`
+}
+
+function readScoreStage(projectId: string): ScoreStage | null {
+    try {
+        const value = window.sessionStorage.getItem(
+            getScoreStageStorageKey(projectId)
+        )
+        return value === "class_text" || value === "examination"
+            ? value
+            : null
+    } catch {
+        return null
+    }
+}
+
+function saveScoreStage(projectId: string, stage: ScoreStage) {
+    try {
+        window.sessionStorage.setItem(
+            getScoreStageStorageKey(projectId),
+            stage
+        )
+    } catch {
+        // Progress remains available in database state.
+    }
+}
+
+function clearScoreStage(projectId: string) {
+    try {
+        window.sessionStorage.removeItem(
+            getScoreStageStorageKey(projectId)
+        )
+    } catch {
+        // Progress remains available in database state.
+    }
+}
+
 const FALLBACK_SUBJECTS_BY_METHOD: Record<string, string[]> = {
     jhs: [
         "English",
@@ -264,6 +302,50 @@ export default function SubjectScores() {
         )
     }, [originalStudents, validSubjectSteps])
 
+    const transitionToClass = useCallback(async () => {
+        const table = getClassTextTable()
+        if (!table || !projectId) {
+            throw new Error("The Class Scores table is unavailable.")
+        }
+
+        const { data, error } = await supabase
+            .from(table)
+            .select("*")
+        if (error) throw error
+
+        const records = (data ?? []) as unknown as SubjectStudentRecord[]
+        if (areAllStudentsComplete(records)) {
+            return false
+        }
+
+        setIsSwitchingToExamination(true)
+        await new Promise<void>((resolve) => {
+            transitionTimeoutRef.current = setTimeout(() => {
+                transitionTimeoutRef.current = null
+                resolve()
+            }, 1000)
+        })
+        setIsSwitchingToExamination(false)
+        saveScoreStage(projectId, "class_text")
+        setScoreStage("class_text")
+        setSavedSubjectRecords(records)
+        setManualSubject(null)
+        setCompletedManualSubjects([])
+        setPositionCounter(0)
+        setAllStudents(originalStudents)
+        setFeedback({
+            type: "success",
+            message: "Examination Scores are complete. Continue with Class Scores."
+        })
+        return true
+    }, [
+        getClassTextTable,
+        originalStudents,
+        projectId,
+        setAllStudents,
+        areAllStudentsComplete,
+    ])
+
     const transitionToExamination = useCallback(async () => {
         const table = getSubjectTable()
 
@@ -307,6 +389,7 @@ export default function SubjectScores() {
             }, 3000)
         })
         setIsSwitchingToExamination(false)
+        saveScoreStage(projectId, "examination")
 
         const completedSubjects = validSubjectSteps.filter((subject) => {
             const subjectColumn = String(subject).trim().toLowerCase()
@@ -421,6 +504,11 @@ export default function SubjectScores() {
 
             // All real subjects have been completed.
             if (nextPosition >= validSubjectSteps.length) {
+                if (includeClassText && scoreStage === "examination") {
+                    const switched = await transitionToClass()
+                    if (switched) return true
+                }
+
                 if (includeClassText && scoreStage === "class_text") {
                     await transitionToExamination()
                     return finishedRef.current
@@ -709,6 +797,7 @@ export default function SubjectScores() {
                 let activeStage: ScoreStage = "examination"
                 let activeTable: string = table
                 let needsScoreStageChoice = false
+                const savedScoreStage = readScoreStage(projectId)
 
                 if (hasClassText) {
                     const classTextTable = getClassTextTable()
@@ -742,8 +831,32 @@ export default function SubjectScores() {
                     const examRecords =
                         (examData ?? []) as unknown as SubjectStudentRecord[]
                     const examComplete = areAllStudentsComplete(examRecords)
-                    needsScoreStageChoice =
+                    const bothIncomplete =
                         !classTextComplete && !examComplete
+
+                    if (bothIncomplete) {
+                        needsScoreStageChoice = savedScoreStage === null
+                        if (
+                            savedScoreStage === "examination"
+                        ) {
+                            activeStage = "examination"
+                            activeTable = table
+                        } else if (
+                            savedScoreStage === "class_text"
+                        ) {
+                            activeStage = "class_text"
+                            activeTable = classTextTable
+                        } else {
+                            activeStage = "class_text"
+                            activeTable = classTextTable
+                        }
+                    } else if (!classTextComplete) {
+                        activeStage = "class_text"
+                        activeTable = classTextTable
+                    } else if (!examComplete) {
+                        activeStage = "examination"
+                        activeTable = table
+                    }
                 }
 
                 setScoreStage(activeStage)
@@ -1000,9 +1113,28 @@ export default function SubjectScores() {
             const records = (data ?? []) as unknown as SubjectStudentRecord[]
             setSavedSubjectRecords(records)
             setScoreStage(stage)
+            saveScoreStage(projectId, stage)
             setShowScoreStageChoice(false)
             setManualSubject(null)
             setPositionCounter(0)
+
+            const completedSubjects = validSubjectSteps.filter((subject) => {
+                const subjectColumn = String(subject).trim().toLowerCase()
+                return (
+                    originalStudents.length > 0 &&
+                    originalStudents.every((student) => {
+                        const record = records.find(
+                            (item) => String(item.student_id) === String(student.id)
+                        )
+                        return isEnteredMark(record?.[subjectColumn])
+                    })
+                )
+            })
+            setCompletedManualSubjects(
+                completedSubjects.map((subject) =>
+                    String(subject).trim().toLowerCase()
+                )
+            )
             setAllStudents(originalStudents)
             setStudentName("")
             setMarks("")
@@ -1397,6 +1529,14 @@ export default function SubjectScores() {
                     )
 
                     if (allSubjectsCompleted) {
+                        if (
+                            includeClassText &&
+                            scoreStage === "examination"
+                        ) {
+                            const switched = await transitionToClass()
+                            if (switched) return
+                        }
+
                         if (
                             includeClassText &&
                             scoreStage === "class_text"

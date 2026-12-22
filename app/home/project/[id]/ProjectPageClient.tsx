@@ -47,6 +47,44 @@ type SubjectRecord = {
 
 type ScoreStage = "class_text" | "examination";
 
+function getScoreStageStorageKey(projectId: string) {
+  return `easeway-score-stage-${projectId}`;
+}
+
+function readScoreStage(projectId: string): ScoreStage | null {
+  try {
+    const value = window.sessionStorage.getItem(
+      getScoreStageStorageKey(projectId)
+    );
+    return value === "class_text" || value === "examination"
+      ? value
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveScoreStage(projectId: string, stage: ScoreStage) {
+  try {
+    window.sessionStorage.setItem(
+      getScoreStageStorageKey(projectId),
+      stage
+    );
+  } catch {
+    // Database progress remains the source of truth.
+  }
+}
+
+function clearScoreStage(projectId: string) {
+  try {
+    window.sessionStorage.removeItem(
+      getScoreStageStorageKey(projectId)
+    );
+  } catch {
+    // Database progress remains the source of truth.
+  }
+}
+
 function isEnteredMark(value: unknown) {
   return (
     value !== null &&
@@ -608,14 +646,30 @@ export default function ProjectPageClient({
             )
           )
         : areAllStudentsComplete(projectStudents, subjectRecords, subjects);
-      const activeStage: ScoreStage =
-        classTextEnabled && !classTextComplete
-          ? "class_text"
-          : "examination";
+      const savedScoreStage = readScoreStage(activeProjectId);
+      let activeStage: ScoreStage = "examination";
+
+      if (
+        classTextEnabled &&
+        !classTextComplete &&
+        !examinationComplete
+      ) {
+        activeStage =
+          savedScoreStage === "examination"
+            ? "examination"
+            : savedScoreStage === "class_text"
+              ? "class_text"
+              : "class_text";
+      } else if (classTextEnabled && !classTextComplete) {
+        activeStage = "class_text";
+      } else if (examinationComplete) {
+        activeStage = "examination";
+      }
       const needsScoreStageChoice =
         classTextEnabled &&
         !classTextComplete &&
-        !examinationComplete;
+        !examinationComplete &&
+        savedScoreStage === null;
       setShowScoreStageChoice(needsScoreStageChoice);
       setClassTextRecords(classTextRecords);
       setExaminationRecords(subjectRecords);
@@ -977,6 +1031,7 @@ export default function ProjectPageClient({
 
     setShowScoreStageChoice(false);
     setScoreStage(stage);
+    saveScoreStage(activeProjectId, stage);
     setSubjectRecords(activeRecords);
     setPositionCounter(0);
     setManualSelectedSubject(null);
@@ -1329,10 +1384,52 @@ export default function ProjectPageClient({
 
             if (refreshedCompletedSubjects.length === refreshedNames.length) {
               if (
+                scoreStage === "examination" &&
+                project.class_text === true
+              ) {
+                const classComplete = isCustomProject
+                  ? projectStudents.length > 0 &&
+                    refreshedNames.every((subject) =>
+                      projectStudents.every((student) =>
+                        hasCustomSubjectStageMark(
+                          refreshedStudentSubjectRecords,
+                          refreshedStudentRecords,
+                          student.id,
+                          subject,
+                          "class_text"
+                        )
+                      )
+                    )
+                  : areAllStudentsComplete(
+                      projectStudents,
+                      classTextRecords,
+                      refreshedNames
+                    );
+
+                if (!classComplete) {
+                  clearManualSubject(activeProjectId, "examination");
+                  saveScoreStage(activeProjectId, "class_text");
+                  setScoreStage("class_text");
+                  setSubjectRecords(classTextRecords);
+                  setCompletedSubjects([]);
+                  setManualSelectedSubject(null);
+                  setPositionCounter(0);
+                  setAllStudents(originalStudents);
+                  setFeedback({
+                    type: "success",
+                    message:
+                      "Examination Scores are complete. Continue with Class Scores.",
+                  });
+                  return;
+                }
+              }
+
+              if (
                 scoreStage === "class_text" &&
                 project.class_text === true
               ) {
                 clearManualSubject(activeProjectId, "class_text");
+                saveScoreStage(activeProjectId, "examination");
                 await showExaminationTransition();
                 setScoreStage("examination");
                 setCompletedSubjects([]);
@@ -1424,8 +1521,48 @@ export default function ProjectPageClient({
           return;
         }
 
+        if (
+          scoreStage === "examination" &&
+          project.class_text === true
+        ) {
+          const classComplete = isCustomProject
+            ? projectStudents.length > 0 &&
+              refreshedNames.every((subject) =>
+                projectStudents.every((student) =>
+                  hasCustomSubjectStageMark(
+                    refreshedStudentSubjectRecords,
+                    refreshedStudentRecords,
+                    student.id,
+                    subject,
+                    "class_text"
+                  )
+                )
+              )
+            : areAllStudentsComplete(
+                projectStudents,
+                classTextRecords,
+                refreshedNames
+              );
+
+          if (!classComplete) {
+            saveScoreStage(activeProjectId, "class_text");
+            setScoreStage("class_text");
+            setSubjectRecords(classTextRecords);
+            setCompletedSubjects([]);
+            setPositionCounter(0);
+            setAllStudents(originalStudents);
+            setFeedback({
+              type: "success",
+              message:
+                "Examination Scores are complete. Continue with Class Scores.",
+            });
+            return;
+          }
+        }
+
         if (scoreStage === "class_text" && project.class_text === true) {
           clearManualSubject(activeProjectId, "class_text");
+          saveScoreStage(activeProjectId, "examination");
           const { error: progressError } = await supabase
             .from("projects")
             .update({ index: 0 })
