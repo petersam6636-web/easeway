@@ -127,7 +127,7 @@ const fallbackSubjectsByMethod: Record<string, string[]> = {
     "creative_arts",
     "career_technology",
     "rme",
-    "fante_twi",
+    "fante/twi",
   ],
   primary: [
     "english",
@@ -137,7 +137,7 @@ const fallbackSubjectsByMethod: Record<string, string[]> = {
     "creative_arts",
     "rme",
     "history",
-    "fante_twi",
+    "fante/twi",
   ],
 };
 
@@ -1790,7 +1790,7 @@ export default function ProjectPageClient({
       const { data: savedRecord, error: verifyError } =
         await supabase
           .from(subjectTable)
-          .select(normalizeSubjectColumn(currentSubject))
+          .select("*")
           .eq("student_id", matchedStudent.id)
           .maybeSingle();
 
