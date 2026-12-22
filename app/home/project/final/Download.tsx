@@ -874,6 +874,7 @@ function buildReports(projects: any[]) {
 
     projects.forEach((project, projectIndex) => {
         const method = getProjectMethod(project);
+        const projectGradingScale = getProjectGradingScale(project);
 
         const rawStudents = Array.isArray(project.students)
             ? project.students

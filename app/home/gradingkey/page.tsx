@@ -37,12 +37,14 @@ export default function GradingKeyPage() {
       return;
     }
 
-    void supabase
-      .from("projects")
-      .select("level, method, grading_mode, grading_scale")
-      .eq("id", projectId)
-      .maybeSingle()
-      .then(({ data, error: loadError }) => {
+    void (async () => {
+      try {
+        const { data, error: loadError } = await supabase
+          .from("projects")
+          .select("level, method, grading_mode, grading_scale")
+          .eq("id", projectId)
+          .maybeSingle();
+
         if (loadError) throw loadError;
         if (!data) return;
 
@@ -73,14 +75,14 @@ export default function GradingKeyPage() {
             ).map((row) => ({ ...row }))
           );
         }
-      })
-      .catch((loadError) => {
+      } catch (loadError) {
         setError(
           loadError instanceof Error
             ? loadError.message
             : "Could not load project grading settings."
         );
-      });
+      }
+    })();
   }, [projectId]);
 
   const updateRow = (
