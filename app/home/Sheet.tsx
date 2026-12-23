@@ -119,6 +119,10 @@ function isProgressMarkEntered(value: unknown) {
   );
 }
 
+function isProgressExamMarkEntered(value: unknown) {
+  return isProgressMarkEntered(value) && Number(value) > 0;
+}
+
 // ==========================================
 // PROJECT CARD
 // ==========================================
@@ -297,7 +301,9 @@ const ProjectCard = memo(function ProjectCard({
           classValue = classRecord?.[key];
         }
 
-        const examEnteredForSubject = isProgressMarkEntered(examValue);
+        const examEnteredForSubject = isCustom
+          ? isProgressExamMarkEntered(examValue)
+          : isProgressMarkEntered(examValue);
         const classEnteredForSubject =
           isProgressMarkEntered(classValue) &&
           String(classValue).trim() !== "0";
@@ -329,7 +335,7 @@ const ProjectCard = memo(function ProjectCard({
                 String(record.student_id) === String(student.id) &&
                 normalizeProgressSubject(record.subject_name) === key
             );
-            return isProgressMarkEntered(row?.marks);
+            return isProgressExamMarkEntered(row?.marks);
           }
 
           const prefix = isPrimary ? "primary" : "jhs";
