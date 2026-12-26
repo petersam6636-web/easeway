@@ -8,9 +8,7 @@
   --duration-500: 200ms;
 }
 
-.llsk {
-  color: green;
-}
+
 
 @keyframes modal-pop-in {
   0% {
