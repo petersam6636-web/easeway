@@ -1645,61 +1645,42 @@ export default function SubjectScores() {
     }
 
     // Loading screen while restoring saved progress.
+        // Loading screen while restoring saved progress.
+    const stageLabel = includeClassText
+        ? scoreStage === "class_text" ? "Class Scores" : "Examination Scores"
+        : "Student marks"
+    const pretty = (value: unknown) => String(value).replace(/[_-]+/g, " ")
+
     if (isRestoringProgress) {
         return (
-            <div className="min-h-[70vh] flex items-center justify-center px-2 sm:px-3 md:px-4">
+            <Screen>
                 <div className="text-center">
-                    <Loader2
-                        size={32}
-                        className="mx-auto text-blue-700 animate-spin mb-3"
-                    />
-
-                    <p className="text-sm font-medium text-slate-600">
-                        Restoring your project progress...
-                    </p>
+                    <Loader2 size={32} className="mx-auto mb-3 animate-spin text-blue-700" />
+                    <p className="text-sm font-semibold text-slate-600">Restoring your project progress...</p>
                 </div>
                 {transitionOverlay}
-            </div>
+            </Screen>
         )
     }
 
     if (showScoreStageChoice) {
         return (
-            <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-slate-950/50 px-4 py-6 backdrop-blur-sm">
-                <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="score-stage-choice-title"
-                    className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
-                >
-                    <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                        <Award size={24} />
-                    </div>
-                    <h2 id="score-stage-choice-title" className="text-xl font-bold text-slate-900">
-                        Which scores should you enter first?
-                    </h2>
-                    <p className="mt-2 text-sm leading-6 text-slate-500">
-                        Choose what to continue. Both are unfinished. Both score types are still available.
-                    </p>
+            <div className="fixed inset-0 z-[120] flex items-end justify-center overflow-y-auto bg-slate-950/60 p-3 sm:items-center">
+                <div role="dialog" aria-modal="true" aria-labelledby="stage-title" className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl">
+                    <h2 id="stage-title" className="text-xl font-bold text-slate-900">Which scores should you enter first?</h2>
+                    <p className="mt-1 text-sm text-slate-500">Both are unfinished. You can do the other one after.</p>
                     <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                        <button
-                            type="button"
-                            onClick={() => void handleScoreStageChoice("class_text")}
-                            disabled={originalStudents.length === 0}
-                            className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-left transition hover:border-blue-400 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <span className="block text-sm font-bold text-blue-900">Class Scores</span>
-                            <span className="mt-1 block text-xs text-blue-700">Enter class assessments first</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => void handleScoreStageChoice("examination")}
-                            disabled={originalStudents.length === 0}
-                            className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-left transition hover:border-violet-400 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <span className="block text-sm font-bold text-violet-900">Examination Scores</span>
-                            <span className="mt-1 block text-xs text-violet-700">Continue with exam marks</span>
-                        </button>
+                        {([
+                            ["class_text", "Class Scores", "Tests, projects and exercises", Users, "border-blue-200 bg-blue-50 text-blue-900 hover:border-blue-500"],
+                            ["examination", "Examination Scores", "Exam marks", Award, "border-violet-200 bg-violet-50 text-violet-900 hover:border-violet-500"],
+                        ] as const).map(([stage, title, text, Icon, tone]) => (
+                            <button key={stage} type="button" disabled={originalStudents.length === 0} onClick={() => void handleScoreStageChoice(stage)}
+                                className={`rounded-2xl border-2 p-4 text-left disabled:opacity-50 ${tone}`}>
+                                <Icon size={24} />
+                                <span className="mt-3 block font-bold">{title}</span>
+                                <span className="mt-1 block text-xs">{text}</span>
+                            </button>
+                        ))}
                     </div>
                 </div>
             </div>
@@ -1707,551 +1688,242 @@ export default function SubjectScores() {
     }
 
     if (isManualEntry && !manualSubject) {
+        const total = validSubjectSteps.length
+        const done = completedManualSubjects.length
         return (
-            <div className="min-h-[65vh] flex items-center justify-center px-2 py-8 sm:px-3 md:px-4">
-                <div className="w-full max-w-4xl">
-                    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p className="text-xs font-semibold uppercase tracking-wide text-blue-700">
-                                {includeClassText
-                                    ? scoreStage === "class_text"
-                                        ? "Class Scores entry"
-                                        : "Examination entry"
-                                    : "Manual subject entry"}
-                            </p>
-                            <h2 className="mt-1 text-2xl font-bold text-slate-900">
-                                Choose a subject
-                            </h2>
-                            <p className="mt-2 text-sm text-slate-500">
-                                {includeClassText
-                                    ? scoreStage === "class_text"
-                                        ? "Enter each student's class assessment score, including class tests, projects, and exercises."
-                                        : "Select a subject to enter examination marks for every student."
-                                    : "Select a subject to enter marks for every student."}
-                            </p>
-                        </div>
-                        <p className="text-sm font-medium text-slate-500">
-                            {completedManualSubjects.length} of {validSubjectSteps.length} subjects completed
-                        </p>
-                    </div>
-
-                    {feedback && (
-                        <div
-                            role="status"
-                            className={`mb-4 rounded-xl border px-4 py-3 text-sm ${
-                                feedback.type === "success"
-                                    ? "border-green-100 bg-green-50 text-green-800"
-                                    : "border-red-100 bg-red-50 text-red-800"
-                            }`}
-                        >
-                            {feedback.message}
-                        </div>
-                    )}
-
-                    {validSubjectSteps.length === 0 ? (
-                        <div
-                            role="alert"
-                            className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center"
-                        >
-                            <AlertCircle
-                                size={26}
-                                className="mx-auto text-red-600"
-                            />
-                            <p className="mt-2 font-semibold text-red-800">
-                                No subjects are configured
-                            </p>
-                            <p className="mt-1 text-sm text-red-700">
-                                Return to project setup and check the selected
-                                school method.
-                            </p>
-                            <button
-                                type="button"
-                                onClick={() => router.back()}
-                                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800"
-                            >
-                                <ArrowLeft size={16} />
-                                Go Back
-                            </button>
-                        </div>
-                    ) : manualSubjectsToEnter.length > 0 ? (
-                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {manualSubjectsToEnter.map((subject) => {
-                                const subjectColumn = String(subject)
-                                    .trim()
-                                    .toLowerCase()
-                                const completedStudentIds = new Set(
-                                    savedSubjectRecords
-                                        .filter((record) => isEnteredMark(record[subjectColumn]))
-                                        .map((record) => String(record.student_id))
-                                )
-                                const studentsRemaining = originalStudents.filter(
-                                    (student) =>
-                                        !completedStudentIds.has(String(student.id))
-                                ).length
-
-                                return (
-                                    <button
-                                        key={String(subject)}
-                                        type="button"
-                                        disabled={studentsRemaining === 0}
-                                        onClick={() =>
-                                            handleManualSubjectSelect(String(subject))
-                                        }
-                                        className="group flex min-h-24 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
-                                    >
-                                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                                            <BookOpen size={21} />
-                                        </span>
+            <div className="mx-auto min-h-[65vh] w-full max-w-4xl space-y-4 px-3 py-6">
+                <header className="rounded-3xl bg-blue-700 p-5 text-white shadow-lg shadow-blue-200 sm:p-6">
+                    <p className="text-sm font-semibold text-blue-100">{stageLabel}</p>
+                    <h2 className="text-2xl font-bold">Choose a subject</h2>
+                    <p className="mt-1 text-sm text-blue-100">
+                        {includeClassText && scoreStage === "class_text" ? "Enter each student's total for class tests, projects and exercises." : "Enter marks for every student."}
+                    </p>
+                    <Bar value={done} total={total} />
+                    <p className="mt-2 text-xs font-semibold">{done} of {total} subjects completed</p>
+                </header>
+                <Notice value={feedback} />
+                {total === 0 ? (
+                    <Empty title="No subjects are configured" text="Return to project setup and check the school method." onBack={() => router.back()} />
+                ) : manualSubjectsToEnter.length > 0 ? (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {manualSubjectsToEnter.map((subject) => {
+                            const column = String(subject).trim().toLowerCase()
+                            const marked = new Set(savedSubjectRecords.filter((r) => isEnteredMark(r[column])).map((r) => String(r.student_id)))
+                            const left = originalStudents.filter((s) => !marked.has(String(s.id))).length
+                            return (
+                                <button key={String(subject)} type="button" disabled={left === 0} onClick={() => handleManualSubjectSelect(String(subject))}
+                                    className="rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-blue-400 hover:shadow-lg disabled:opacity-50">
+                                    <span className="flex items-center gap-3">
+                                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><BookOpen size={20} /></span>
                                         <span className="min-w-0 flex-1">
-                                            <span className="block truncate font-semibold capitalize text-slate-800">
-                                                {String(subject).replace(/[_-]+/g, " ")}
-                                            </span>
-                                            <span className="mt-1 block text-xs text-slate-500">
-                                                {studentsRemaining} students left
-                                            </span>
+                                            <span className="block truncate font-bold capitalize text-slate-900">{pretty(subject)}</span>
+                                            <span className="text-xs text-slate-500">{left} students left</span>
                                         </span>
-                                        <ArrowRight
-                                            size={17}
-                                            className="shrink-0 text-blue-600 transition-transform group-hover:translate-x-0.5"
-                                        />
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    ) : (
-                        <div className="rounded-2xl border border-green-100 bg-green-50 p-6 text-center">
-                            <CheckCircle2 size={26} className="mx-auto text-green-600" />
-                            <p className="mt-2 font-semibold text-green-800">
-                                All subjects are complete
-                            </p>
-                            <p className="mt-1 text-sm text-green-700">
-                                Every student has marks for each subject.
-                            </p>
-                        </div>
-                    )}
-                </div>
+                                        <ArrowRight size={17} className="text-blue-600" />
+                                    </span>
+                                    <Bar value={originalStudents.length - left} total={originalStudents.length} light />
+                                </button>
+                            )
+                        })}
+                    </div>
+                ) : (
+                    <div className="rounded-3xl border border-green-100 bg-green-50 p-8 text-center text-green-800">
+                        <CheckCircle2 size={32} className="mx-auto mb-2" />
+                        <p className="font-bold">All subjects are complete</p>
+                        <p className="text-sm">Every student has marks for each subject.</p>
+                    </div>
+                )}
                 {transitionOverlay}
             </div>
         )
     }
 
     // Never display a metadata column as a subject.
-    if (
-        !currentSubject ||
-        isMetadataSubject(currentSubject)
-    ) {
+    if (!currentSubject || isMetadataSubject(currentSubject)) {
         return (
-            <div className="min-h-[70vh] flex items-center justify-center px-2 sm:px-3 md:px-4">
-                <div className="text-center">
-                    <AlertCircle
-                        size={35}
-                        className="mx-auto text-red-500 mb-3"
-                    />
-
-                    <h2 className="text-lg font-bold text-slate-800">
-                        No Subject Available
-                    </h2>
-
-                    <p className="text-sm text-slate-500 mt-2">
-                        {feedback?.message ||
-                            "Please check your project subject configuration."}
-                    </p>
-                    <button
-                        type="button"
-                        onClick={() => router.back()}
-                        className="mt-5 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
-                    >
-                        <ArrowLeft size={16} />
-                        Go Back
-                    </button>
-                </div>
+            <Screen>
+                <Empty title="No subject available" text={feedback?.message || "Please check your project subject configuration."} onBack={() => router.back()} />
                 {transitionOverlay}
-            </div>
+            </Screen>
         )
     }
+
+    const query = studentName.trim().toLowerCase()
+    const suggestions = query && !allStudents.some((s) => s.full_name.trim().toLowerCase() === query)
+        ? allStudents.filter((s) => s.full_name.toLowerCase().includes(query)).slice(0, 4)
+        : []
+    let result: number | null = null
+    try { result = evaluateMarksExpression(marks) } catch { result = null }
+    const input = "h-14 w-full rounded-2xl border-2 border-slate-200 bg-white px-4 text-slate-900 outline-none focus:border-blue-600 focus:ring-4 focus:ring-blue-100 disabled:opacity-60"
 
     return (
         <>
             {transitionOverlay}
             {showArithmeticHint && (
-                <div className="fixed top-5 left-1/2 z-[70] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 animate-in fade-in slide-in-from-top-3 duration-200">
-                    <div className="flex items-start gap-3 rounded-2xl border border-blue-100 bg-white p-4 text-blue-900 shadow-xl">
-                        <div className="min-w-0 flex-1">
-                            <p className="text-sm font-bold">Quick marks tip</p>
-                            <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                                You can enter a calculation, such as 98/2 + 60/2.
-                                We&apos;ll calculate and save the result.
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                if (arithmeticHintTimeoutRef.current) {
-                                    clearTimeout(arithmeticHintTimeoutRef.current)
-                                    arithmeticHintTimeoutRef.current = null
-                                }
-                                setShowArithmeticHint(false)
-                            }}
-                            className="shrink-0 text-slate-400 transition hover:text-slate-600"
-                            aria-label="Dismiss arithmetic tip"
-                        >
-                            <X size={18} />
-                        </button>
-                    </div>
+                <div className="fixed left-1/2 top-5 z-[70] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-start gap-3 rounded-2xl border border-blue-100 bg-white p-4 shadow-xl">
+                    <p className="flex-1 text-sm text-slate-600"><b className="block text-blue-900">Quick marks tip</b>You can type a calculation, such as 98/2 + 60/2.</p>
+                    <button type="button" aria-label="Dismiss arithmetic tip" className="text-slate-400"
+                        onClick={() => {
+                            if (arithmeticHintTimeoutRef.current) {
+                                clearTimeout(arithmeticHintTimeoutRef.current)
+                                arithmeticHintTimeoutRef.current = null
+                            }
+                            setShowArithmeticHint(false)
+                        }}>
+                        <X size={18} />
+                    </button>
                 </div>
             )}
 
-            <div className="min-h-[60vh] flex items-center justify-center px-2 py-2 sm:px-3 md:px-2">
-                <div className="w-full max-w-lg">
+            <div className="mx-auto w-full max-w-lg space-y-3 px-3 py-3">
+                <header className="rounded-3xl bg-blue-700 p-5 text-white shadow-lg shadow-blue-200">
+                    <p className="text-sm font-semibold text-blue-100">{stageLabel}</p>
+                    <h2 className="truncate text-3xl font-bold capitalize">{pretty(currentSubject)}</h2>
+                    {!isManualEntry && <p className="text-xs text-blue-100">Subject {positionCounter + 1} of {validSubjectSteps.length}</p>}
+                    <Bar value={studentsAdded} total={totalStudents} />
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                        <div className="rounded-2xl bg-white p-3 text-red-600">
+                            <p className="text-2xl font-bold tabular-nums">{studentsLeft}</p>
+                            <p className="text-xs font-bold">Students Left</p>
+                        </div>
+                        <div className="rounded-2xl bg-white p-3 text-green-700">
+                            <p className="text-2xl font-bold tabular-nums">{studentsAdded}</p>
+                            <p className="text-xs font-bold">Students Added ({Math.round(progressPercentage)}%)</p>
+                        </div>
+                    </div>
+                    <button type="button" onClick={() => setShowStudents(true)} disabled={studentsLeft === 0 || loading}
+                        className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white text-sm font-bold text-red-600 disabled:opacity-60">
+                        <Users size={16} /> View Students Left ({studentsLeft})
+                    </button>
+                </header>
 
-                    {/* Heading */}
-                    <div className="text-center mb-5">
-                        <h2 className="text-2xl font-bold text-slate-800">
-                            {includeClassText
-                                ? scoreStage === "class_text"
-                                    ? "Enter Class Scores"
-                                    : "Enter Examination Marks"
-                                : "Enter Student Marks"}
-                        </h2>
-
-                        <p className="text-sm text-slate-500 mt-2">
-                            {includeClassText
-                                ? scoreStage === "class_text"
-                                    ? "Enter the class assessment total (class tests, projects, exercises, and other class work)."
-                                    : "Record each student's examination marks."
-                                : "Record each student's marks for the selected subject."}
-                        </p>
+                <form onSubmit={handleAddStudent} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault() }}
+                    className="space-y-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div>
+                        <label htmlFor="student" className="mb-2 block text-sm font-bold text-slate-700">Student Full Name</label>
+                        <div className="relative">
+                            <UserRound size={19} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <input id="student" autoComplete="off" value={studentName} disabled={loading} placeholder="Start typing a name"
+                                onChange={(e) => { setStudentName(e.target.value); setFeedback(null) }} className={`${input} !pl-12`} />
+                        </div>
+                        {suggestions.length > 0 && (
+                            <ul className="mt-2 overflow-hidden rounded-2xl border border-slate-200">
+                                {suggestions.map((s) => (
+                                    <li key={s.id}>
+                                        <button type="button" onClick={() => handleSelectStudent(s.full_name)}
+                                            className="w-full px-4 py-3 text-left text-sm font-bold text-slate-800 hover:bg-blue-50">{s.full_name}</button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
 
-                    {/* Main Card */}
-                    <div className="bg-white border border-slate-200 rounded-3xl shadow-sm p-5 sm:p-6">
-
-                        {/* Student Progress */}
-                        <div className="mb-6">
-                            <div className="flex items-center justify-between mb-3">
-                                <div className="flex items-center gap-2">
-                                    <Users size={18} className="text-blue-700" />
-
-                                    <p className="text-sm font-semibold text-slate-700">
-                                        Student Progress
-                                    </p>
-                                </div>
-
-                                <span className="text-xs font-semibold text-blue-700">
-                                    {Math.round(progressPercentage)}% completed
-                                </span>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-3 mb-3">
-                                <div className="bg-red-50 border border-red-100 rounded-xl p-3">
-                                    <p className="text-2xl font-bold text-red-600 tabular-nums">
-                                        {studentsLeft}
-                                    </p>
-
-                                    <p className="text-xs font-medium text-red-600 mt-1">
-                                        Students Left
-                                    </p>
-                                </div>
-
-                                <div className="bg-green-50 border border-green-100 rounded-xl p-3">
-                                    <p className="text-2xl font-bold text-green-600 tabular-nums">
-                                        {studentsAdded}
-                                    </p>
-
-                                    <p className="text-xs font-medium text-green-600 mt-1">
-                                        Students Added
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                                <div
-                                    className="h-full bg-green-500 rounded-full transition-all duration-500"
-                                    style={{
-                                        width: `${progressPercentage}%`
-                                    }}
-                                />
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={() => setShowStudents(true)}
-                                disabled={studentsLeft === 0 || loading}
-                                className="mt-3 w-full h-10 flex items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 text-red-600 text-sm font-semibold hover:bg-red-100 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                            >
-                                <Users size={16} />
-                                View Students Left
-                            </button>
-                        </div>
-
-                        {/* Current Subject */}
-                        <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 mb-6 flex items-center gap-3">
-                            <div className="w-11 h-11 shrink-0 rounded-xl bg-white flex items-center justify-center text-blue-700">
-                                <BookOpen size={22} />
-                            </div>
-
-                            <div className="min-w-0">
-                                <p className="text-xs font-medium text-blue-600">
-                                    Current Subject
-                                </p>
-
-                                <h3 className="text-lg font-bold text-blue-950 capitalize truncate">
-                                    {currentSubject}
-                                </h3>
-                            </div>
-
-                            <div className="ml-auto text-blue-600">
-                                <Award size={22} />
-                            </div>
-                        </div>
-
-                        {/* Form */}
-                        <form
-                            onSubmit={handleAddStudent}
-                            onKeyDown={(event) => {
-                                if (event.key === "Enter") event.preventDefault()
-                            }}
-                            className="space-y-5"
-                        >
-                            <div>
-                                <label className="block text-sm font-semibold text-slate-700 mb-2">
-                                    Student Full Name
-                                </label>
-
-                                <div className="relative">
-                                    <UserRound
-                                        size={19}
-                                        className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                                    />
-
-                                    <input
-                                        type="text"
-                                        value={studentName}
-                                        onChange={(e) => {
-                                            setStudentName(e.target.value)
-                                            setFeedback(null)
-                                        }}
-                                        placeholder="Enter student's full name"
-                                        disabled={loading}
-                                        className="w-full h-12 pl-11 pr-4 rounded-xl border border-slate-200 bg-white text-slate-800 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition disabled:opacity-60"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-semibold text-slate-700 mb-2 capitalize">
-                                    {currentSubject} Marks
-                                </label>
-
-                                <div className="relative">
-                                    <Award
-                                        size={19}
-                                        className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                                    />
-
-                                    <input
-                                        type="text"
-                                        inputMode="text"
-                                        ref={marksInputRef}
-                                        value={marks}
-                                        onKeyDown={(event) => {
-                                            if (event.key === "Enter") event.preventDefault()
-                                        }}
-                                        onChange={(e) => {
-                                            setMarks(e.target.value.replace(/÷/g, "/").replace(/×/g, "*"))
-                                            setFeedback(null)
-                                        }}
-                                        onBlur={() => {
-                                            const result = evaluateMarksExpression(marks)
-
-                                            if (result === null) return
-                                            if (result > 100) {
-                                                setFeedback({
-                                                    type: "error",
-                                                    message: "Marks cannot be more than 100%."
-                                                })
-                                                return
-                                            }
-                                            if (result < 0) {
-                                                setFeedback({
-                                                    type: "error",
-                                                    message: "Please enter a valid mark or arithmetic expression between 0 and 100."
-                                                })
-                                                return
-                                            }
-
-                                            setMarks(String(result))
-                                        }}
-                                        placeholder="Enter marks or a calculation"
-                                        disabled={loading}
-                                        className="w-full h-12 pl-11 pr-4 rounded-xl border border-slate-200 bg-white text-slate-800 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition disabled:opacity-60"
-                                    />
-                                </div>
-                            </div>
-
-                            {feedback && (
-                                <div
-                                    className={`flex items-start gap-3 p-3 rounded-xl text-sm ${
-                                        feedback.type === "success"
-                                            ? "bg-green-50 text-green-700 border border-green-100"
-                                            : "bg-red-50 text-red-700 border border-red-200"
-                                    }`}
-                                >
-                                    {feedback.type === "success" ? (
-                                        <CheckCircle2
-                                            size={19}
-                                            className="shrink-0 mt-0.5"
-                                        />
-                                    ) : (
-                                        <AlertCircle
-                                            size={19}
-                                            className="shrink-0 mt-0.5"
-                                        />
-                                    )}
-
-                                    <p className="whitespace-pre-wrap break-words min-w-0">
-                                        {feedback.message}
-                                    </p>
-                                </div>
+                    <div>
+                        <label htmlFor="marks" className="mb-2 block text-sm font-bold capitalize text-slate-700">{pretty(currentSubject)} marks</label>
+                        <div className="relative">
+                            <input id="marks" ref={marksInputRef} inputMode="text" value={marks} disabled={loading} placeholder="Marks or calculation"
+                                onChange={(e) => {
+                                    setMarks(e.target.value.replace(/÷/g, "/").replace(/×/g, "*"))
+                                    setFeedback(null)
+                                }}
+                                onBlur={() => {
+                                    const value = evaluateMarksExpression(marks)
+                                    if (value === null) return
+                                    if (value > 100) return setFeedback({ type: "error", message: "Marks cannot be more than 100%." })
+                                    if (value < 0) return setFeedback({ type: "error", message: "Please enter a valid mark or arithmetic expression between 0 and 100." })
+                                    setMarks(String(value))
+                                }}
+                                className={`${input} !h-16 text-center text-2xl font-bold placeholder:text-base placeholder:font-normal`} />
+                            {result !== null && /[+*/()-]/.test(marks) && (
+                                <span className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-blue-50 px-3 py-1 text-sm font-bold text-blue-700">= {result}</span>
                             )}
-
-                            <button
-                                type="submit"
-                                disabled={
-                                    loading ||
-                                    !currentSubject ||
-                                    studentsLeft === 0
-                                }
-                                className="w-full h-12 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold flex items-center justify-center gap-2 transition disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-                            >
-                                {loading ? (
-                                    <>
-                                        <Loader2
-                                            size={19}
-                                            className="animate-spin"
-                                        />
-                                        Saving Marks...
-                                    </>
-                                ) : studentsLeft === 0 ? (
-                                    <>
-                                        <CheckCircle2 size={19} />
-                                        All Students Completed
-                                    </>
-                                ) : (
-                                    <>
-                                        <Plus size={19} />
-                                        Add Student Marks
-                                    </>
-                                )}
-                            </button>
-                        </form>
+                        </div>
                     </div>
 
-                    <p className="text-center text-xs text-slate-400 mt-5">
-                        Enter one student&apos;s marks at a time.
-                    </p>
-                </div>
+                    <Notice value={feedback} />
+
+                    <button type="submit" disabled={loading || !currentSubject || studentsLeft === 0}
+                        className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-blue-700 font-bold text-white hover:bg-blue-800 disabled:opacity-60">
+                        {loading ? <><Loader2 size={19} className="animate-spin" /> Saving Marks...</>
+                            : studentsLeft === 0 ? <><CheckCircle2 size={19} /> All Students Completed</>
+                            : <><Plus size={19} /> Add Student Marks</>}
+                    </button>
+                </form>
+                <p className="text-center text-xs text-slate-400">Enter one student&apos;s marks at a time.</p>
             </div>
 
-            {/* Students Left Popup */}
             {showStudents && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-3 py-5">
-                    <div className="w-full max-w-md max-h-[85vh] bg-white rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-
-                        <div className="p-5 border-b border-slate-100">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
-                                        <Users size={20} />
-                                    </div>
-
-                                    <div>
-                                        <h2 className="font-bold text-slate-800">
-                                            Students Left
-                                        </h2>
-
-                                        <p className="text-xs text-slate-500">
-                                            {studentsLeft} students remaining
-                                        </p>
-                                    </div>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setShowStudents(false)}
-                                    className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-100 text-slate-500 transition cursor-pointer"
-                                    aria-label="Close students list"
-                                >
-                                    <X size={20} />
-                                </button>
+                <div className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/60 sm:items-stretch sm:justify-end"
+                    onClick={(e) => { if (e.target === e.currentTarget) setShowStudents(false) }}>
+                    <div role="dialog" aria-modal="true" aria-label="Students left" className="flex max-h-[85vh] w-full max-w-md flex-col rounded-t-3xl bg-white sm:max-h-none sm:rounded-none">
+                        <div className="flex items-center justify-between border-b border-slate-100 p-5">
+                            <div>
+                                <h2 className="text-lg font-bold text-slate-900">Students Left: {studentsLeft}</h2>
+                                <p className="text-xs text-slate-500">Tap a name to enter their marks.</p>
                             </div>
-
-                            <p className="text-xs text-slate-400 mt-3">
-                                Select a student to fill their name and enter marks.
-                            </p>
+                            <button type="button" aria-label="Close students list" onClick={() => setShowStudents(false)}
+                                className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-slate-600"><X size={20} /></button>
                         </div>
-
-                        <div className="flex-1 overflow-y-auto p-4 space-y-2">
-                            {allStudents.length > 0 ? (
-                                allStudents.map((student, index) => (
-                                    <button
-                                        key={student.id}
-                                        type="button"
-                                        onClick={() =>
-                                            handleSelectStudent(student.full_name)
-                                        }
-                                        className="w-full text-left flex items-center gap-3 p-3 rounded-xl border border-slate-100 hover:border-blue-200 hover:bg-blue-50 transition cursor-pointer group"
-                                    >
-                                        <div className="w-9 h-9 shrink-0 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-sm group-hover:bg-white">
-                                            {student.full_name.charAt(0).toUpperCase()}
-                                        </div>
-
-                                        <div className="min-w-0 flex-1">
-                                            <p className="truncate text-base font-bold text-slate-800">
-                                                {student.full_name}
-                                            </p>
-
-                                            <p className="text-xs text-slate-400">
-                                                Student #{index + 1}
-                                            </p>
-                                        </div>
-
-                                        <div className="shrink-0 text-slate-400 group-hover:text-blue-700">
-                                            <ArrowRight size={17} />
-                                        </div>
-                                    </button>
-                                ))
-                            ) : (
-                                <div className="py-10 text-center">
-                                    <Users
-                                        size={32}
-                                        className="mx-auto text-slate-300 mb-3"
-                                    />
-
-                                    <p className="text-sm font-semibold text-slate-600">
-                                        No students left
-                                    </p>
-
-                                    <p className="text-xs text-slate-400 mt-1">
-                                        All students have been completed.
-                                    </p>
-                                </div>
-                            )}
+                        <div className="flex-1 space-y-2 overflow-y-auto p-4">
+                            {allStudents.length === 0 && <p className="py-10 text-center text-sm font-semibold text-slate-500">All students have been completed.</p>}
+                            {allStudents.map((student, index) => (
+                                <button key={student.id} type="button" onClick={() => handleSelectStudent(student.full_name)}
+                                    className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 p-3 text-left hover:border-blue-300 hover:bg-blue-50">
+                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700">{student.full_name.charAt(0).toUpperCase()}</span>
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate font-bold text-slate-800">{student.full_name}</span>
+                                        <span className="text-xs text-slate-400">Student #{index + 1}</span>
+                                    </span>
+                                    <ArrowRight size={17} className="text-slate-400" />
+                                </button>
+                            ))}
                         </div>
-
-                        <div className="p-4 border-t border-slate-100">
-                            <button
-                                type="button"
-                                onClick={() => setShowStudents(false)}
-                                className="w-full h-11 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
-                            >
-                                <ArrowLeft size={17} />
-                                Back to Enter Marks
+                        <div className="border-t border-slate-100 p-4">
+                            <button type="button" onClick={() => setShowStudents(false)}
+                                className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blue-700 text-sm font-bold text-white">
+                                <ArrowLeft size={17} /> Back to Enter Marks
                             </button>
                         </div>
                     </div>
                 </div>
             )}
         </>
+    )
+}
+
+function Screen({ children }: { children: React.ReactNode }) {
+    return <div className="flex min-h-[70vh] items-center justify-center px-3">{children}</div>
+}
+
+function Bar({ value, total, light }: { value: number; total: number; light?: boolean }) {
+    return (
+        <span className={`mt-4 block h-2 overflow-hidden rounded-full ${light ? "bg-slate-100" : "bg-white/25"}`}>
+            <span className="block h-full rounded-full bg-green-400" style={{ width: `${total > 0 ? (value / total) * 100 : 0}%` }} />
+        </span>
+    )
+}
+
+function Notice({ value }: { value: Feedback }) {
+    if (!value) return null
+    const ok = value.type === "success"
+    const Icon = ok ? CheckCircle2 : AlertCircle
+    return (
+        <div role="status" className={`flex items-start gap-3 rounded-2xl border p-3 text-sm font-medium ${ok ? "border-green-100 bg-green-50 text-green-800" : "border-red-200 bg-red-50 text-red-800"}`}>
+            <Icon size={19} className="shrink-0" />
+            <p className="min-w-0 whitespace-pre-wrap break-words">{value.message}</p>
+        </div>
+    )
+}
+
+function Empty({ title, text, onBack }: { title: string; text: string; onBack: () => void }) {
+    return (
+        <div role="alert" className="text-center">
+            <AlertCircle size={34} className="mx-auto mb-3 text-red-500" />
+            <h2 className="text-lg font-bold text-slate-800">{title}</h2>
+            <p className="mt-1 text-sm text-slate-500">{text}</p>
+            <button type="button" onClick={onBack} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white">
+                <ArrowLeft size={16} /> Go Back
+            </button>
+        </div>
     )
 }
