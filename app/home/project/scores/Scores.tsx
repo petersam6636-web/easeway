@@ -1645,7 +1645,7 @@ export default function SubjectScores() {
     }
 
     // Loading screen while restoring saved progress.
-        // Loading screen while restoring saved progress.
+     // Loading screen while restoring saved progress.
     const stageLabel = includeClassText
         ? scoreStage === "class_text" ? "Class Scores" : "Examination Scores"
         : "Student marks"

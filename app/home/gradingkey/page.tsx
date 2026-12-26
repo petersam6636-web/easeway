@@ -244,7 +244,7 @@ export default function GradingKeyPage() {
           </div>
         )}
 
-        <div className="sticky max-w-40 bottom-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
+        <div className="sticky max-w-160 bottom-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-xl">
           <p aria-live="polite" className={`mb-2 flex items-center gap-2 text-sm font-semibold ${error || (problem && custom.length) ? "text-red-700" : "text-slate-500"}`}>
             {ready && !error ? <Check size={16} /> : <AlertCircle size={16} />}
             {error || (loading ? "Loading your project..." : !choice ? "Choose a grading system." : problem || "All marks from 0 to 100 have a grade.")}
