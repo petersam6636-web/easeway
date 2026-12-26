@@ -846,9 +846,7 @@ export default function SubjectScores() {
                         (subject) => {
                             if (originalStudents.length === 0) return false
 
-                            const subjectColumn = String(subject)
-                                .trim()
-                                .toLowerCase()
+                            const subjectColumn = normalizeSubjectColumn(subject)
 
                             return originalStudents.every((student) => {
                                 const record = activeRecords.find(
@@ -875,6 +873,20 @@ export default function SubjectScores() {
                         originalStudents.length > 0 &&
                         completedSubjects.length === validSubjectSteps.length
                     ) {
+                        if (hasClassText && activeStage === "examination") {
+                            const switched = await transitionToClass()
+                            if (switched) {
+                                redirecting = false
+                                return
+                            }
+                        }
+
+                        if (hasClassText && (activeStage === "class_text" || activeStage === "examination")) {
+                            await transitionToExamination()
+                            redirecting = finishedRef.current
+                            return
+                        }
+
                         const { error: completeError } = await supabase
                             .from("projects")
                             .update({ index: validSubjectSteps.length })
@@ -1707,7 +1719,7 @@ export default function SubjectScores() {
                 ) : manualSubjectsToEnter.length > 0 ? (
                     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                         {manualSubjectsToEnter.map((subject) => {
-                            const column = String(subject).trim().toLowerCase()
+                            const column = normalizeSubjectColumn(subject)
                             const marked = new Set(savedSubjectRecords.filter((r) => isEnteredMark(r[column])).map((r) => String(r.student_id)))
                             const left = originalStudents.filter((s) => !marked.has(String(s.id))).length
                             return (
@@ -1777,9 +1789,28 @@ export default function SubjectScores() {
 
             <div className="mx-auto w-full max-w-lg space-y-3 px-3 py-3">
                 <header className="rounded-3xl bg-blue-700 p-5 text-white shadow-lg shadow-blue-200">
-                    <p className="text-sm font-semibold text-blue-100">{stageLabel}</p>
-                    <h2 className="truncate text-3xl font-bold capitalize">{pretty(currentSubject)}</h2>
-                    {!isManualEntry && <p className="text-xs text-blue-100">Subject {positionCounter + 1} of {validSubjectSteps.length}</p>}
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-sm font-semibold text-blue-100">{stageLabel}</p>
+                            <h2 className="truncate text-3xl font-bold capitalize">{pretty(currentSubject)}</h2>
+                            {!isManualEntry && <p className="text-xs text-blue-100">Subject {positionCounter + 1} of {validSubjectSteps.length}</p>}
+                        </div>
+                        {isManualEntry && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setManualSubject(null)
+                                    setAllStudents(originalStudents)
+                                    setStudentName("")
+                                    setMarks("")
+                                    setFeedback(null)
+                                }}
+                                className="flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-white/15 px-3 text-xs font-bold text-white hover:bg-white/25"
+                            >
+                                <ArrowLeft size={15} /> Subjects
+                            </button>
+                        )}
+                    </div>
                     <Bar value={studentsAdded} total={totalStudents} />
                     <div className="mt-3 grid grid-cols-2 gap-3">
                         <div className="rounded-2xl bg-white p-3 text-red-600">
