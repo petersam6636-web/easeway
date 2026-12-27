@@ -1,38 +1,17 @@
-
 "use client";
 
-import {
-  memo,
-  useEffect,
-  useMemo,
-  useState,
-  useCallback,
-} from "react";
-
-import type {
-  MouseEvent,
-  KeyboardEvent,
-} from "react";
-
+import { memo, useEffect, useMemo, useState, useCallback } from "react";
+import type { MouseEvent, KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import useApp from "@/lib/useApp";
 import { supabase } from "@/lib/supabase-client";
-
 import {
-  CalendarDays,
-  Users,
-  ArrowRight,
-  School,
-  ChartNoAxesColumnIncreasing,
-  MoreVertical,
-  Trash2,
-  Loader2,
-  AlertTriangle,
-  X,
+  CalendarDays, Users, ArrowRight, School, ChartNoAxesColumnIncreasing,
+  MoreVertical, Trash2, Loader2, AlertTriangle, X,
 } from "lucide-react";
 
 // ==========================================
-// PROJECT TYPE
+// TYPES AND HELPERS
 // ==========================================
 
 type ProjectData = {
@@ -46,18 +25,9 @@ type ProjectData = {
   deleted_at?: string | null;
   deleted?: string | null;
   entryMethod?: string | null;
-
-  school_data?: {
-    school_name?: string | null;
-    logo_image?: string | null;
-  } | null;
-
+  school_data?: { school_name?: string | null; logo_image?: string | null } | null;
   students?: unknown[] | null;
 };
-
-// ==========================================
-// DATE FORMATTER
-// ==========================================
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
@@ -67,37 +37,19 @@ const dateFormatter = new Intl.DateTimeFormat("en-GB", {
 
 function formatDate(date?: string | null) {
   if (!date) return "Date unavailable";
-
   const parsedDate = new Date(date);
-
-  if (isNaN(parsedDate.getTime())) {
-    return "Date unavailable";
-  }
-
+  if (isNaN(parsedDate.getTime())) return "Date unavailable";
   return dateFormatter.format(parsedDate);
 }
 
 const JHS_PROGRESS_SUBJECTS = [
-  "English",
-  "Mathematics",
-  "Science",
-  "Computing",
-  "Social Studies",
-  "Creative Arts",
-  "Career Technology",
-  "RME",
-  "Fante/twi",
+  "English", "Mathematics", "Science", "Computing", "Social Studies",
+  "Creative Arts", "Career Technology", "RME", "Fante/twi",
 ];
 
 const PRIMARY_PROGRESS_SUBJECTS = [
-  "English",
-  "Mathematics",
-  "Science",
-  "Computing",
-  "Creative Arts",
-  "RME",
-  "History",
-  "Fante/twi",
+  "English", "Mathematics", "Science", "Computing",
+  "Creative Arts", "RME", "History", "Fante/twi",
 ];
 
 function normalizeProgressSubject(value: unknown) {
@@ -154,10 +106,7 @@ const ProjectCard = memo(function ProjectCard({
 
   const school = project.school_data;
   const logoUrl = school?.logo_image;
-
-  const studentCount = Array.isArray(project.students)
-    ? project.students.length
-    : 0;
+  const studentCount = Array.isArray(project.students) ? project.students.length : 0;
 
   useEffect(() => {
     if (!isCustom) {
@@ -212,33 +161,34 @@ const ProjectCard = memo(function ProjectCard({
 
   const accent = isCustom
     ? {
-        border: "border-l-yellow-500",
-        title: "group-hover:text-amber-800",
-        method: "text-amber-800",
-        classPanel: "border-yellow-200 bg-yellow-50",
-        logo: "bg-yellow-50 border-yellow-100 text-amber-700",
-        arrow: "group-hover:bg-yellow-500",
-        focus: "focus-visible:ring-yellow-500/20",
+        head: "bg-amber-800",
+        text: "text-amber-800",
+        cta: "bg-amber-50 group-hover:bg-amber-800",
+        bar: "bg-amber-500",
+        ring: "#f59e0b",
+        focus: "focus-visible:ring-amber-500/30",
       }
     : isJHS
       ? {
-        border: "border-l-blue-600",
-        title: "group-hover:text-blue-700",
-        method: "text-blue-700",
-        classPanel: "border-blue-100 bg-blue-50",
-        logo: "bg-blue-50 border-blue-100 text-blue-600",
-        arrow: "group-hover:bg-blue-600",
-        focus: "focus-visible:ring-blue-500/20",
-      }
+          head: "bg-blue-900",
+          text: "text-blue-800",
+          cta: "bg-blue-50 group-hover:bg-blue-900",
+          bar: "bg-blue-600",
+          ring: "#2563eb",
+          focus: "focus-visible:ring-blue-500/30",
+        }
       : {
-          border: "border-l-green-600",
-          title: "group-hover:text-green-700",
-          method: "text-green-700",
-          classPanel: "border-green-100 bg-green-50",
-          logo: "bg-green-50 border-green-100 text-green-700",
-          arrow: "group-hover:bg-green-600",
-          focus: "focus-visible:ring-green-500/20",
+          head: "bg-emerald-800",
+          text: "text-emerald-800",
+          cta: "bg-emerald-50 group-hover:bg-emerald-800",
+          bar: "bg-emerald-600",
+          ring: "#059669",
+          focus: "focus-visible:ring-emerald-500/30",
         };
+
+  // ==========================================
+  // PROGRESS
+  // ==========================================
 
   const progress = useMemo(() => {
     const subjects = isCustom
@@ -246,148 +196,63 @@ const ProjectCard = memo(function ProjectCard({
       : isPrimary
         ? PRIMARY_PROGRESS_SUBJECTS
         : JHS_PROGRESS_SUBJECTS;
+    const students = Array.isArray(project.students) ? (project.students as any[]) : [];
+    const prefix = isPrimary ? "primary" : "jhs";
+    const classTextEnabled = project.class_text === true;
 
-    const students = Array.isArray(project.students)
-      ? (project.students as any[])
-      : [];
+    const firstRecord = (value: unknown): any =>
+      Array.isArray(value)
+        ? value.find((item) => item && typeof item === "object")
+        : undefined;
+
+    const getMarks = (student: any, key: string) => {
+      if (isCustom) {
+        const row = customSubjectRecords.find(
+          (record: any) =>
+            String(record.student_id) === String(student.id) &&
+            normalizeProgressSubject(record.subject_name) === key
+        );
+        return { exam: row?.marks, classScore: row?.class_text };
+      }
+      return {
+        exam: firstRecord(student[`${prefix}_subjects`])?.[key],
+        classScore: firstRecord(student[`${prefix}_classText`])?.[key],
+      };
+    };
 
     let examEntered = 0;
     let classEntered = 0;
     let completeReports = 0;
-    let examCompletedSubjects = 0;
-    let classCompletedSubjects = 0;
-
-    const studentSlots = students.length * subjects.length;
-    const classTextEnabled = project.class_text === true;
 
     students.forEach((student) => {
-      const prefix = isPrimary ? "primary" : "jhs";
-      const examRecords = isCustom
-        ? customSubjectRecords
-        : Array.isArray(student[`${prefix}_subjects`])
-          ? student[`${prefix}_subjects`]
-          : [];
-      const classRecords = isCustom
-        ? customSubjectRecords
-        : Array.isArray(student[`${prefix}_classText`])
-          ? student[`${prefix}_classText`]
-          : [];
-
-      let studentExamComplete = subjects.length > 0;
-      let studentClassComplete = !classTextEnabled || subjects.length > 0;
+      let complete = subjects.length > 0;
 
       subjects.forEach((subject) => {
-        const key = normalizeProgressSubject(subject);
+        const { exam, classScore } = getMarks(student, normalizeProgressSubject(subject));
+        const examDone = isCustom
+          ? isProgressExamMarkEntered(exam)
+          : isProgressMarkEntered(exam);
+        const classDone =
+          isProgressMarkEntered(classScore) && String(classScore).trim() !== "0";
 
-        let examValue: unknown = null;
-        let classValue: unknown = null;
+        if (examDone) examEntered += 1;
+        else complete = false;
 
-        if (isCustom) {
-          const row = examRecords.find(
-            (record: any) =>
-              String(record.student_id) === String(student.id) &&
-              normalizeProgressSubject(record.subject_name) === key
-          );
-          examValue = row?.marks;
-          classValue = row?.class_text;
-        } else {
-          const examRecord = examRecords.find(
-            (record: any) => record && typeof record === "object"
-          );
-          const classRecord = classRecords.find(
-            (record: any) => record && typeof record === "object"
-          );
-          examValue = examRecord?.[key];
-          classValue = classRecord?.[key];
-        }
-
-        const examEnteredForSubject = isCustom
-          ? isProgressExamMarkEntered(examValue)
-          : isProgressMarkEntered(examValue);
-        const classEnteredForSubject =
-          isProgressMarkEntered(classValue) &&
-          String(classValue).trim() !== "0";
-
-        if (examEnteredForSubject) examEntered += 1;
-        if (classTextEnabled && classEnteredForSubject) classEntered += 1;
-        if (!examEnteredForSubject) studentExamComplete = false;
-        if (
-          classTextEnabled &&
-          !classEnteredForSubject
-        ) {
-          studentClassComplete = false;
+        if (classTextEnabled) {
+          if (classDone) classEntered += 1;
+          else complete = false;
         }
       });
 
-      if (studentExamComplete && studentClassComplete) {
-        completeReports += 1;
-      }
+      if (complete) completeReports += 1;
     });
 
-    subjects.forEach((subject) => {
-      const key = normalizeProgressSubject(subject);
-      const examCompleteForAllStudents =
-        students.length > 0 &&
-        students.every((student) => {
-          if (isCustom) {
-            const row = customSubjectRecords.find(
-              (record: any) =>
-                String(record.student_id) === String(student.id) &&
-                normalizeProgressSubject(record.subject_name) === key
-            );
-            return isProgressExamMarkEntered(row?.marks);
-          }
-
-          const prefix = isPrimary ? "primary" : "jhs";
-          const records = Array.isArray(student[`${prefix}_subjects`])
-            ? student[`${prefix}_subjects`] as any[]
-            : [];
-          const record = records.find((item) => item && typeof item === "object");
-          return isProgressMarkEntered(record?.[key]);
-        });
-
-      if (examCompleteForAllStudents) examCompletedSubjects += 1;
-
-      if (classTextEnabled) {
-        const classCompleteForAllStudents =
-          students.length > 0 &&
-          students.every((student) => {
-            if (isCustom) {
-              const row = customSubjectRecords.find(
-                (record: any) =>
-                  String(record.student_id) === String(student.id) &&
-                  normalizeProgressSubject(record.subject_name) === key
-              );
-              return (
-                isProgressMarkEntered(row?.class_text) &&
-                String(row?.class_text).trim() !== "0"
-              );
-            }
-
-            const prefix = isPrimary ? "primary" : "jhs";
-            const records = Array.isArray(student[`${prefix}_classText`])
-              ? student[`${prefix}_classText`] as any[]
-              : [];
-            const record = records.find((item) => item && typeof item === "object");
-            return (
-              isProgressMarkEntered(record?.[key]) &&
-              String(record?.[key]).trim() !== "0"
-            );
-          });
-
-        if (classCompleteForAllStudents) classCompletedSubjects += 1;
-      }
-    });
-
-    const examTotal = studentSlots;
-    const classTotal = classTextEnabled ? studentSlots : 0;
-    const examPercent =
-      examTotal > 0 ? Math.round((examEntered / examTotal) * 100) : 0;
-    const classPercent =
-      classTotal > 0 ? Math.round((classEntered / classTotal) * 100) : 0;
+    const examTotal = students.length * subjects.length;
+    const classTotal = classTextEnabled ? examTotal : 0;
+    const examPercent = examTotal > 0 ? Math.round((examEntered / examTotal) * 100) : 0;
+    const classPercent = classTotal > 0 ? Math.round((classEntered / classTotal) * 100) : 0;
     const missingMarks =
-      Math.max(0, examTotal - examEntered) +
-      Math.max(0, classTotal - classEntered);
+      Math.max(0, examTotal - examEntered) + Math.max(0, classTotal - classEntered);
 
     const status =
       studentCount === 0 || subjects.length === 0
@@ -403,8 +268,6 @@ const ProjectCard = memo(function ProjectCard({
       completeReports,
       missingMarks,
       status,
-      examCompletedSubjects,
-      classCompletedSubjects,
       classTextEnabled,
     };
   }, [
@@ -418,7 +281,7 @@ const ProjectCard = memo(function ProjectCard({
   ]);
 
   // ==========================================
-  // OPEN THIS EXACT PROJECT
+  // OPEN AND DELETE
   // ==========================================
 
   const handleOpenProject = useCallback(() => {
@@ -430,19 +293,10 @@ const ProjectCard = memo(function ProjectCard({
     }
 
     onDownloadReport(project.id);
-  }, [
-    canResumeProject,
-    deleting,
-    onDownloadReport,
-    onResumeProject,
-    project.id,
-  ]);
+  }, [canResumeProject, deleting, onDownloadReport, onResumeProject, project.id]);
 
-  const handleCardKeyDown = (
-    e: KeyboardEvent<HTMLDivElement>
-  ) => {
-    // Only handle keyboard events from the card itself.
-    // Do not interfere with buttons inside the card.
+  const handleCardKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    // Ignore keys pressed on buttons inside the card
     if (e.target !== e.currentTarget) return;
 
     if (e.key === "Enter" || e.key === " ") {
@@ -450,10 +304,6 @@ const ProjectCard = memo(function ProjectCard({
       handleOpenProject();
     }
   };
-
-  // ==========================================
-  // DELETE HANDLER
-  // ==========================================
 
   async function handleDelete(e: MouseEvent<HTMLButtonElement>) {
     e.preventDefault();
@@ -469,23 +319,58 @@ const ProjectCard = memo(function ProjectCard({
       setConfirmOpen(false);
     } catch (error) {
       console.error("Project deletion failed:", error);
-
       setDeleteError(
         error instanceof Error
           ? error.message
           : "Unable to delete this project. Please try again."
       );
-
       setDeleting(false);
     }
   }
 
+  const closeConfirm = () => {
+    setConfirmOpen(false);
+    setDeleteError("");
+  };
+
+  // ==========================================
+  // UI VALUES
+  // ==========================================
+
+  const levelLabel = isCustom
+    ? "Custom class"
+    : isJHS
+      ? "JHS class"
+      : isPrimary
+        ? "Primary class"
+        : "Class";
+
+  const overall = progress.classTextEnabled
+    ? Math.floor((progress.examPercent + progress.classPercent) / 2)
+    : progress.examPercent;
+
+  const bars = [
+    ...(progress.classTextEnabled
+      ? [{ label: "Class score", value: progress.classPercent }]
+      : []),
+    { label: "Examination", value: progress.examPercent },
+  ];
+
+  const stats = [
+    { label: "Students", value: studentCount, Icon: Users },
+    { label: "Subjects", value: progress.subjects.length, Icon: School },
+    { label: "Pass mark", value: project.passMark ?? 0, Icon: ChartNoAxesColumnIncreasing },
+  ];
+
+  const statusStyle =
+    progress.status === "Ready for reports"
+      ? "bg-emerald-300 text-emerald-950"
+      : progress.status === "In progress"
+        ? "bg-amber-300 text-amber-950"
+        : "bg-white/20 text-white";
+
   return (
     <>
-      {/* ================================== */}
-      {/* PROJECT CARD */}
-      {/* ================================== */}
-
       <div
         role="link"
         tabIndex={0}
@@ -496,494 +381,222 @@ const ProjectCard = memo(function ProjectCard({
         }
         onClick={handleOpenProject}
         onKeyDown={handleCardKeyDown}
-        className={`
-          group relative flex min-h-full w-full flex-col
-          overflow-visible
-          bg-white
-          border border-gray-200
-          border-l-[5px] ${accent.border}
-          rounded-2xl
-          p-4 sm:p-5
-          shadow-sm
-          hover:shadow-lg
-          hover:-translate-y-0.5
-          hover:border-t-gray-300
-          hover:border-r-gray-300
-          hover:border-b-gray-300
-          transition-all duration-300 ease-out
-          focus-visible:outline-none
-          focus-visible:ring-4
-          ${accent.focus}
-          ${deleting ? "opacity-60 cursor-not-allowed" : "cursor-pointer"}
-        `}
+        className={`group relative flex min-h-full w-full flex-col rounded-3xl bg-white shadow-sm ring-1 ring-slate-200 transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_45px_-18px_rgba(15,23,42,0.35)] focus-visible:outline-none focus-visible:ring-4 motion-reduce:hover:translate-y-0 ${accent.focus} ${deleting ? "cursor-not-allowed opacity-60" : "cursor-pointer"}`}
       >
-        {/* THREE DOT MENU */}
-
-        <div className="absolute top-3 right-3 z-20">
-          <button
-            type="button"
-            aria-label="Project options"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-
-              setMenuOpen((prev) => !prev);
-              setDeleteError("");
-            }}
-            className="
-              w-8 h-8
-              flex items-center justify-center
-              rounded-lg
-              text-gray-500
-              bg-white
-              hover:bg-gray-100
-              hover:text-gray-900
-              transition-colors
-              cursor-pointer
-            "
-          >
-            <MoreVertical size={19} />
-          </button>
-
-          {/* DROPDOWN */}
-
-          {menuOpen && (
-            <div
-              className="
-                absolute right-0 top-9
-                w-44
-                bg-white
-                border border-gray-200
-                rounded-xl
-                shadow-xl
-                p-1.5
-                z-30
-                animate-in fade-in zoom-in-95 duration-150
-              "
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-            >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-
-                  setMenuOpen(false);
-                  setConfirmOpen(true);
-                  setDeleteError("");
-                }}
-                className="
-                  w-full
-                  flex items-center gap-3
-                  px-3 py-2.5
-                  text-sm font-medium
-                  text-red-600
-                  hover:bg-red-50
-                  rounded-lg
-                  transition-colors
-                  cursor-pointer
-                "
-              >
-                <Trash2 size={16} />
-                Delete Project
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* TOP SECTION */}
-
-        <div className="flex items-start gap-3 pr-7 sm:gap-4">
-          {/* SCHOOL LOGO */}
-
-          <div className="shrink-0">
+        {/* HEADER */}
+        <div className={`rounded-t-3xl p-5 text-white ${accent.head}`}>
+          <div className="flex items-center gap-3">
             {logoUrl && failedImageUrl !== logoUrl ? (
               <img
                 key={logoUrl}
                 src={logoUrl}
                 alt={`${school?.school_name || "School"} logo`}
-                width={64}
-                height={64}
+                width={52}
+                height={52}
                 loading="lazy"
                 onError={() => setFailedImageUrl(logoUrl)}
-                className="
-                  w-12 h-12 sm:w-14 sm:h-14
-                  rounded-full
-                  object-cover
-                  border border-gray-200
-                  bg-gray-50
-                  transition-transform duration-300
-                  group-hover:scale-105
-                "
+                className="h-[52px] w-[52px] shrink-0 rounded-2xl bg-white object-cover ring-2 ring-white/40"
               />
             ) : (
-              <div
-                className={`flex h-12 w-12 items-center justify-center rounded-full border sm:h-14 sm:w-14 ${accent.logo}`}
-              >
-                <School size={27} />
+              <div className={`grid h-[52px] w-[52px] shrink-0 place-items-center rounded-2xl bg-white ${accent.text}`}>
+                <School size={26} />
               </div>
             )}
-          </div>
 
-          {/* PROJECT DETAILS */}
+            <div className="min-w-0 flex-1">
+              <h3 className="truncate text-base font-bold">
+                {project.header || "Untitled Project"}
+              </h3>
+              <p className="mt-0.5 truncate text-xs text-white/75">
+                {school?.school_name || "School not specified"}
+              </p>
+            </div>
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h3
-                  className={`
-                    text-sm sm:text-base
-                    font-bold text-gray-900
-                    truncate
-                    transition-colors duration-200
-                    ${accent.title}
-                  `}
+            <div className="relative z-20 shrink-0 self-start">
+              <button
+                type="button"
+                aria-label="Project options"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setMenuOpen((prev) => !prev);
+                  setDeleteError("");
+                }}
+                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-white/80 transition-colors hover:bg-white/15 hover:text-white"
+              >
+                <MoreVertical size={19} />
+              </button>
+
+              {menuOpen && (
+                <div
+                  className="absolute right-0 top-10 z-30 w-44 rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-200 animate-in fade-in zoom-in-95 duration-150"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
                 >
-                  {project.header || "Untitled Project"}
-                </h3>
-
-                <p className="mt-1 truncate text-xs font-medium text-gray-500">
-                  {school?.school_name || "School not specified"}
-                </p>
-              </div>
-
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setMenuOpen(false);
+                      setConfirmOpen(true);
+                      setDeleteError("");
+                    }}
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50"
+                  >
+                    <Trash2 size={16} />
+                    Delete Project
+                  </button>
+                </div>
+              )}
             </div>
           </div>
-        </div>
 
-        <div className={`mt-4 rounded-xl border p-3 ${accent.classPanel}`}>
-          <p className={`text-[10px] font-bold uppercase tracking-wider ${accent.method}`}>
-            Class
-          </p>
-          <div className="mt-1 flex items-end justify-between gap-2">
-            <p className="break-words text-base font-bold text-gray-900">
-              {project.description || "Class not specified"}
-            </p>
-            <span
-              className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                progress.status === "Ready for reports"
-                  ? "bg-emerald-100 text-emerald-700"
-                  : progress.status === "In progress"
-                    ? "bg-amber-100 text-amber-700"
-                    : "bg-slate-100 text-slate-600"
-              }`}
-            >
+          <div className="mt-6 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs text-white/70">{levelLabel}</p>
+              <p className="break-words text-2xl font-extrabold leading-tight">
+                {project.description || "Class not specified"}
+              </p>
+            </div>
+            <span className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold ${statusStyle}`}>
               {progress.status}
             </span>
           </div>
         </div>
 
-        {/* PROJECT STATISTICS */}
-
-        <div
-          className="
-            mt-4 grid grid-cols-3 gap-2
-          "
-        >
-          {/* PASS MARK */}
-
-          <div className="min-w-0 rounded-xl border border-gray-100 bg-white p-3">
-            <div className="flex items-center gap-2 text-gray-500">
-              <ChartNoAxesColumnIncreasing
-                size={16}
-                className="shrink-0"
-              />
-
-              <span className="truncate text-[10px] font-semibold sm:text-xs">
-                Pass Mark
-              </span>
+        {/* STATS */}
+        <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100">
+          {stats.map(({ label, value, Icon }) => (
+            <div key={label} className="px-2 py-4 text-center">
+              <p className="text-2xl font-extrabold tabular-nums text-slate-900">{value}</p>
+              <p className="mt-0.5 flex items-center justify-center gap-1 text-[11px] font-medium text-slate-500">
+                <Icon size={13} className="shrink-0" />
+                {label}
+              </p>
             </div>
-
-            <p className="mt-1 text-2xl font-extrabold tabular-nums text-gray-900">
-              {project.passMark ?? 0}
-            </p>
-          </div>
-
-          {/* STUDENTS */}
-
-          <div className="min-w-0 rounded-xl border border-gray-100 bg-white p-3">
-            <div className="flex items-center gap-2 text-gray-500">
-              <Users size={16} className="shrink-0" />
-
-              <span className="truncate text-[10px] font-semibold sm:text-xs">
-                Students
-              </span>
-            </div>
-
-            <p className="mt-1 text-2xl font-extrabold tabular-nums text-gray-900">
-              {studentCount}
-            </p>
-          </div>
-
-          {/* SUBJECTS */}
-
-          <div className="min-w-0 rounded-xl border border-gray-100 bg-white p-3">
-            <div className="flex items-center gap-2 text-gray-500">
-              <ChartNoAxesColumnIncreasing
-                size={16}
-                className="shrink-0"
-              />
-
-              <span className="truncate text-[10px] font-semibold sm:text-xs">
-                Subjects
-              </span>
-            </div>
-
-            <p className="mt-1 text-2xl font-extrabold tabular-nums text-gray-900">
-              {progress.subjects.length}
-            </p>
-          </div>
-
+          ))}
         </div>
 
-        {/* PROJECT PROGRESS */}
-
-        <div className="mt-3 rounded-xl border border-gray-100 bg-gray-50/70 p-3">
-          {progress.classTextEnabled && (
-            <div>
-              <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px]">
-                <span className="font-semibold text-gray-600">Class Scores</span>
-                <span className="font-extrabold tabular-nums text-gray-900">
-                  {progress.classPercent}%
-                </span>
-              </div>
-              <div className="h-2 overflow-hidden rounded-full bg-gray-200">
-                <div
-                  className="h-full rounded-full bg-blue-600 transition-[width] duration-500"
-                  style={{ width: `${progress.classPercent}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          <div className={progress.classTextEnabled ? "mt-3" : ""}>
-            <div className="mb-1.5 flex items-center justify-between gap-3 text-[11px]">
-              <span className="font-semibold text-gray-600">Examination</span>
-              <span className="font-extrabold tabular-nums text-gray-900">
-                {progress.examPercent}%
-              </span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-gray-200">
-              <div
-                className="h-full rounded-full bg-emerald-600 transition-[width] duration-500"
-                style={{ width: `${progress.examPercent}%` }}
-              />
-            </div>
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-gray-200 pt-3">
-            <div>
-              <p className="text-[10px] font-medium text-gray-500">
-                Complete reports
-              </p>
-              <p className="mt-0.5 text-sm font-extrabold tabular-nums text-gray-900">
-                {progress.completeReports}/{studentCount}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-[10px] font-medium text-gray-500">
-                Missing marks
-              </p>
-              <p
-                className={`mt-0.5 text-sm font-extrabold tabular-nums ${
-                  progress.missingMarks > 0
-                    ? "text-red-600"
-                    : "text-emerald-700"
-                }`}
-              >
-                {progress.missingMarks}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* BOTTOM SECTION */}
-
-        <div className="mt-4 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
+        {/* PROGRESS */}
+        <div className="flex items-center gap-4 p-5">
           <div
-            className="
-              flex items-center gap-2
-              min-w-0
-              text-xs text-gray-400
-            "
+            role="img"
+            aria-label={`${overall}% of marks entered`}
+            className="grid h-20 w-20 shrink-0 place-items-center rounded-full"
+            style={{ background: `conic-gradient(${accent.ring} ${overall * 3.6}deg, #e2e8f0 0deg)` }}
           >
-            <CalendarDays size={15} className="shrink-0" />
-
-            <span className="truncate">
-              Created: {formatDate(project.created_at)}
-            </span>
+            <div className="grid h-16 w-16 place-items-center rounded-full bg-white text-lg font-extrabold tabular-nums text-slate-900">
+              {overall}%
+            </div>
           </div>
 
-          <div className={`flex shrink-0 items-center gap-2 text-xs font-bold ${accent.method}`}>
-            <span>
-              {canResumeProject ? "Continue project" : "Open reports"}
-            </span>
-            <span
-              className={`
-                flex h-8 w-8 items-center justify-center
-                rounded-full bg-gray-50 text-gray-500
-                transition-all duration-300 group-hover:text-white
-                ${accent.arrow} group-hover:translate-x-1
-              `}
-            >
-              <ArrowRight size={16} />
-            </span>
+          <div className="min-w-0 flex-1 space-y-3">
+            {bars.map((bar) => (
+              <div key={bar.label}>
+                <div className="mb-1.5 flex justify-between text-xs">
+                  <span className="font-medium text-slate-500">{bar.label}</span>
+                  <span className="font-bold tabular-nums text-slate-900">{bar.value}%</span>
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className={`h-full rounded-full transition-[width] duration-500 ${accent.bar}`}
+                    style={{ width: `${bar.value}%` }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
+        </div>
+
+        <div className="mx-5 flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-4 py-3 text-xs text-slate-500">
+          <p>
+            <span className="font-extrabold tabular-nums text-slate-900">
+              {progress.completeReports}/{studentCount}
+            </span>{" "}
+            reports complete
+          </p>
+          <p>
+            <span className={`font-extrabold tabular-nums ${progress.missingMarks > 0 ? "text-red-600" : "text-emerald-700"}`}>
+              {progress.missingMarks}
+            </span>{" "}
+            marks missing
+          </p>
+        </div>
+
+        {/* FOOTER */}
+        <div className="mt-auto p-5 pt-4">
+          <div className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-sm font-bold transition-colors duration-300 group-hover:text-white ${accent.cta} ${accent.text}`}>
+            <span>{canResumeProject ? "Continue project" : "Open reports"}</span>
+            <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
+          </div>
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-400">
+            <CalendarDays size={13} />
+            Created {formatDate(project.created_at)}
+          </p>
         </div>
       </div>
 
-      {/* ================================== */}
-      {/* DELETE CONFIRMATION POPUP */}
-      {/* ================================== */}
-
+      {/* DELETE CONFIRMATION */}
       {confirmOpen && (
         <div
-          className="
-            fixed inset-0 z-[9999]
-            flex items-center justify-center
-            p-4
-            bg-gray-950/40
-            backdrop-blur-md
-          "
+          className="fixed inset-0 z-[9999] flex items-end justify-center bg-slate-950/50 p-4 backdrop-blur-md sm:items-center"
           onClick={(e) => e.stopPropagation()}
         >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby={`delete-title-${project.id}`}
-            className="
-              relative
-              w-full max-w-[400px]
-              bg-white
-              rounded-2xl
-              border border-gray-100
-              shadow-2xl
-              p-6 sm:p-7
-              animate-in fade-in zoom-in-95 duration-200
-            "
+            className="relative w-full max-w-[400px] rounded-3xl bg-white p-6 text-center shadow-2xl animate-in fade-in zoom-in-95 duration-200"
           >
-            {/* CLOSE BUTTON */}
-
             <button
               type="button"
               disabled={deleting}
-              onClick={() => {
-                setConfirmOpen(false);
-                setDeleteError("");
-              }}
+              onClick={closeConfirm}
               aria-label="Close confirmation"
-              className="
-                absolute top-4 right-4
-                w-8 h-8
-                flex items-center justify-center
-                rounded-full
-                text-gray-400
-                hover:text-gray-800
-                hover:bg-gray-100
-                transition-colors
-                disabled:opacity-50
-                cursor-pointer
-              "
+              className="absolute right-4 top-4 grid h-8 w-8 cursor-pointer place-items-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
             >
               <X size={18} />
             </button>
 
-            {/* WARNING ICON */}
-
-            <div
-              className="
-                w-14 h-14
-                rounded-2xl
-                bg-red-50
-                flex items-center justify-center
-                mb-5
-              "
-            >
-              <AlertTriangle
-                size={27}
-                className="text-red-600"
-              />
+            <div className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-red-50">
+              <AlertTriangle size={28} className="text-red-600" />
             </div>
 
-            {/* TITLE */}
-
-            <h3
-              id={`delete-title-${project.id}`}
-              className="text-xl font-bold text-gray-900"
-            >
+            <h3 id={`delete-title-${project.id}`} className="text-xl font-bold text-slate-900">
               Delete project?
             </h3>
-
-            {/* DESCRIPTION */}
-
-            <p className="text-sm text-gray-500 mt-3 leading-relaxed">
+            <p className="mt-3 text-sm leading-relaxed text-slate-500">
               Are you sure you want to delete{" "}
-              <span className="font-semibold text-gray-800">
+              <span className="font-semibold text-slate-800">
                 {project.header || "this project"}
               </span>
               ?
-              <span className="block mt-2">
+              <span className="mt-2 block">
                 This project will be removed from your active projects.
               </span>
             </p>
 
-            {/* ERROR */}
-
             {deleteError && (
-              <div className="mt-4 p-3 rounded-lg bg-red-50 border border-red-100">
-                <p className="text-sm text-red-600">
-                  {deleteError}
-                </p>
-              </div>
+              <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-600">{deleteError}</p>
             )}
 
-            {/* ACTION BUTTONS */}
-
-            <div className="flex items-center gap-3 mt-7">
+            <div className="mt-7 flex gap-3">
               <button
                 type="button"
                 disabled={deleting}
-                onClick={() => {
-                  setConfirmOpen(false);
-                  setDeleteError("");
-                }}
-                className="
-                  flex-1
-                  py-3
-                  rounded-xl
-                  border border-gray-200
-                  bg-white
-                  text-gray-700
-                  text-sm font-semibold
-                  hover:bg-gray-50
-                  disabled:opacity-50
-                  transition-colors
-                  cursor-pointer
-                "
+                onClick={closeConfirm}
+                className="flex-1 cursor-pointer rounded-2xl border border-slate-200 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
                 No, Cancel
               </button>
-
               <button
                 type="button"
                 disabled={deleting}
                 onClick={handleDelete}
-                className="
-                  flex-1
-                  flex items-center justify-center gap-2
-                  py-3
-                  rounded-xl
-                  bg-red-600
-                  text-white
-                  text-sm font-semibold
-                  hover:bg-red-700
-                  disabled:opacity-60
-                  transition-colors
-                  cursor-pointer
-                "
+                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-red-600 py-3 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
               >
                 {deleting ? (
                   <>
@@ -1011,20 +624,12 @@ const ProjectCard = memo(function ProjectCard({
 
 export default function Sheets() {
   const router = useRouter();
-
-  const {
-    anotherOne,
-    studentsSubject,
-    setStudentsSubject,
-  } = useApp();
-
+  const { anotherOne, studentsSubject, setStudentsSubject } = useApp();
   const userId = anotherOne?.id;
 
   const handleDownloadReport = useCallback(
     (id: string | number) => {
-      router.push(
-        `/home/project/final?projectId=${encodeURIComponent(String(id))}`
-      );
+      router.push(`/home/project/final?projectId=${encodeURIComponent(String(id))}`);
     },
     [router]
   );
@@ -1036,107 +641,52 @@ export default function Sheets() {
     [router]
   );
 
-  // ==========================================
-  // GET PROJECTS FROM GLOBAL CONTEXT
-  // ==========================================
-
   const projects = useMemo<ProjectData[]>(() => {
-    if (!Array.isArray(studentsSubject)) {
-      return [];
-    }
+    if (!Array.isArray(studentsSubject)) return [];
 
+    const time = (date?: string | null) => {
+      const value = date ? new Date(date).getTime() : 0;
+      return Number.isFinite(value) ? value : 0;
+    };
+
+    // Newest first; equal dates keep their original order
     return (studentsSubject as ProjectData[])
-      .map((project, originalIndex) => ({
-        project,
-        originalIndex,
-      }))
-      .filter(({ project }) => project.deleted === "No")
-      .sort((a, b) => {
-        const dateA = a.project.created_at
-          ? new Date(a.project.created_at).getTime()
-          : 0;
-
-        const dateB = b.project.created_at
-          ? new Date(b.project.created_at).getTime()
-          : 0;
-
-        const validDateA = Number.isFinite(dateA) ? dateA : 0;
-        const validDateB = Number.isFinite(dateB) ? dateB : 0;
-
-        const dateDifference = validDateB - validDateA;
-
-        if (dateDifference === 0) {
-          return a.originalIndex - b.originalIndex;
-        }
-
-        return dateDifference;
-      })
-      .map(({ project }) => project);
+      .filter((project) => project.deleted === "No")
+      .sort((a, b) => time(b.created_at) - time(a.created_at));
   }, [studentsSubject]);
-
-  // ==========================================
-  // DELETE PROJECT
-  // ==========================================
 
   const handleDeleteProject = useCallback(
     async (id: string | number) => {
-      if (!userId) {
-        throw new Error("User not authenticated.");
-      }
+      if (!userId) throw new Error("User not authenticated.");
 
       const { error } = await supabase
         .from("projects")
-        .update({
-          deleted: "Yes",
-          deleted_at: new Date().toISOString(),
-        })
+        .update({ deleted: "Yes", deleted_at: new Date().toISOString() })
         .eq("id", id)
         .eq("user_id", userId);
 
-      if (error) {
-        throw new Error(error.message);
-      }
+      if (error) throw new Error(error.message);
 
       const currentProjects = Array.isArray(studentsSubject)
         ? (studentsSubject as ProjectData[])
         : [];
 
-      const updatedProjects = currentProjects.map((project) =>
-        String(project.id) === String(id)
-          ? {
-              ...project,
-              deleted: "Yes",
-              deleted_at: new Date().toISOString(),
-            }
-          : project
+      setStudentsSubject(
+        currentProjects.map((project) =>
+          String(project.id) === String(id)
+            ? { ...project, deleted: "Yes", deleted_at: new Date().toISOString() }
+            : project
+        )
       );
-
-      setStudentsSubject(updatedProjects);
     },
     [userId, studentsSubject, setStudentsSubject]
   );
 
-  // ==========================================
-  // EMPTY STATE
-  // ==========================================
-
-  if (projects.length === 0) {
-    return null;
-  }
-
-  // ==========================================
-  // RENDER PROJECTS
-  // ==========================================
+  if (projects.length === 0) return null;
 
   return (
     <section className="w-full">
-      <div
-        className="
-          grid w-full
-          grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))]
-          gap-5
-        "
-      >
+      <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(min(100%,360px),1fr))] gap-5">
         {projects.map((project) => (
           <ProjectCard
             key={project.id}
