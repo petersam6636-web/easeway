@@ -285,16 +285,25 @@ const ProjectCard = memo(function ProjectCard({
   // OPEN AND DELETE
   // ==========================================
 
+  const isProjectComplete = progress.status === "Ready for reports";
+
   const handleOpenProject = useCallback(() => {
     if (deleting) return;
 
-    if (canResumeProject) {
-      onResumeProject(project.id);
+    if (isProjectComplete || !canResumeProject) {
+      onDownloadReport(project.id);
       return;
     }
 
-    onDownloadReport(project.id);
-  }, [canResumeProject, deleting, onDownloadReport, onResumeProject, project.id]);
+    onResumeProject(project.id);
+  }, [
+    canResumeProject,
+    deleting,
+    isProjectComplete,
+    onDownloadReport,
+    onResumeProject,
+    project.id,
+  ]);
 
   const handleCardKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     // Ignore keys pressed on buttons inside the card
@@ -377,9 +386,9 @@ const ProjectCard = memo(function ProjectCard({
         role="link"
         tabIndex={0}
         aria-label={
-          canResumeProject
-            ? `Continue ${project.header || "project"}`
-            : `Open report downloads for ${project.header || "project"}`
+          isProjectComplete || !canResumeProject
+            ? `Download reports for ${project.header || "project"}`
+            : `Continue ${project.header || "project"}`
         }
         onClick={handleOpenProject}
         onKeyDown={handleCardKeyDown}
@@ -531,7 +540,11 @@ const ProjectCard = memo(function ProjectCard({
         {/* FOOTER */}
         <div className="mt-auto p-5 pt-4">
           <div className={`flex items-center justify-between rounded-2xl px-4 py-3.5 text-sm font-bold transition-colors duration-300 group-hover:text-white ${accent.cta} ${accent.text}`}>
-            <span>{canResumeProject ? "Continue project" : "Open reports"}</span>
+            <span>
+              {isProjectComplete || !canResumeProject
+                ? "Download Reports"
+                : "Continue Report"}
+            </span>
             <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
           </div>
           <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-400">
