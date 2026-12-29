@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const MAX_REQUEST_SIZE_BYTES = MAX_FILE_SIZE_BYTES + 64 * 1024;
@@ -170,10 +171,10 @@ export async function POST(request: Request) {
 
     return Response.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Unable to upload the image. Please try again.",
+        error: getSupabaseErrorMessage(
+          error,
+          "We couldn't upload the image right now. Please check your internet connection and try again."
+        ),
       },
       { status: 500 }
     );

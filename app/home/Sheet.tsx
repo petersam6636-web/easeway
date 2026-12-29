@@ -5,6 +5,7 @@ import type { MouseEvent, KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import useApp from "@/lib/useApp";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 import {
   CalendarDays, Users, ArrowRight, School, ChartNoAxesColumnIncreasing,
   MoreVertical, Trash2, Loader2, AlertTriangle, X,
@@ -320,9 +321,10 @@ const ProjectCard = memo(function ProjectCard({
     } catch (error) {
       console.error("Project deletion failed:", error);
       setDeleteError(
-        error instanceof Error
-          ? error.message
-          : "Unable to delete this project. Please try again."
+        getSupabaseErrorMessage(
+          error,
+          "We couldn't move this project to trash right now. Please check your internet connection and try again."
+        )
       );
       setDeleting(false);
     }

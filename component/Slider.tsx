@@ -516,12 +516,37 @@ function SliderFallback() {
     );
 }
 
+function isPublicSharePath(path: string) {
+    return path.startsWith("/home/share/");
+}
+
+function hasAuthCallbackParams() {
+    if (typeof window === "undefined") return false;
+    const url = new URL(window.location.href);
+    const hash = url.hash;
+    return (
+        url.searchParams.has("code") ||
+        hash.includes("access_token=") ||
+        hash.includes("refresh_token=")
+    );
+}
+
 function SliderContent() {
     const pathname = usePathname();
     const router = useRouter();
     const mobileDashboardRef = useRef<HTMLAnchorElement>(null);
+    const pathnameRef = useRef(pathname);
 
-    const { setanotherOne, setAuthInitialized } = useApp();
+    useEffect(() => {
+        pathnameRef.current = pathname;
+    }, [pathname]);
+
+    const {
+        setanotherOne,
+        setAuthInitialized,
+        isAuthenticated,
+        setIsAuthenticated,
+    } = useApp();
 
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(true);
@@ -530,10 +555,30 @@ function SliderContent() {
     const [signingOut, setSigningOut] = useState(false);
     const [signOutError, setSignOutError] = useState("");
 
+    // Redirect immediately if auth check determines user is not logged in on a protected page.
+    useEffect(() => {
+        if (
+            isAuthenticated === false &&
+            !isPublicSharePath(pathname) &&
+            !hasAuthCallbackParams()
+        ) {
+            router.replace("/");
+        }
+    }, [isAuthenticated, pathname, router]);
+
     // Load and synchronize the authenticated user.
     useEffect(() => {
         let mounted = true;
         let syncVersion = 0;
+
+        const redirectIfProtected = () => {
+            if (
+                !isPublicSharePath(pathnameRef.current) &&
+                !hasAuthCallbackParams()
+            ) {
+                router.replace("/");
+            }
+        };
 
         async function syncAuthenticatedUser(
             authenticatedUser: User | null
@@ -550,15 +595,20 @@ function SliderContent() {
                     }
 
                     setUser(null);
+                    setIsAuthenticated(false);
 
                     setanotherOne({
                         id: "",
                         email: "",
                     });
 
+                    setAuthInitialized(true);
                     setLoading(false);
+                    redirectIfProtected();
                     return;
                 }
+
+                setIsAuthenticated(true);
 
                 // Save the authenticated user to easeway_users.
                 const { error } = await supabase
@@ -612,6 +662,7 @@ function SliderContent() {
                 // Keep the authenticated user visible even if
                 // database synchronization fails.
                 setUser(authenticatedUser);
+                setIsAuthenticated(Boolean(authenticatedUser?.email));
 
                 setanotherOne({
                     id: "",
@@ -628,9 +679,31 @@ function SliderContent() {
             }
         }
 
-        // Get the currently authenticated user.
+        // Fast local check first, then independent background server verification.
         async function loadUser() {
             try {
+                const { data: sessionData } =
+                    await supabase.auth.getSession();
+
+                if (!mounted) return;
+
+                if (!sessionData.session?.user && !hasAuthCallbackParams()) {
+                    setUser(null);
+                    setIsAuthenticated(false);
+                    setanotherOne({
+                        id: "",
+                        email: "",
+                    });
+                    setAuthInitialized(true);
+                    setLoading(false);
+                    redirectIfProtected();
+                    return;
+                }
+
+                if (sessionData.session?.user) {
+                    setIsAuthenticated(true);
+                }
+
                 const { data, error } =
                     await supabase.auth.getUser();
 
@@ -649,6 +722,7 @@ function SliderContent() {
 
                 if (mounted) {
                     setUser(null);
+                    setIsAuthenticated(false);
 
                     setanotherOne({
                         id: "",
@@ -657,6 +731,7 @@ function SliderContent() {
 
                     setAuthInitialized(true);
                     setLoading(false);
+                    redirectIfProtected();
                 }
             }
         }
@@ -696,7 +771,7 @@ function SliderContent() {
             mounted = false;
             subscription.unsubscribe();
         };
-    }, [setanotherOne, setAuthInitialized]);
+    }, [router, setanotherOne, setAuthInitialized, setIsAuthenticated]);
 
     // Determine the active route.
     const currentRoute = navItems.find((item) => {
@@ -741,6 +816,7 @@ function SliderContent() {
             }
 
             setUser(null);
+            setIsAuthenticated(false);
 
             setanotherOne({
                 id: "",

@@ -37,6 +37,7 @@ export default function ContextFile(props: any) {
   }, [showStorageFull]);
 
   const [authInitialized, setAuthInitialized] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [anotherOne, setanotherOne] = useState<{email: string, id: string}>({
     id: "",
     email: "",
@@ -96,6 +97,9 @@ const [studentsSubjectLoading, setStudentsSubjectLoading] =
       value={{
         authInitialized,
         setAuthInitialized,
+
+        isAuthenticated,
+        setIsAuthenticated,
 
         anotherOne,
         setanotherOne,

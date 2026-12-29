@@ -7,6 +7,7 @@ import type { MouseEvent } from "react";
 import Link from "next/link";
 import useApp from "@/lib/useApp";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 
 import {
   CalendarDays,
@@ -139,9 +140,10 @@ const ProjectCard = memo(function ProjectCard({
       console.error("Project restoration failed:", error);
 
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Unable to restore this project."
+        getSupabaseErrorMessage(
+          error,
+          "We couldn't restore this project right now. Please check your internet connection and try again."
+        )
       );
     } finally {
       setProcessing(false);
@@ -170,9 +172,10 @@ const ProjectCard = memo(function ProjectCard({
       console.error("Permanent project deletion failed:", error);
 
       setActionError(
-        error instanceof Error
-          ? error.message
-          : "Unable to permanently delete this project."
+        getSupabaseErrorMessage(
+          error,
+          "We couldn't delete this project right now. Please check your internet connection and try again."
+        )
       );
     } finally {
       setProcessing(false);
@@ -828,9 +831,10 @@ export default function TrashPage() {
       console.error("Delete all projects failed:", error);
 
       setDeleteAllError(
-        error instanceof Error
-          ? error.message
-          : "Unable to delete all trashed projects."
+        getSupabaseErrorMessage(
+          error,
+          "We couldn't clear all trashed projects right now. Please check your internet connection and try again."
+        )
       );
     } finally {
       setDeletingAll(false);

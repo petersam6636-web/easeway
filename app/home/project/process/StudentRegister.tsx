@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 import { uploadImageToCloudinary } from "@/lib/uploadImageToCloudinary";
 import useApp from "@/lib/useApp";
 import StudentProfileImageUpload from "./StudentProfileImageUpload";
@@ -281,29 +282,12 @@ export default function AddStudent() {
     Object.values(assessments).some((value) => value.trim() !== "") ||
     Boolean(profileImage);
 
-  // EXTRACT SUPABASE ERRORS
+  // CONVERT ERRORS TO FRIENDLY MESSAGES
   const getErrorMessage = (err: unknown): string => {
-    if (typeof err === "object" && err !== null && "message" in err) {
-      const dbError = err as {
-        message?: string;
-        details?: string;
-        hint?: string;
-        code?: string;
-      };
-
-      return [
-        dbError.message,
-        dbError.details,
-        dbError.hint ? `Hint: ${dbError.hint}` : "",
-        dbError.code ? `Code: ${dbError.code}` : "",
-      ]
-        .filter(Boolean)
-        .join(" | ");
-    }
-
-    return err instanceof Error
-      ? err.message
-      : "An unexpected error occurred.";
+    return getSupabaseErrorMessage(
+      err,
+      "We couldn't save this student right now. Please check your internet connection and try again."
+    );
   };
 
   // CLEAR SUCCESS TIMEOUT
@@ -535,9 +519,8 @@ export default function AddStudent() {
         .single();
 
       if (studentError) {
-        throw new Error(
-          `Student registration failed: ${getErrorMessage(studentError)}`
-        );
+        console.error("Student insert failed:", studentError);
+        throw new Error(getErrorMessage(studentError));
       }
 
       const newStudentId = student.id;
@@ -578,18 +561,12 @@ export default function AddStudent() {
             await fetchStudents(false);
 
             throw new Error(
-              `Assessment insertion failed: ${getErrorMessage(
-                assessmentError
-              )}. Student rollback also failed: ${getErrorMessage(
-                rollbackError
-              )}`
+              "The student details couldn't be saved completely. Please refresh the page, check the student list, and try again."
             );
           }
 
           throw new Error(
-            `Assessment could not be saved. Student registration was rolled back. ${getErrorMessage(
-              assessmentError
-            )}`
+            "The optional assessment details couldn't be saved, so the student wasn't added. Please check your internet connection and try again."
           );
         }
       }

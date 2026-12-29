@@ -15,6 +15,7 @@ import {
     X,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 import ProjectLoading from "@/component/Loading";
 import {
     getCustomStudentSubjectRecords,
@@ -339,9 +340,10 @@ const {searching, setSearching} = useApp()
 
                 if (!cancelled) {
                     setLoadError(
-                        err instanceof Error
-                            ? err.message
-                            : "Unable to load this project."
+                        getSupabaseErrorMessage(
+                            err,
+                            "We couldn't open this shared project right now. Please check your internet connection or try scanning the QR code again."
+                        )
                     );
                 }
             } finally {

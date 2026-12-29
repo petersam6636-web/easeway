@@ -11,6 +11,7 @@ import {
 } from "react";
 import useApp from "@/lib/useApp";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 import QRCodePage, { type ProjectData } from "./QRCode";
 
 import gsap from "gsap";
@@ -55,7 +56,7 @@ function formatDate(date?: string | null): string {
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error ? error.message : fallback;
+  return getSupabaseErrorMessage(error, fallback);
 }
 
 // ==========================================

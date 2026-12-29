@@ -15,6 +15,7 @@ import {
     getGradeForMark,
     getProjectGradingScale,
 } from "@/lib/grading";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 
 type DataRecord = Record<string, any>;
 
@@ -579,9 +580,10 @@ export default function CardClient({
 
             if (active) {
                 setError(
-                    err instanceof Error
-                        ? err.message
-                        : "Unable to load this report card."
+                    getSupabaseErrorMessage(
+                        err,
+                        "We couldn't load this report card right now. Please go back and try selecting the student again."
+                    )
                 );
             }
         } finally {

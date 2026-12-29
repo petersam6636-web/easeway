@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import useApp from "@/lib/useApp";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 import { uploadImageToCloudinary } from "@/lib/uploadImageToCloudinary";
 import ProjectLoading from "@/component/Loading";
 import SchoolLogoUpload from "./SchoolLogoUpload";
@@ -271,9 +272,10 @@ export default function SchoolData() {
 
       showUploadFeedback(
         "error",
-        error instanceof Error
-          ? error.message
-          : "Unable to upload your school logo. Please try again."
+        getSupabaseErrorMessage(
+          error,
+          "We couldn't upload your school logo. Please choose a PNG, JPEG, or WEBP image under 5MB and try again."
+        )
       );
     } finally {
       setIsUploading(false);
@@ -428,9 +430,10 @@ export default function SchoolData() {
       console.error("School information error:", error);
 
       showSaveError(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong while saving. Please try again."
+        getSupabaseErrorMessage(
+          error,
+          "We couldn't save your school details right now. Please check your internet connection and try again."
+        )
       );
 
       setSuccessMessage("");

@@ -14,6 +14,9 @@ type ContextType = {
   authInitialized: boolean;
   setAuthInitialized: Dispatch<SetStateAction<boolean>>;
 
+  isAuthenticated: boolean | null;
+  setIsAuthenticated: Dispatch<SetStateAction<boolean | null>>;
+
   anotherOne: {
     id: string;
     email: string;

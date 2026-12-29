@@ -11,6 +11,7 @@ import {
   LoaderCircle,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 
 type RecoveryResult =
   | { ready: true }
@@ -153,9 +154,10 @@ export default function ResetPasswordPage() {
       setCompleted(true);
     } catch (submitError) {
       setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "Unable to update your password. Please try again."
+        getSupabaseErrorMessage(
+          submitError,
+          "We couldn't update your password right now. Please request a new reset link and try again."
+        )
       );
     } finally {
       setSaving(false);

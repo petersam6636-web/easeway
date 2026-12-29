@@ -43,7 +43,7 @@ export default function ErrorFallback({
         <p style={{ color: "#475569", lineHeight: 1.6, margin: "12px 0 24px" }}>
           {storageLimitReached
             ? SUPABASE_STORAGE_FULL_MESSAGE
-            : "We couldn&apos;t load this page. Please try again in a moment."}
+            : "We couldn't load this page right now. Please check your internet connection and click Try again."}
         </p>
         <button
           onClick={retry}

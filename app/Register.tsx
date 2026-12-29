@@ -7,6 +7,7 @@ import Image from "next/image";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 import { adminIdentity, isAdminUser } from "@/lib/admin";
 gsap.registerPlugin(useGSAP);
 
@@ -135,9 +136,10 @@ export default function AuthPage() {
       }
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again."
+        getSupabaseErrorMessage(
+          err,
+          "We couldn't sign you in right now. Please check your email and password and try again."
+        )
       );
     } finally {
       setLoading(false);
@@ -167,9 +169,10 @@ export default function AuthPage() {
       if (error) throw error;
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to start Google sign-in."
+        getSupabaseErrorMessage(
+          err,
+          "We couldn't start Google sign-in. Please check your internet connection and try again."
+        )
       );
 
       setGoogleLoading(false);
@@ -202,9 +205,10 @@ export default function AuthPage() {
       setMessage("Check your email for password reset instructions.");
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to request a password reset."
+        getSupabaseErrorMessage(
+          err,
+          "We couldn't send the password reset email right now. Please check your email address and try again."
+        )
       );
     } finally {
       setLoading(false);

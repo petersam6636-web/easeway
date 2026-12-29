@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 import {
   ArrowLeft,
   QrCode,
@@ -283,9 +284,10 @@ export default function QRCodePage({
       console.error("QR poster download failed:", error);
 
       setDownloadError(
-        error instanceof Error
-          ? error.message
-          : "Unable to download the QR poster. Please try again."
+        getSupabaseErrorMessage(
+          error,
+          "We couldn't download the QR poster. Please refresh the page and try again."
+        )
       );
     } finally {
       if (qrObjectUrl) {

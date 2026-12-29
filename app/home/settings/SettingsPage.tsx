@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 import {
   UserRound,
   ShieldCheck,
@@ -228,9 +229,10 @@ export default function SettingsPage() {
       router.refresh();
     } catch (error) {
       setSignOutError(
-        error instanceof Error
-          ? error.message
-          : "Something went wrong. Please try again."
+        getSupabaseErrorMessage(
+          error,
+          "We couldn't sign you out right now. Please refresh the page and try again."
+        )
       );
 
       setSigningOut(false);

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import useApp from "@/lib/useApp";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 import {
     FileText,
     Home,
@@ -1840,9 +1841,10 @@ export default function FetchStudentsSubject() {
                     setSelectedProject(null);
                     setExpandedProjectId(null);
                     setProjectLoadError(
-                        error instanceof Error
-                            ? error.message
-                            : "Unable to load the selected project."
+                        getSupabaseErrorMessage(
+                            error,
+                            "We couldn't load this project's reports right now. Please check your internet connection and refresh the page."
+                        )
                     );
                 }
             } finally {
@@ -2009,9 +2011,10 @@ export default function FetchStudentsSubject() {
             } catch (error) {
                 console.error("PRINT ERROR:", error);
                 setPopupError(
-                    error instanceof Error
-                        ? error.message
-                        : "Unable to prepare the print pages. Please try again."
+                    getSupabaseErrorMessage(
+                        error,
+                        "We couldn't prepare the report cards for printing right now. Please refresh the page and try again."
+                    )
                 );
 
                 setPrintJob(null);

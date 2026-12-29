@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import useApp from "@/lib/useApp";
 import { supabase } from "@/lib/supabase-client";
+import { getSupabaseErrorMessage } from "@/lib/supabaseErrors";
 
 const SUBJECTS_BY_LEVEL: Record<string, string[]> = {
   Nursery: [
@@ -79,18 +80,10 @@ const ALL_SUBJECTS = Object.entries(SUBJECTS_BY_LEVEL).flatMap(
 );
 
 function getErrorMessage(error: unknown) {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "message" in error &&
-    typeof error.message === "string"
-  ) {
-    return error.message;
-  }
-
-  return error instanceof Error
-    ? error.message
-    : "Unable to save the selected subjects. Please try again.";
+  return getSupabaseErrorMessage(
+    error,
+    "We couldn't save your selected subjects right now. Please check your internet connection and try again."
+  );
 }
 
 export default function EnterSubjects() {
