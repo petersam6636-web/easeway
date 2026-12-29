@@ -2409,53 +2409,88 @@ export default function ProjectPageClient({
                     className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
                   />
 
-                  <input
-                    type="text"
-                    inputMode="text"
-                    ref={marksInputRef}
-                    value={marks}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") event.preventDefault();
-                    }}
-                    onChange={(e) => {
-                      setMarks(e.target.value.replace(/÷/g, "/").replace(/×/g, "*"));
-                      setFeedback(null);
-                    }}
-                    onBlur={() => {
-                      const result = evaluateMarksExpression(marks);
+                  {(() => {
+                    const trimmedMarks = marks.trim();
+                    const hasArithmeticOperator = /[+\-*/×÷()]/.test(trimmedMarks);
+                    const previewResult = hasArithmeticOperator
+                      ? evaluateMarksExpression(trimmedMarks)
+                      : null;
+                    const formattedPreview =
+                      previewResult === null
+                        ? null
+                        : Number.isInteger(previewResult)
+                          ? String(previewResult)
+                          : String(Number(previewResult.toFixed(2)));
+                    const isOutOfRange =
+                      previewResult !== null &&
+                      (previewResult < 0 || previewResult > 100);
 
-                      if (result === null) {
-                        if (marks.trim()) {
-                          setFeedback({
-                            type: "error",
-                            message:
-                              "Please enter a valid mark or arithmetic expression symbols.",
-                          });
-                        }
-                        return;
-                      }
-                      if (result > 100) {
-                        setFeedback({
-                          type: "error",
-                          message: "Marks cannot be more than 100%.",
-                        });
-                        return;
-                      }
-                      if (result < 0) {
-                        setFeedback({
-                          type: "error",
-                          message:
-                            "Enter a valid mark or arithmetic expression between 0 and 100.",
-                        });
-                        return;
-                      }
+                    return (
+                      <>
+                        <input
+                          type="text"
+                          inputMode="text"
+                          ref={marksInputRef}
+                          value={marks}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") event.preventDefault();
+                          }}
+                          onChange={(e) => {
+                            setMarks(e.target.value.replace(/÷/g, "/").replace(/×/g, "*"));
+                            setFeedback(null);
+                          }}
+                          onBlur={() => {
+                            const result = evaluateMarksExpression(marks);
 
-                      setMarks(String(result));
-                    }}
-                    placeholder="Enter marks or a calculation"
-                    disabled={loading}
-                    className="w-full min-h-14 pl-11 pr-4 rounded-xl border border-slate-200 bg-white text-base text-slate-800 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition disabled:opacity-60"
-                  />
+                            if (result === null) {
+                              if (marks.trim()) {
+                                setFeedback({
+                                  type: "error",
+                                  message:
+                                    "Please enter a valid mark or arithmetic expression symbols.",
+                                });
+                              }
+                              return;
+                            }
+                            if (result > 100) {
+                              setFeedback({
+                                type: "error",
+                                message: "Marks cannot be more than 100%.",
+                              });
+                              return;
+                            }
+                            if (result < 0) {
+                              setFeedback({
+                                type: "error",
+                                message:
+                                  "Enter a valid mark or arithmetic expression between 0 and 100.",
+                              });
+                              return;
+                            }
+
+                            setMarks(String(result));
+                          }}
+                          placeholder="Enter marks or a calculation"
+                          disabled={loading}
+                          className={`w-full min-h-14 pl-11 ${
+                            hasArithmeticOperator ? "pr-24" : "pr-4"
+                          } rounded-xl border border-slate-200 bg-white text-base text-slate-800 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition disabled:opacity-60`}
+                        />
+                        {hasArithmeticOperator && (
+                          <span
+                            aria-live="polite"
+                            className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 max-w-[5.25rem] truncate rounded-lg border px-2 py-1 text-xs font-semibold tabular-nums ${
+                              isOutOfRange
+                                ? "border-red-200 bg-red-50 text-red-600"
+                                : "border-blue-100 bg-blue-50 text-blue-700"
+                            }`}
+                          >
+                            = {formattedPreview ?? "..."}
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
 

@@ -2284,10 +2284,10 @@ export default function SubjectScores() {
                                                     placeholder="Enter marks or a calculation"
                                                     disabled={loading}
                                                     className={`w-full h-12 pl-11 ${
-                                                        formattedPreview !== null ? "pr-24" : "pr-4"
+                                                        hasArithmeticOperator ? "pr-24" : "pr-4"
                                                     } rounded-xl border border-slate-200 bg-white text-slate-800 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100 transition disabled:opacity-60`}
                                                 />
-                                                {formattedPreview !== null && (
+                                                {hasArithmeticOperator && (
                                                     <span
                                                         aria-live="polite"
                                                         className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 max-w-[5.25rem] truncate rounded-lg border px-2 py-1 text-xs font-semibold tabular-nums ${
@@ -2296,7 +2296,7 @@ export default function SubjectScores() {
                                                                 : "border-blue-100 bg-blue-50 text-blue-700"
                                                         }`}
                                                     >
-                                                        = {formattedPreview}
+                                                        = {formattedPreview ?? "..."}
                                                     </span>
                                                 )}
                                             </>
